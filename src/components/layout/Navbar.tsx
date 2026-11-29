@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAppSelector } from '@/store';
 import { performLogout } from '@/features/auth/services/performLogout';
+import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import {
   Gavel,
   Search,
-  Bell,
   User as UserIcon,
   LogOut,
   ShoppingBag,
@@ -127,19 +127,8 @@ export const Navbar: React.FC = () => {
 
           {/* Right Action Icons & User Menu */}
           <div className="flex items-center gap-3">
-            {/* Notification Bell (Placeholder & Hook Target) */}
-            <Link
-              to="/notifications"
-              className="relative p-2 text-gray-600 hover:text-indigo-600 hover:bg-gray-100 rounded-full transition"
-              title="Thông báo"
-            >
-              <Bell className="h-5 w-5" />
-              {/* Unread indicator badge placeholder */}
-              <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
-              </span>
-            </Link>
+            {/* Notification Bell & Dropdown */}
+            <NotificationBell />
 
             {/* User Menu / Auth Buttons */}
             {isAuthenticated ? (

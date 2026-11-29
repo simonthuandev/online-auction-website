@@ -1,9 +1,39 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { Outlet, Link } from 'react-router-dom';
+import { useAppSelector } from '@/store';
+import type { Notification } from '@/contracts/api.generated';
+import { useNotificationSocket } from '@/features/notifications/hooks/useNotificationSocket';
+import {
+  NotificationToastContainer,
+  type NotificationToastItem,
+} from '@/features/notifications/components/NotificationToastContainer';
 import { Navbar } from './Navbar';
 import { Gavel } from 'lucide-react';
 
 export const MainLayout: React.FC = () => {
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
+  const [toasts, setToasts] = useState<NotificationToastItem[]>([]);
+
+  const dismissToast = useCallback((toastId: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== toastId));
+  }, []);
+
+  const handleNewNotification = useCallback(
+    (notification: Notification) => {
+      const toastId = `${notification.id}-${Date.now()}`;
+      setToasts((prev) => [{ id: toastId, notification }, ...prev].slice(0, 4));
+      setTimeout(() => {
+        dismissToast(toastId);
+      }, 6000);
+    },
+    [dismissToast]
+  );
+
+  useNotificationSocket({
+    enabled: isAuthenticated,
+    onNewNotification: handleNewNotification,
+  });
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <Navbar />
@@ -11,6 +41,8 @@ export const MainLayout: React.FC = () => {
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <Outlet />
       </main>
+
+      <NotificationToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <footer className="border-t border-slate-200 bg-white py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
