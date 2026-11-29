@@ -6,6 +6,7 @@ import { formatLocalTime } from '@/lib/time';
 import { OrderStatusBadge } from './components/OrderStatusBadge';
 import { OrderRoleTag } from './components/OrderRoleTag';
 import { useOrder, useOrderPayment } from './hooks/useOrders';
+import { PaymentPanel } from '@/features/payments/PaymentPanel';
 import {
   formatOrderAmount,
   getOrderErrorStatusCode,
@@ -18,7 +19,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  CreditCard,
   ExternalLink,
   FileQuestion,
   Gavel,
@@ -313,21 +313,7 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
           {renderPaymentSlot ? (
             renderPaymentSlot(order)
           ) : (
-            <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-5 sm:p-6 space-y-3">
-              <div className="flex items-center gap-2.5 text-indigo-900">
-                <CreditCard className="h-5 w-5 text-indigo-600" />
-                <h2 className="text-base font-bold">
-                  Thanh toán đơn hàng ({formatOrderAmount(order.totalAmount)})
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-indigo-800">
-                Đơn hàng đang chờ bạn hoàn tất thanh toán. Khối thanh toán (COD / VNPay) từ module{' '}
-                <code className="px-1.5 py-0.5 rounded bg-white/80 font-mono text-xs">
-                  WEB-PAY-01
-                </code>{' '}
-                sẽ được gắn tại vị trí này.
-              </p>
-            </div>
+            <PaymentPanel order={order} />
           )}
         </section>
       )}
