@@ -13,6 +13,7 @@ import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ProfilePage } from '@/features/auth/ProfilePage';
 import { OrderListPage } from '@/features/orders/OrderListPage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
+import { PaymentReturnPage } from '@/features/payments/PaymentReturnPage';
 import { NotificationPage } from '@/features/notifications/NotificationPage';
 import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage';
 import { SellerProductsPage } from '@/features/products/seller/SellerProductsPage';
@@ -84,6 +85,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute>
             <OrderDetailPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'payments/vnpay/return',
+        element: (
+          <ProtectedRoute>
+            <PaymentReturnPage />
           </ProtectedRoute>
         ),
       },
