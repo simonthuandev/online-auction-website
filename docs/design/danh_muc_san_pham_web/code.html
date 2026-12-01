@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AuctionHub — Danh mục sản phẩm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>tailwind.config={theme:{extend:{colors:{canvas:'#F7F6F2',surface:'#FFFFFF',stone:'#EFECE6',ink:'#141413',muted:'#5C5C58',hairline:'#E2DFD7',vermilion:'#D9381E',emerald:'#15803D',amber:'#B45309'},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif'],mono:['"JetBrains Mono"','ui-monospace','monospace']}}}}</script>
+<style>
+html{font-size:15px}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F7F6F2;color:#141413;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-lucide]{width:1em;height:1em;stroke-width:1.5}
+.flash{border-color:#D9381E!important;transition:border-color .15s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+</style></head>
+<body class="bg-canvas text-ink min-h-screen flex flex-col">
+
+<!-- Canonical Navbar -->
+<header class="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+ <div class="max-w-[1360px] mx-auto px-6 h-full flex items-center justify-between gap-6 flex-nowrap">
+  <div class="flex items-center gap-6 flex-nowrap">
+   <a href="#" class="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink">AuctionHub<span class="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"></span></a>
+   <label class="hidden md:flex items-center gap-2 w-72 lg:w-80 h-9 px-3 rounded-lg bg-canvas border border-hairline"><i data-lucide="search" class="w-4 h-4 text-muted"></i><input id="globalSearch" class="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none" placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."></label>
+  </div>
+  <div class="flex items-center gap-6 flex-nowrap">
+   <nav class="hidden lg:flex items-center gap-6 whitespace-nowrap text-sm">
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Khám phá</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đấu giá</a><a href="#" class="whitespace-nowrap text-vermilion font-semibold">Sản phẩm</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đơn hàng</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Kênh người bán</a>
+   </nav>
+   <div class="flex items-center gap-1">
+    <button class="relative p-2" aria-label="Thông báo"><i data-lucide="bell" class="w-5 h-5 text-ink"></i><span class="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 rounded-full bg-vermilion text-white text-[11px] font-bold flex items-center justify-center">3</span></button>
+    <span class="w-px h-6 bg-hairline mx-1"></span>
+    <div class="relative" id="userMenu">
+     <button id="userBtn" class="flex items-center gap-2.5 py-1 px-2 rounded-md hover:bg-canvas"><img class="w-8 h-8 rounded-full object-cover border border-hairline bg-stone" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjvnSVobAciGlCeIYssu3x-rB8Mj5tq--ODGqWrxrw1AtH1W3eCFmBJm2MkJEnSaHUfbXmNC6CqMDzktWFbVYLg8TEg3mtM7hLaZmfbMMY6XpysceyHFjGBAAL65VAEk2iYAZ17nZIhHe1yux_4vx87VyFXHBqgehOioYW-aYfhCaA4rF3fRcd9X04DJPqTa_Bm4szCTiW7R21cpW2H3oBwk2LzLBnE2Vbp8NQcf8" alt="Nguyễn Văn A" onerror="this.style.visibility='hidden'"><span class="hidden sm:flex flex-col text-left leading-tight"><span class="text-sm font-medium text-ink">Nguyễn Văn A</span><span class="text-[11px] text-muted">Người bán</span></span><i data-lucide="chevron-down" class="w-4 h-4 text-muted"></i></button>
+     <div id="userDrop" class="hidden absolute right-0 mt-2 w-56 bg-surface border border-hairline rounded-lg py-1 text-sm">
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="user" class="w-4 h-4"></i>Hồ sơ cá nhân</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="receipt" class="w-4 h-4"></i>Đơn hàng của tôi</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="store" class="w-4 h-4"></i>Kênh người bán</a>
+      <div class="border-t border-hairline my-1"></div>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas text-vermilion"><i data-lucide="log-out" class="w-4 h-4"></i>Đăng xuất</a>
+     </div></div>
+   </div>
+  </div></div></header>
+<script>(function(){var b=document.getElementById('userBtn'),d=document.getElementById('userDrop');if(b&&d){b.onclick=function(e){e.stopPropagation();d.classList.toggle('hidden')};document.addEventListener('click',function(){d.classList.add('hidden')})}})();</script>
+
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-[1360px] mx-auto px-6 py-8">
+  <!-- Editorial Header -->
+  <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline mb-8">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-widest text-muted mb-1">Kho sản phẩm công khai</p>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink">Danh mục sản phẩm</h1>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="resultCount" class="text-sm text-muted">Hiển thị 9 sản phẩm</span>
+      <select id="sortSelect" aria-label="Sắp xếp sản phẩm" class="h-9 px-3 rounded-lg bg-surface border border-hairline text-sm text-ink outline-none focus:border-ink">
+        <option value="newest">Mới nhất</option>
+        <option value="name">Tên A - Z</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="flex flex-col lg:flex-row gap-8 items-start">
+    <!-- Sidebar Filters (260px) -->
+    <aside class="w-full lg:w-[260px] shrink-0 bg-surface border border-hairline rounded-lg p-5 space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-ink flex items-center gap-2"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i>Bộ lọc sản phẩm</h2>
+        <button type="button" id="resetFilters" class="text-xs font-medium text-vermilion hover:underline">Đặt lại</button>
+      </div>
+
+      <!-- Category -->
+      <div class="space-y-2.5 pt-4 border-t border-hairline">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Danh mục</h3>
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="radio" name="cat" value="all" checked class="accent-[#D9381E]"><span>Tất cả danh mục</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="radio" name="cat" value="Đồng hồ" class="accent-[#D9381E]"><span>Đồng hồ</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="radio" name="cat" value="Máy ảnh" class="accent-[#D9381E]"><span>Máy ảnh</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="radio" name="cat" value="Gốm sứ &amp; Đồ cổ" class="accent-[#D9381E]"><span>Gốm sứ &amp; Đồ cổ</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="radio" name="cat" value="Nhạc cụ" class="accent-[#D9381E]"><span>Nhạc cụ</span></label>
+        </div>
+      </div>
+
+      <!-- Condition -->
+      <div class="space-y-2.5 pt-4 border-t border-hairline">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Tình trạng</h3>
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="cond" value="Mới" class="accent-[#D9381E]"><span>Mới</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="cond" value="Như mới" class="accent-[#D9381E]"><span>Như mới</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="cond" value="Đã qua sử dụng" class="accent-[#D9381E]"><span>Đã qua sử dụng</span></label>
+        </div>
+      </div>
+
+      <!-- Public Statuses (WEB-PROD-01) -->
+      <div class="space-y-2.5 pt-4 border-t border-hairline">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Trạng thái</h3>
+        <div class="space-y-1.5 text-sm">
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="status" value="Sẵn sàng" class="accent-[#D9381E]"><span>Sẵn sàng</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="status" value="Đã giữ chỗ" class="accent-[#D9381E]"><span>Đã giữ chỗ</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="status" value="Đang đấu giá" class="accent-[#D9381E]"><span>Đang đấu giá</span></label>
+          <label class="flex items-center gap-2.5 cursor-pointer py-0.5"><input type="checkbox" name="status" value="Đã bán" class="accent-[#D9381E]"><span>Đã bán</span></label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Product Grid (3 columns) -->
+    <section class="flex-1 w-full">
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+        <!-- Card 1 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Đồng hồ" data-cond="Như mới" data-status="Đang đấu giá" data-name="Đồng Hồ Rolex Datejust 36mm Ref. 16233 Vàng Đờ-mê Demi Jubilee">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuADTtLFT_diimhkIri-fFmCcOh_l5BA9R9ttVeV7rTNwA98H9TxGylepgaLAWBAnvXf7Hew6IJJKUw8RD1nRnOL5qGW2562f5UCcNBm_YjOw9LZ5KrzC79fqzQKjC5OgRkyQ_p1x7l3I6F3r9SL87eWIGGzhXIG0ZdWXhflncLWRr3CGO8yedGzNn2YQ7twwOB-UJkQ4nL0F5Bp49N-7nK1mckK7OZlYTZYUF5P-Tc" alt="Đồng Hồ Rolex Datejust 36mm Ref. 16233" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Như mới</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-vermilion text-white text-[11px] font-semibold">Đang đấu giá</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Đồng hồ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Đồng Hồ Rolex Datejust 36mm Ref. 16233 Vàng Đờ-mê Demi Jubilee</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">Vào phiên đấu giá <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Máy ảnh" data-cond="Như mới" data-status="Sẵn sàng" data-name="Máy Ảnh Cơ Leica M6 TTL 0.72 Black Chrome Fullbox Nguyên Bản">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCPeO9ZICludkB0y0FcEf-5QYMBYmjkd8MptlwtzK68ua4O70KVFdvmJRUXJv73Z9tx9Hc4M27YcHkqyA2PhyzzjIjcE_xPOhIyR2TFwNyW19U5qD8VXzAQm8MALia0dNVooKDAdd6Q8I-nI5pm40is8Ude5n9Wwrzi5Dd9XV0OV0ao9LDa08FMGzker9JhWXGkdToVwe_l3AASgi951FCp6omQXsTJku90gYE1t_s" alt="Máy Ảnh Cơ Leica M6 TTL 0.72" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Như mới</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-emerald text-white text-[11px] font-semibold">Sẵn sàng</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Máy ảnh</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Máy Ảnh Cơ Leica M6 TTL 0.72 Black Chrome Fullbox Nguyên Bản</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium flex items-center justify-center transition-colors">Xem chi tiết</a>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Gốm sứ &amp; Đồ cổ" data-cond="Đã qua sử dụng" data-status="Đang đấu giá" data-name="Chén Trà Tenmoku Men Huyết Dụ Thế Kỷ XVIII">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCXZpvI5q__HY7z0PoC_kS6GTWjIku59l3S_NZSwRXuFhBTZwSs0m0hUPom6nVqzZstkyFWqHd1telOHZrWuXkt39Ed8dTsSAXiC0bg_UZ2LRM6QSi1HYKiT5QNml0QyX5NUC-RCB480IKLIkEOFjDqRrrxP8MS9XGWiE3W-KhrK0CxM3NL_gAAVvYDsQ1GcBe0mT-ur89rJsfL2i9N11_2szR_BxWIbDUK9-ULyTs" alt="Chén Trà Tenmoku Men Huyết Dụ" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Đã qua sử dụng</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-vermilion text-white text-[11px] font-semibold">Đang đấu giá</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Gốm sứ &amp; Đồ cổ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Chén Trà Tenmoku Men Huyết Dụ Thế Kỷ XVIII Kèm Hộp Gỗ</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">Vào phiên đấu giá <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+          </div>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Nhạc cụ" data-cond="Đã qua sử dụng" data-status="Sẵn sàng" data-name="Đàn Guitar Fender Stratocaster Custom Shop 1960 Relic Aged Red">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCb5ZI4SUj1747Xox92QG72UtmjF53IwmzhgiPH6N7QsTEPR8RupnvXcM2pTh_nDbsTpzhv3WHJEcNn8Kw2OgWbYR1xu-EoOnI8eHSo3FkrSwYSzQ-swXH2HGte7-ikRmmsnDaZ-3zsrvoX5eycoV9jfVlY14XjYYCrcsQ5ARXYFUyq2bqt1BMMnZIqvjSsHM0HMPeftCSyo5U9fTjJDrZ0NEMlJvP3VSln2g9hBE0" alt="Đàn Guitar Fender Stratocaster Custom Shop 1960" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Đã qua sử dụng</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-emerald text-white text-[11px] font-semibold">Sẵn sàng</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Nhạc cụ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Đàn Guitar Fender Stratocaster Custom Shop 1960 Relic Aged Red</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium flex items-center justify-center transition-colors">Xem chi tiết</a>
+          </div>
+        </article>
+
+        <!-- Card 5 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Đồng hồ" data-cond="Mới" data-status="Đã giữ chỗ" data-name="Đồng Hồ Patek Philippe Calatrava 5119J Vàng Đúc 18K">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC_bkHkmJkqb5_CxFJ2KK0hSF7z-R4pAE9dSt0ge1sDjxrH8oO5a2OJb67spZr5tj6HdyPGIxB91ks2Dnm8GTPpBG47a-MGTNh1WonSGu8bPrx5JPxenbf1jHH0SWwaenz0vNlGrVMJN_kIGSNFFi_uqzSd_kvlnQtyuNX77GZraSuof3UE6m_IRJk1bz59v9vdfOhQUz6ZqRxNOiHGDlj8CQYJGZUuGLFAly7j3Ik" alt="Đồng Hồ Patek Philippe Calatrava 5119J" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Mới</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-amber text-white text-[11px] font-semibold">Đã giữ chỗ</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Đồng hồ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Đồng Hồ Patek Philippe Calatrava 5119J Vàng Đúc 18K</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium flex items-center justify-center transition-colors">Xem chi tiết</a>
+          </div>
+        </article>
+
+        <!-- Card 6 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Máy ảnh" data-cond="Đã qua sử dụng" data-status="Đã bán" data-name="Máy Ảnh Medium Format Hasselblad 500 C/M &amp; Ống Kính Zeiss 80mm">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBTlzr3Fx6ISP91GYbD5ZGzQglLY9Jt9W800LrHFifoYgh5hDOTehETcCKBJa9_Bl6zHun-EPL3s3g-9KEzsTc44Gp1jtwi8xaZ68UcK8UBkNplnHiOgUSx1CJYJPo2y9yJLCrigdSU62ZTFzIRcAonm9qNHOEgEmvK89yGdEU_b9EHZgmSutsvqYZJtSrhOPr-5qAcNNuM66or5AOxCEb5VH1HLO6bT_FY7XMORtM" alt="Máy Ảnh Hasselblad 500 C/M" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Đã qua sử dụng</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-stone border border-hairline text-muted text-[11px] font-semibold">Đã bán</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Máy ảnh</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Máy Ảnh Medium Format Hasselblad 500 C/M &amp; Ống Kính Zeiss 80mm</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium flex items-center justify-center transition-colors">Xem chi tiết</a>
+          </div>
+        </article>
+
+        <!-- Card 7 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Gốm sứ &amp; Đồ cổ" data-cond="Đã qua sử dụng" data-status="Sẵn sàng" data-name="Bình Gốm Lam Họa Tiết Vân Long Thế Kỷ XVII Kèm Hộp Gỗ Cẩm Lai">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAD5Pbk_wkW-_F3hyNkltTwznDIX8KnK964P79P3vj0fuvG0VLLVH0poY_mXbCEmsKIATm_DVW7yf8p55IjtBN9z4JAJJwnVPWB5BlHVUfRrHcJAPfRUSDUurJt3mGBLG5UMrZRROIHSz1Zm1b_1C4l9mYmG4878OND582iOdUfhx63rDaZVxV7XD-Edp9zgSogWZFPb-zNwt0l4_wKq0Dph6yP5GOFS8PpcPzvIos" alt="Bình Gốm Lam Họa Tiết Vân Long" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Đã qua sử dụng</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-emerald text-white text-[11px] font-semibold">Sẵn sàng</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Gốm sứ &amp; Đồ cổ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Bình Gốm Lam Họa Tiết Vân Long Thế Kỷ XVII Kèm Hộp Gỗ Cẩm Lai</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium flex items-center justify-center transition-colors">Xem chi tiết</a>
+          </div>
+        </article>
+
+        <!-- Card 8 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Đồng hồ" data-cond="Mới" data-status="Đang đấu giá" data-name="Omega Speedmaster Professional Moonwatch Co-Axial Master 3861">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDMyNwxR0UVHqQFoJKKi-j4Qo_jo4uBxxrlEiSUVlACizZ04NSz9bmRecovZ7WxCsjot46G1qmEKQUOG1OHq2-gWF7t2L7xUnLLs4zbMiqFUDG2o3aMeYD08FXLGff9TTCY0DR7kcFTPDQOJ1Knc2x2WrP1sClLmjIaqRZZwmDQV9fBk3qcUUg-hpKkk0Qa82fwaE2zZXNsEi-YisKznUAJi8XOqhm6Iwop90_4QgU" alt="Omega Speedmaster Professional Moonwatch" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Mới</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-vermilion text-white text-[11px] font-semibold">Đang đấu giá</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Đồng hồ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Omega Speedmaster Professional Moonwatch Co-Axial Master 3861</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors">Vào phiên đấu giá <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+          </div>
+        </article>
+
+        <!-- Card 9 -->
+        <article class="product-card bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors" data-cat="Nhạc cụ" data-cond="Đã qua sử dụng" data-status="Sẵn sàng" data-name="Cây Đàn Violin Ý Chế Tác 1928 Kèm Vĩ Đàn Gỗ Pernambuco">
+          <div class="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline">
+            <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLSBeHQznKMS-MyG5O0DdVHBxu5StfhKAazUk1L8OC9DuZ8jV7RhrYHH5W12ymTzZwWZEl7_Ceb-V3IsKoYVk_hcn9qodm0CBVu6XUjnqtdIhmKSKsSKY9mgww_jZKB7dDjiOl0sSy1icvVh1nf5AFRrgijmuwOtn8dxuRRI_nX16fAyGtYCg33bnioCJ5WWanUcwTp9neT2gFEdNy98c6-yF5xF8t3nRXSADhoWo" alt="Cây Đàn Violin Ý 1928" onerror="this.style.visibility='hidden'">
+            <span class="absolute top-3 left-3 px-2 py-0.5 rounded bg-surface border border-hairline text-[11px] font-medium text-ink">Đã qua sử dụng</span>
+            <span class="absolute top-3 right-3 px-2 py-0.5 rounded bg-emerald text-white text-[11px] font-semibold">Sẵn sàng</span>
+          </div>
+          <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-muted">Nhạc cụ</p>
+              <h3 class="text-base font-semibold text-ink line-clamp-2 leading-snug">Cây Đàn Violin Ý Chế Tác 1928 Kèm Vĩ Đàn Gỗ Pernambuco</h3>
+            </div>
+            <a href="#" class="w-full h-10 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium flex items-center justify-center transition-colors">Xem chi tiết</a>
+          </div>
+        </article>
+      </div>
+
+      <div id="emptyState" class="hidden bg-surface border border-hairline rounded-lg p-12 text-center">
+        <p class="text-base font-semibold text-ink">Không tìm thấy sản phẩm phù hợp</p>
+        <p class="text-sm text-muted mt-1">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="bg-surface border-t border-hairline mt-12">
+  <div class="max-w-[1360px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
+    <span>&copy; 2026 AuctionHub. Sàn đấu giá trực tuyến.</span>
+    <div class="flex items-center gap-6">
+      <a href="#" class="hover:text-ink">Điều khoản</a>
+      <a href="#" class="hover:text-ink">Hướng dẫn đấu giá</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var cards=Array.prototype.slice.call(document.querySelectorAll('.product-card'));
+  var grid=document.getElementById('productGrid');
+  var empty=document.getElementById('emptyState');
+  var countEl=document.getElementById('resultCount');
+  var searchEl=document.getElementById('globalSearch');
+  var sortEl=document.getElementById('sortSelect');
+  var resetBtn=document.getElementById('resetFilters');
+
+  function applyFilters(){
+    var catInput=document.querySelector('input[name="cat"]:checked');
+    var cat=catInput?catInput.value:'all';
+    var conds=Array.prototype.slice.call(document.querySelectorAll('input[name="cond"]:checked')).map(function(i){return i.value;});
+    var statuses=Array.prototype.slice.call(document.querySelectorAll('input[name="status"]:checked')).map(function(i){return i.value;});
+    var q=(searchEl?searchEl.value:'').trim().toLowerCase();
+
+    var visible=[];
+    cards.forEach(function(card){
+      var cCat=card.getAttribute('data-cat');
+      var cCond=card.getAttribute('data-cond');
+      var cStatus=card.getAttribute('data-status');
+      var cName=card.getAttribute('data-name').toLowerCase();
+
+      var ok=(cat==='all'||cCat===cat) &&
+             (conds.length===0||conds.indexOf(cCond)!==-1) &&
+             (statuses.length===0||statuses.indexOf(cStatus)!==-1) &&
+             (!q||cName.indexOf(q)!==-1);
+
+      card.classList.toggle('hidden',!ok);
+      if(ok)visible.push(card);
+    });
+
+    if(sortEl&&sortEl.value==='name'){
+      visible.sort(function(a,b){
+        return a.getAttribute('data-name').localeCompare(b.getAttribute('data-name'),'vi');
+      });
+      visible.forEach(function(c){grid.appendChild(c);});
+    }
+
+    countEl.textContent='Hiển thị '+visible.length+' sản phẩm';
+    empty.classList.toggle('hidden',visible.length>0);
+  }
+
+  document.querySelectorAll('input[name="cat"],input[name="cond"],input[name="status"]').forEach(function(el){
+    el.addEventListener('change',applyFilters);
+  });
+  if(searchEl)searchEl.addEventListener('input',applyFilters);
+  if(sortEl)sortEl.addEventListener('change',applyFilters);
+  if(resetBtn)resetBtn.addEventListener('click',function(){
+    var allCat=document.querySelector('input[name="cat"][value="all"]');
+    if(allCat)allCat.checked=true;
+    document.querySelectorAll('input[name="cond"],input[name="status"]').forEach(function(i){i.checked=false;});
+    if(searchEl)searchEl.value='';
+    if(sortEl)sortEl.value='newest';
+    applyFilters();
+  });
+})();
+</script>
+<script>lucide.createIcons();</script>
+</body></html>

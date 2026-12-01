@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AuctionHub — Admin Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>tailwind.config={theme:{extend:{colors:{canvas:'#F7F6F2',surface:'#FFFFFF',stone:'#EFECE6',ink:'#141413',muted:'#5C5C58',hairline:'#E2DFD7',vermilion:'#D9381E',emerald:'#15803D',amber:'#B45309'},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif'],mono:['"JetBrains Mono"','ui-monospace','monospace']}}}}</script>
+<style>
+html{font-size:15px}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F7F6F2;color:#141413;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-lucide]{width:1em;height:1em;stroke-width:1.5}
+.flash{border-color:#D9381E!important;transition:border-color .15s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+</style></head>
+<body class="min-h-screen flex flex-col">
+
+<!-- Topbar Admin (KHÔNG dùng Navbar chuẩn) -->
+<header class="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+ <div class="w-full h-full px-6 flex items-center justify-between gap-4">
+  <div class="flex items-center gap-3">
+   <a href="#" class="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink">AuctionHub<span class="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"></span></a>
+   <span class="px-2 py-0.5 rounded bg-stone border border-hairline text-xs font-semibold text-muted">Admin Console</span>
+  </div>
+  <div class="flex items-center gap-4">
+   <a href="#" class="text-sm font-medium text-muted hover:text-ink flex items-center gap-1.5">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+    <span>Về sàn đấu giá</span>
+   </a>
+   <span class="w-px h-6 bg-hairline"></span>
+   <div class="flex items-center gap-2.5">
+    <div class="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center">
+     <i data-lucide="shield" class="w-4 h-4"></i>
+    </div>
+    <div class="hidden sm:flex flex-col leading-tight">
+     <span class="text-sm font-medium text-ink">Quản trị viên</span>
+     <span class="text-[11px] text-vermilion font-semibold">ADMIN</span>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<div class="flex-1 flex flex-col md:flex-row">
+ <!-- Sidebar 240px đúng 3 mục MVP -->
+ <aside class="w-full md:w-[240px] shrink-0 bg-surface border-b md:border-b-0 md:border-r border-hairline p-4">
+  <div class="text-[11px] font-semibold uppercase tracking-wider text-muted px-3 mb-2">Quản trị hệ thống</div>
+  <nav class="flex md:flex-col gap-1 overflow-x-auto no-scrollbar" id="adminNav">
+   <a href="#section-categories" data-nav="categories" class="admin-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold bg-stone text-vermilion whitespace-nowrap">
+    <i data-lucide="tags" class="w-4 h-4 shrink-0"></i>
+    <span>Quản lý danh mục</span>
+   </a>
+   <a href="#section-cod" data-nav="cod" class="admin-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-ink hover:bg-canvas whitespace-nowrap">
+    <i data-lucide="banknote" class="w-4 h-4 shrink-0"></i>
+    <span>Xác nhận thu tiền COD</span>
+   </a>
+   <a href="#section-users" data-nav="users" class="admin-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-ink hover:bg-canvas whitespace-nowrap">
+    <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i>
+    <span>Phân quyền người dùng</span>
+   </a>
+  </nav>
+ </aside>
+
+ <!-- Main Workspace -->
+ <main class="flex-1 min-w-0 p-6 lg:p-8">
+  <div class="max-w-[1080px] mx-auto flex flex-col gap-8">
+
+   <!-- Module 1: Quản lý danh mục -->
+   <section id="section-categories" class="bg-surface border border-hairline rounded-lg overflow-hidden">
+    <div class="p-6 border-b border-hairline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+     <div>
+      <h1 class="text-xl font-bold text-ink">Quản lý danh mục</h1>
+      <p class="text-sm text-muted mt-0.5">Tạo, chỉnh sửa hoặc xóa danh mục sản phẩm trên sàn. Lỗi <span class="num">409</span> nếu trùng tên hoặc đang có sản phẩm.</p>
+     </div>
+     <button id="openCatModalBtn" type="button" class="h-10 px-4 rounded-lg bg-vermilion text-white text-sm font-semibold hover:opacity-95 flex items-center gap-1.5 whitespace-nowrap">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Thêm danh mục</span>
+     </button>
+    </div>
+
+    <div class="overflow-x-auto">
+     <table class="w-full text-left border-collapse">
+      <thead>
+       <tr class="bg-stone border-b border-hairline text-xs font-semibold text-muted uppercase tracking-wider">
+        <th class="py-3 px-5">Tên danh mục</th>
+        <th class="py-3 px-5">Mô tả</th>
+        <th class="py-3 px-5 text-right">Thao tác</th>
+       </tr>
+      </thead>
+      <tbody id="catTableBody" class="divide-y divide-hairline text-sm text-ink"></tbody>
+     </table>
+    </div>
+   </section>
+
+   <!-- Module 2: Xác nhận thu tiền COD -->
+   <section id="section-cod" class="bg-surface border border-hairline rounded-lg p-6">
+    <div class="border-b border-hairline pb-4 mb-5">
+     <h2 class="text-xl font-bold text-ink">Xác nhận thu tiền COD</h2>
+     <p class="text-sm text-muted mt-0.5">Tra cứu theo mã đơn hàng (<span class="num">orderId</span>) và xác nhận khi đã thu đủ <span class="num">100%</span> giá trị đơn hàng.</p>
+    </div>
+
+    <form id="codSearchForm" class="flex flex-col sm:flex-row gap-3 mb-5">
+     <div class="relative flex-1">
+      <i data-lucide="search" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+      <input id="codOrderInput" type="text" value="#ORD-2026-98412" placeholder="Nhập mã đơn hàng (ví dụ: #ORD-2026-98412)" class="w-full h-11 pl-10 pr-3.5 bg-canvas rounded-lg border border-hairline num text-sm text-ink outline-none focus:border-ink">
+     </div>
+     <button type="submit" class="h-11 px-5 rounded-lg bg-ink text-white text-sm font-semibold hover:opacity-90 whitespace-nowrap">Tra cứu đơn hàng</button>
+    </form>
+
+    <div id="codResultCard" class="p-5 rounded-lg border border-hairline bg-canvas flex flex-col gap-4">
+     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-3">
+      <div class="flex items-center gap-2.5">
+       <span class="text-base font-bold text-ink num" id="codOrderId">#ORD-2026-98412</span>
+       <span id="codStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber/10 text-amber text-xs font-semibold">Chờ thanh toán</span>
+      </div>
+      <span class="text-xs text-muted">Hạn thanh toán: <strong class="text-ink">7 ngày</strong></span>
+     </div>
+
+     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+      <div>
+       <span class="text-xs text-muted block">Sản phẩm</span>
+       <span class="font-semibold text-ink">Rolex Submariner Date 16610</span>
+      </div>
+      <div>
+       <span class="text-xs text-muted block">Người mua</span>
+       <span class="font-semibold text-ink">Trần Minh B</span>
+      </div>
+      <div>
+       <span class="text-xs text-muted block">Tổng thanh toán COD</span>
+       <span class="text-base font-bold text-ink num">15.500.000 ₫</span>
+      </div>
+     </div>
+
+     <div class="pt-3 border-t border-hairline flex items-center justify-between gap-3 flex-wrap">
+      <span id="codHint" class="text-xs text-muted">Xác nhận sau khi đơn vị giao nhận đã thu đủ tiền mặt.</span>
+      <button id="openCodConfirmBtn" type="button" class="h-10 px-4 rounded-lg bg-vermilion text-white text-sm font-semibold hover:opacity-95 flex items-center gap-2">
+       <i data-lucide="check-circle" class="w-4 h-4"></i>
+       <span>Xác nhận đã thu tiền COD</span>
+      </button>
+     </div>
+    </div>
+   </section>
+
+   <!-- Module 3: Phân quyền người dùng -->
+   <section id="section-users" class="bg-surface border border-hairline rounded-lg p-6">
+    <div class="border-b border-hairline pb-4 mb-5">
+     <h2 class="text-xl font-bold text-ink">Phân quyền người dùng</h2>
+     <p class="text-sm text-muted mt-0.5">Cập nhật vai trò tài khoản theo <span class="num">userId</span> (UUID).</p>
+    </div>
+
+    <div id="userRoleAlert" class="hidden mb-4 p-3.5 rounded-lg bg-emerald/10 border border-emerald/30 text-sm text-emerald"></div>
+
+    <form id="userRoleForm" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+     <div class="sm:col-span-6 flex flex-col gap-1.5">
+      <label for="userIdInput" class="text-sm font-semibold text-ink">Mã người dùng (UUID) <span class="text-vermilion">*</span></label>
+      <input id="userIdInput" type="text" value="550e8400-e29b-41d4-a716-446655440000" placeholder="Nhập UUID người dùng..." class="w-full h-11 px-3.5 bg-surface rounded-lg border border-hairline num text-xs text-ink outline-none focus:border-ink">
+     </div>
+     <div class="sm:col-span-4 flex flex-col gap-1.5">
+      <label for="roleSelect" class="text-sm font-semibold text-ink">Vai trò mới</label>
+      <div class="relative">
+       <select id="roleSelect" class="w-full h-11 pl-3.5 pr-10 bg-surface rounded-lg border border-hairline text-sm text-ink appearance-none outline-none focus:border-ink cursor-pointer">
+        <option value="USER">Người dùng (USER)</option>
+        <option value="SELLER" selected>Người bán (SELLER)</option>
+        <option value="ADMIN">Quản trị viên (ADMIN)</option>
+       </select>
+       <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      </div>
+     </div>
+     <div class="sm:col-span-2">
+      <button type="submit" class="w-full h-11 px-4 rounded-lg bg-ink text-white text-sm font-semibold hover:opacity-90">Lưu quyền</button>
+     </div>
+    </form>
+    <p class="text-xs text-muted mt-3 flex items-center gap-1.5">
+     <i data-lucide="info" class="w-4 h-4 shrink-0 text-ink"></i>
+     <span>Thay đổi vai trò sẽ có hiệu lực ở lần làm mới phiên hoặc đăng nhập kế tiếp của người dùng.</span>
+    </p>
+   </section>
+
+  </div>
+ </main>
+</div>
+
+<!-- Modal Thêm / Sửa Danh mục -->
+<div id="catModal" class="hidden fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4">
+ <div class="w-full max-w-md bg-surface border border-ink rounded-lg p-6">
+  <div class="flex items-center justify-between border-b border-hairline pb-3 mb-4">
+   <h3 id="catModalTitle" class="text-lg font-bold text-ink">Thêm danh mục mới</h3>
+   <button type="button" id="closeCatModalBtn" class="p-1 text-muted hover:text-ink"><i data-lucide="x" class="w-5 h-5"></i></button>
+  </div>
+  <form id="catForm" class="flex flex-col gap-4">
+   <div class="flex flex-col gap-1.5">
+    <label for="catNameInput" class="text-sm font-semibold text-ink">Tên danh mục <span class="text-vermilion">*</span></label>
+    <input id="catNameInput" type="text" required placeholder="Ví dụ: Đồng hồ cao cấp" class="w-full h-11 px-3.5 bg-surface rounded-lg border border-hairline text-sm text-ink outline-none focus:border-ink">
+   </div>
+   <div class="flex flex-col gap-1.5">
+    <label for="catDescInput" class="text-sm font-semibold text-ink">Mô tả ngắn</label>
+    <textarea id="catDescInput" rows="3" placeholder="Mô tả ngắn gọn về nhóm sản phẩm..." class="w-full p-3 bg-surface rounded-lg border border-hairline text-sm text-ink outline-none focus:border-ink resize-none"></textarea>
+   </div>
+   <div class="pt-2 flex items-center justify-end gap-2.5">
+    <button type="button" id="cancelCatModalBtn" class="h-10 px-4 rounded-lg border border-hairline bg-surface text-sm font-medium text-ink hover:bg-canvas">Hủy</button>
+    <button type="submit" class="h-10 px-4 rounded-lg bg-vermilion text-white text-sm font-semibold hover:opacity-95">Lưu danh mục</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<!-- Modal Xác nhận thu tiền COD -->
+<div id="codModal" class="hidden fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4">
+ <div class="w-full max-w-md bg-surface border border-ink rounded-lg p-6">
+  <div class="flex items-center justify-between border-b border-hairline pb-3 mb-4">
+   <h3 class="text-lg font-bold text-ink">Xác nhận đã thu tiền COD</h3>
+   <button type="button" id="closeCodModalBtn" class="p-1 text-muted hover:text-ink"><i data-lucide="x" class="w-5 h-5"></i></button>
+  </div>
+  <p class="text-sm text-muted leading-relaxed">Bạn xác nhận đã thu đủ <strong class="text-ink num">15.500.000 ₫</strong> cho đơn hàng <strong class="text-ink num" id="modalCodOrderId">#ORD-2026-98412</strong>? Trạng thái đơn sẽ chuyển sang <strong>Đã thanh toán</strong>.</p>
+  <div class="pt-5 flex items-center justify-end gap-2.5">
+   <button type="button" id="cancelCodModalBtn" class="h-10 px-4 rounded-lg border border-hairline bg-surface text-sm font-medium text-ink hover:bg-canvas">Hủy</button>
+   <button type="button" id="confirmCodActionBtn" class="h-10 px-4 rounded-lg bg-vermilion text-white text-sm font-semibold hover:opacity-95">Xác nhận thu tiền</button>
+  </div>
+ </div>
+</div>
+
+<script>
+(function(){
+ // Sidebar active state
+ document.querySelectorAll('.admin-nav-link').forEach(function(link){
+  link.addEventListener('click', function(){
+   document.querySelectorAll('.admin-nav-link').forEach(function(item){
+    item.className = 'admin-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-ink hover:bg-canvas whitespace-nowrap';
+   });
+   link.className = 'admin-nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-semibold bg-stone text-vermilion whitespace-nowrap';
+  });
+ });
+
+ // Categories CRUD demo
+ var categories = [
+  { name: 'Đồng hồ cao cấp', desc: 'Đồng hồ cơ Thụy Sỹ, Nhật Bản và đồng hồ sưu tầm.' },
+  { name: 'Máy ảnh & Ống kính', desc: 'Máy ảnh phim cổ, máy ảnh rangefinder và ống kính.' },
+  { name: 'Nghệ thuật & Đồ gốm', desc: 'Tranh nghệ thuật, tượng điêu khắc và gốm sứ.' },
+  { name: 'Nhạc cụ', desc: 'Đàn guitar, violin và thiết bị âm thanh cổ điển.' }
+ ];
+ var editingIdx = -1;
+ var catBody = document.getElementById('catTableBody');
+ var catModal = document.getElementById('catModal');
+ var catModalTitle = document.getElementById('catModalTitle');
+ var catNameInput = document.getElementById('catNameInput');
+ var catDescInput = document.getElementById('catDescInput');
+
+ function renderCategories(){
+  if(!catBody) return;
+  catBody.innerHTML = '';
+  categories.forEach(function(cat, idx){
+   var tr = document.createElement('tr');
+   tr.className = 'hover:bg-canvas';
+   var tdName = document.createElement('td');
+   tdName.className = 'py-3.5 px-5 font-semibold text-ink';
+   tdName.textContent = cat.name;
+
+   var tdDesc = document.createElement('td');
+   tdDesc.className = 'py-3.5 px-5 text-muted';
+   tdDesc.textContent = cat.desc;
+
+   var tdAct = document.createElement('td');
+   tdAct.className = 'py-3.5 px-5 text-right whitespace-nowrap';
+
+   var editBtn = document.createElement('button');
+   editBtn.type = 'button';
+   editBtn.className = 'p-1.5 rounded text-muted hover:text-ink hover:bg-stone mr-1';
+   editBtn.setAttribute('aria-label', 'Sửa danh mục');
+   editBtn.innerHTML = '<i data-lucide="pencil" class="w-4 h-4"></i>';
+   editBtn.onclick = function(){
+    editingIdx = idx;
+    catModalTitle.textContent = 'Sửa danh mục';
+    catNameInput.value = cat.name;
+    catDescInput.value = cat.desc;
+    catModal.classList.remove('hidden');
+   };
+
+   var delBtn = document.createElement('button');
+   delBtn.type = 'button';
+   delBtn.className = 'p-1.5 rounded text-muted hover:text-vermilion hover:bg-stone';
+   delBtn.setAttribute('aria-label', 'Xóa danh mục');
+   delBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+   delBtn.onclick = function(){
+    categories.splice(idx, 1);
+    renderCategories();
+   };
+
+   tdAct.appendChild(editBtn);
+   tdAct.appendChild(delBtn);
+   tr.appendChild(tdName);
+   tr.appendChild(tdDesc);
+   tr.appendChild(tdAct);
+   catBody.appendChild(tr);
+  });
+  if(window.lucide){ lucide.createIcons(); }
+ }
+
+ var openCatBtn = document.getElementById('openCatModalBtn');
+ if(openCatBtn){
+  openCatBtn.onclick = function(){
+   editingIdx = -1;
+   catModalTitle.textContent = 'Thêm danh mục mới';
+   catNameInput.value = '';
+   catDescInput.value = '';
+   catModal.classList.remove('hidden');
+  };
+ }
+ ['closeCatModalBtn', 'cancelCatModalBtn'].forEach(function(id){
+  var el = document.getElementById(id);
+  if(el){ el.onclick = function(){ catModal.classList.add('hidden'); }; }
+ });
+ var catForm = document.getElementById('catForm');
+ if(catForm){
+  catForm.onsubmit = function(e){
+   e.preventDefault();
+   var name = catNameInput.value.trim();
+   var desc = catDescInput.value.trim();
+   if(!name) return;
+   if(editingIdx >= 0){ categories[editingIdx] = { name: name, desc: desc }; }
+   else { categories.push({ name: name, desc: desc }); }
+   catModal.classList.add('hidden');
+   renderCategories();
+  };
+ }
+ renderCategories();
+
+ // COD confirmation modal
+ var codModal = document.getElementById('codModal');
+ var openCodBtn = document.getElementById('openCodConfirmBtn');
+ var codBadge = document.getElementById('codStatusBadge');
+ var codHint = document.getElementById('codHint');
+ var codOrderInput = document.getElementById('codOrderInput');
+ var codOrderIdEl = document.getElementById('codOrderId');
+ var modalCodOrderId = document.getElementById('modalCodOrderId');
+ var codSearchForm = document.getElementById('codSearchForm');
+
+ if(codSearchForm){
+  codSearchForm.onsubmit = function(e){
+   e.preventDefault();
+   var val = (codOrderInput && codOrderInput.value.trim()) || '#ORD-2026-98412';
+   if(codOrderIdEl){ codOrderIdEl.textContent = val; }
+   if(modalCodOrderId){ modalCodOrderId.textContent = val; }
+  };
+ }
+ if(openCodBtn && codModal){
+  openCodBtn.onclick = function(){ codModal.classList.remove('hidden'); };
+ }
+ ['closeCodModalBtn', 'cancelCodModalBtn'].forEach(function(id){
+  var el = document.getElementById(id);
+  if(el && codModal){ el.onclick = function(){ codModal.classList.add('hidden'); }; }
+ });
+ var confirmCodBtn = document.getElementById('confirmCodActionBtn');
+ if(confirmCodBtn && codModal){
+  confirmCodBtn.onclick = function(){
+   codModal.classList.add('hidden');
+   if(codBadge){
+    codBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald/10 text-emerald text-xs font-semibold';
+    codBadge.textContent = 'Đã thanh toán';
+   }
+   if(openCodBtn){
+    openCodBtn.disabled = true;
+    openCodBtn.className = 'h-10 px-4 rounded-lg bg-stone text-muted text-sm font-semibold cursor-not-allowed flex items-center gap-2';
+    openCodBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Đã xác nhận COD</span>';
+   }
+   if(codHint){ codHint.textContent = 'Đã xác nhận thu đủ 15.500.000 ₫.'; }
+   if(window.lucide){ lucide.createIcons(); }
+  };
+ }
+
+ // User Role form
+ var userRoleForm = document.getElementById('userRoleForm');
+ var userRoleAlert = document.getElementById('userRoleAlert');
+ if(userRoleForm && userRoleAlert){
+  userRoleForm.onsubmit = function(e){
+   e.preventDefault();
+   var uid = document.getElementById('userIdInput').value.trim();
+   var role = document.getElementById('roleSelect').value;
+   if(!uid) return;
+   userRoleAlert.innerHTML = 'Đã cập nhật vai trò <strong>' + role + '</strong> cho tài khoản <span class="num">' + uid + '</span>.';
+   userRoleAlert.classList.remove('hidden');
+  };
+ }
+})();
+</script>
+<script>lucide.createIcons();</script>
+</body></html>

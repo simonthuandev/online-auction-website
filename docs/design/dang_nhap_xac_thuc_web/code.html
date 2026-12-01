@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AuctionHub — Đăng nhập &amp; Đăng ký</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>tailwind.config={theme:{extend:{colors:{canvas:'#F7F6F2',surface:'#FFFFFF',stone:'#EFECE6',ink:'#141413',muted:'#5C5C58',hairline:'#E2DFD7',vermilion:'#D9381E',emerald:'#15803D',amber:'#B45309'},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif'],mono:['"JetBrains Mono"','ui-monospace','monospace']}}}}</script>
+<style>
+html{font-size:15px}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F7F6F2;color:#141413;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-lucide]{width:1em;height:1em;stroke-width:1.5}
+.flash{border-color:#D9381E!important;transition:border-color .15s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+</style></head>
+<body class="bg-canvas text-ink min-h-screen">
+<div class="min-h-screen grid lg:grid-cols-2">
+  <!-- Left Editorial Panel -->
+  <aside class="bg-ink text-white p-8 lg:p-14 flex flex-col justify-between gap-10">
+    <div>
+      <a href="#" class="inline-flex items-center text-2xl font-bold tracking-[-0.02em] text-white">AuctionHub<span class="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"></span></a>
+    </div>
+
+    <div class="max-w-lg space-y-6">
+      <div class="space-y-3">
+        <p class="text-xs font-semibold uppercase tracking-widest text-white/60">Nền tảng đấu giá trực tuyến</p>
+        <h1 class="text-3xl lg:text-4xl font-bold tracking-[-0.02em] leading-tight">Đấu giá minh bạch theo thời gian thực.</h1>
+        <p class="text-sm text-white/75 leading-relaxed">Theo dõi phiên đấu giá, đặt giá trực tiếp và quản lý đơn hàng tập trung trong một giao diện tinh gọn.</p>
+      </div>
+
+      <div class="rounded-lg overflow-hidden border border-white/15 bg-stone aspect-[16/10]">
+        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnlJ3mu7heAram8BVyE6t5HLvmnGlXm6WR6UL0XuBE5WxLboedv2bvH7v3CIbRwNDvojyXHDZf5_bTVRg9tjGlW6K1DKzLF3nMrYFjRkIp3Hy3u0_LFKjtpN2gxsSz2Sxvph5qJ0spdXSFvwI8rweuxW9b1vH6lV3Nhm41uYoiZc1KB4vajm-jRX0u3DWIY0-vm2_8WUkDF42l4M52ecTS4-pS4jfBci2Ohm8z_SU" alt="Sản phẩm đấu giá trên AuctionHub" class="w-full h-full object-cover" onerror="this.style.visibility='hidden'">
+      </div>
+
+      <ul class="space-y-2.5 text-sm text-white/85">
+        <li class="flex items-start gap-2.5">
+          <i data-lucide="check" class="w-4 h-4 text-vermilion shrink-0 mt-0.5"></i>
+          <span>Cập nhật giá và đồng hồ đếm ngược trực tiếp theo từng giây.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <i data-lucide="check" class="w-4 h-4 text-vermilion shrink-0 mt-0.5"></i>
+          <span>Lịch sử trả giá công khai, rõ ràng cho mọi người tham gia.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <i data-lucide="check" class="w-4 h-4 text-vermilion shrink-0 mt-0.5"></i>
+          <span>Thanh toán khi nhận hàng (COD) đơn giản và minh bạch.</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="text-xs text-white/50">&copy; 2026 AuctionHub.</div>
+  </aside>
+
+  <!-- Right Auth Form Panel -->
+  <main class="bg-canvas flex items-center justify-center p-6 sm:p-12">
+    <div class="w-full max-w-[440px] bg-surface border border-hairline rounded-lg p-6 sm:p-8">
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-1 bg-canvas p-1 rounded-lg border border-hairline mb-6" role="tablist">
+        <button type="button" id="tabLogin" role="tab" aria-selected="true" class="h-9 rounded-md text-sm font-semibold bg-surface text-ink border border-hairline transition-colors">Đăng nhập</button>
+        <button type="button" id="tabRegister" role="tab" aria-selected="false" class="h-9 rounded-md text-sm font-medium text-muted hover:text-ink transition-colors">Đăng ký</button>
+      </div>
+
+      <!-- API Error Banner -->
+      <div id="authError" class="hidden mb-5 p-3 rounded-lg bg-vermilion/5 border border-vermilion/30 text-vermilion text-sm flex items-start gap-2" role="alert">
+        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+        <span id="authErrorText">Email hoặc mật khẩu không chính xác.</span>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="space-y-4" novalidate>
+        <div>
+          <h2 class="text-xl font-bold tracking-[-0.01em] text-ink">Chào mừng trở lại</h2>
+          <p class="text-sm text-muted mt-1">Đăng nhập để tham gia đấu giá và quản lý đơn hàng.</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="loginEmail" class="block text-sm font-medium text-ink">Email</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="name@example.com" required class="w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink">
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="loginPassword" class="block text-sm font-medium text-ink">Mật khẩu</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required class="w-full h-11 pl-3.5 pr-11 rounded-lg bg-surface border border-hairline text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink">
+            <button type="button" data-toggle-pw="loginPassword" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-muted hover:text-ink">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full h-11 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold transition-colors">Đăng nhập</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden space-y-4" novalidate>
+        <div>
+          <h2 class="text-xl font-bold tracking-[-0.01em] text-ink">Tạo tài khoản mới</h2>
+          <p class="text-sm text-muted mt-1">Đăng ký tài khoản để bắt đầu đặt giá trên AuctionHub.</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="regName" class="block text-sm font-medium text-ink">Họ và tên</label>
+          <input id="regName" type="text" autocomplete="name" placeholder="Nguyễn Văn A" required class="w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink">
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="regEmail" class="block text-sm font-medium text-ink">Email</label>
+          <input id="regEmail" type="email" autocomplete="email" placeholder="name@example.com" required class="w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink">
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="regPassword" class="block text-sm font-medium text-ink">Mật khẩu</label>
+          <div class="relative">
+            <input id="regPassword" type="password" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự" required class="w-full h-11 pl-3.5 pr-11 rounded-lg bg-surface border border-hairline text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink">
+            <button type="button" data-toggle-pw="regPassword" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-muted hover:text-ink">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full h-11 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold transition-colors">Đăng ký</button>
+      </form>
+
+      <p class="mt-6 pt-5 border-t border-hairline text-xs text-muted text-center">
+        Bằng việc tiếp tục, bạn đồng ý với Điều khoản sử dụng của AuctionHub.
+      </p>
+    </div>
+  </main>
+</div>
+
+<script>
+(function(){
+  var tabLogin=document.getElementById('tabLogin'),
+      tabRegister=document.getElementById('tabRegister'),
+      loginForm=document.getElementById('loginForm'),
+      registerForm=document.getElementById('registerForm'),
+      authError=document.getElementById('authError'),
+      authErrorText=document.getElementById('authErrorText');
+
+  function setMode(mode){
+    authError.classList.add('hidden');
+    if(mode==='login'){
+      loginForm.classList.remove('hidden');
+      registerForm.classList.add('hidden');
+      tabLogin.className='h-9 rounded-md text-sm font-semibold bg-surface text-ink border border-hairline transition-colors';
+      tabRegister.className='h-9 rounded-md text-sm font-medium text-muted hover:text-ink transition-colors';
+      tabLogin.setAttribute('aria-selected','true');
+      tabRegister.setAttribute('aria-selected','false');
+    }else{
+      registerForm.classList.remove('hidden');
+      loginForm.classList.add('hidden');
+      tabRegister.className='h-9 rounded-md text-sm font-semibold bg-surface text-ink border border-hairline transition-colors';
+      tabLogin.className='h-9 rounded-md text-sm font-medium text-muted hover:text-ink transition-colors';
+      tabRegister.setAttribute('aria-selected','true');
+      tabLogin.setAttribute('aria-selected','false');
+    }
+  }
+
+  tabLogin.addEventListener('click',function(){setMode('login');});
+  tabRegister.addEventListener('click',function(){setMode('register');});
+
+  document.querySelectorAll('[data-toggle-pw]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var input=document.getElementById(btn.getAttribute('data-toggle-pw'));
+      if(!input)return;
+      var isPw=input.type==='password';
+      input.type=isPw?'text':'password';
+      btn.innerHTML=isPw?'<i data-lucide="eye-off" class="w-4 h-4"></i>':'<i data-lucide="eye" class="w-4 h-4"></i>';
+      if(window.lucide)lucide.createIcons();
+    });
+  });
+
+  loginForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    var email=document.getElementById('loginEmail').value.trim();
+    var pw=document.getElementById('loginPassword').value;
+    if(!email||!pw){
+      authErrorText.textContent='Vui lòng nhập đầy đủ email và mật khẩu.';
+      authError.classList.remove('hidden');
+      return;
+    }
+    authErrorText.textContent='Email hoặc mật khẩu không chính xác (401).';
+    authError.classList.remove('hidden');
+  });
+
+  registerForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=document.getElementById('regName').value.trim();
+    var email=document.getElementById('regEmail').value.trim();
+    var pw=document.getElementById('regPassword').value;
+    if(!name||!email||pw.length<6){
+      authErrorText.textContent='Vui lòng điền họ tên, email hợp lệ và mật khẩu tối thiểu 6 ký tự (400).';
+      authError.classList.remove('hidden');
+      return;
+    }
+    authError.classList.add('hidden');
+  });
+})();
+</script>
+<script>lucide.createIcons();</script>
+</body></html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AuctionHub — Hồ sơ cá nhân</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>tailwind.config={theme:{extend:{colors:{canvas:'#F7F6F2',surface:'#FFFFFF',stone:'#EFECE6',ink:'#141413',muted:'#5C5C58',hairline:'#E2DFD7',vermilion:'#D9381E',emerald:'#15803D',amber:'#B45309'},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif'],mono:['"JetBrains Mono"','ui-monospace','monospace']}}}}</script>
+<style>
+html{font-size:15px}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F7F6F2;color:#141413;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-lucide]{width:1em;height:1em;stroke-width:1.5}
+.flash{border-color:#D9381E!important;transition:border-color .15s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+</style></head>
+<body>
+<header class="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+ <div class="max-w-[1360px] mx-auto px-6 h-full flex items-center justify-between gap-6 flex-nowrap">
+  <div class="flex items-center gap-6 flex-nowrap">
+   <a href="#" class="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink">AuctionHub<span class="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"></span></a>
+   <label class="hidden md:flex items-center gap-2 w-72 lg:w-80 h-9 px-3 rounded-lg bg-canvas border border-hairline"><i data-lucide="search" class="w-4 h-4 text-muted"></i><input class="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none" placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."></label>
+  </div>
+  <div class="flex items-center gap-6 flex-nowrap">
+   <nav class="hidden lg:flex items-center gap-6 whitespace-nowrap text-sm">
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Khám phá</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đấu giá</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Sản phẩm</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đơn hàng</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Kênh người bán</a>
+   </nav>
+   <div class="flex items-center gap-1">
+    <button class="relative p-2" aria-label="Thông báo"><i data-lucide="bell" class="w-5 h-5 text-ink"></i><span class="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 rounded-full bg-vermilion text-white text-[11px] font-bold flex items-center justify-center">3</span></button>
+    <span class="w-px h-6 bg-hairline mx-1"></span>
+    <div class="relative" id="userMenu">
+     <button id="userBtn" class="flex items-center gap-2.5 py-1 px-2 rounded-md hover:bg-canvas"><img class="w-8 h-8 rounded-full object-cover border border-hairline bg-stone" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjvnSVobAciGlCeIYssu3x-rB8Mj5tq--ODGqWrxrw1AtH1W3eCFmBJm2MkJEnSaHUfbXmNC6CqMDzktWFbVYLg8TEg3mtM7hLaZmfbMMY6XpysceyHFjGBAAL65VAEk2iYAZ17nZIhHe1yux_4vx87VyFXHBqgehOioYW-aYfhCaA4rF3fRcd9X04DJPqTa_Bm4szCTiW7R21cpW2H3oBwk2LzLBnE2Vbp8NQcf8" alt="" onerror="this.style.visibility='hidden'"><span class="hidden sm:flex flex-col text-left leading-tight"><span class="text-sm font-medium text-ink">Nguyễn Văn A</span><span class="text-[11px] text-muted">Người bán</span></span><i data-lucide="chevron-down" class="w-4 h-4 text-muted"></i></button>
+     <div id="userDrop" class="hidden absolute right-0 mt-2 w-56 bg-surface border border-hairline rounded-lg py-1 text-sm">
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas text-vermilion font-semibold"><i data-lucide="user" class="w-4 h-4"></i>Hồ sơ cá nhân</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="receipt" class="w-4 h-4"></i>Đơn hàng của tôi</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="store" class="w-4 h-4"></i>Kênh người bán</a>
+      <div class="border-t border-hairline my-1"></div>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas text-vermilion"><i data-lucide="log-out" class="w-4 h-4"></i>Đăng xuất</a>
+     </div></div>
+   </div>
+  </div></div></header>
+<script>(function(){var b=document.getElementById('userBtn'),d=document.getElementById('userDrop');if(b&&d){b.onclick=function(e){e.stopPropagation();d.classList.toggle('hidden')};document.addEventListener('click',function(){d.classList.add('hidden')})}})();</script>
+
+<main class="max-w-[680px] mx-auto px-6 py-10">
+ <div class="mb-6">
+  <h1 class="text-2xl font-bold tracking-[-0.02em] text-ink">Hồ sơ cá nhân</h1>
+  <p class="text-sm text-muted mt-1">Quản lý thông tin hiển thị của tài khoản trên AuctionHub.</p>
+ </div>
+
+ <section class="bg-surface border border-hairline rounded-lg p-6 mb-6">
+  <div class="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-hairline">
+   <div class="relative w-20 h-20 rounded-full bg-stone border border-hairline overflow-hidden shrink-0 flex items-center justify-center">
+    <span id="avatarFallback" class="text-xl font-bold text-muted select-none">NV</span>
+    <img id="avatarPreview" class="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjvnSVobAciGlCeIYssu3x-rB8Mj5tq--ODGqWrxrw1AtH1W3eCFmBJm2MkJEnSaHUfbXmNC6CqMDzktWFbVYLg8TEg3mtM7hLaZmfbMMY6XpysceyHFjGBAAL65VAEk2iYAZ17nZIhHe1yux_4vx87VyFXHBqgehOioYW-aYfhCaA4rF3fRcd9X04DJPqTa_Bm4szCTiW7R21cpW2H3oBwk2LzLBnE2Vbp8NQcf8" alt="Nguyễn Văn A" onerror="this.style.visibility='hidden'">
+   </div>
+   <div class="min-w-0">
+    <div class="flex items-center gap-2.5 flex-wrap">
+     <h2 id="profileDisplayName" class="text-xl font-bold text-ink">Nguyễn Văn A</h2>
+     <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-stone text-ink border border-hairline">Người bán</span>
+    </div>
+    <p class="text-sm text-muted mt-1">nguyenvana@auctionhub.vn</p>
+   </div>
+  </div>
+
+  <dl class="pt-5 space-y-3 text-sm">
+   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <dt class="text-muted">Email đăng nhập (chỉ đọc)</dt>
+    <dd class="font-medium text-ink">nguyenvana@auctionhub.vn</dd>
+   </div>
+   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <dt class="text-muted">Mã người dùng (UUID)</dt>
+    <dd class="flex items-center gap-2">
+     <span class="num text-xs font-medium text-ink bg-canvas border border-hairline rounded px-2.5 py-1" id="userUuid">550e8400-e29b-41d4-a716-446655440000</span>
+     <button type="button" onclick="copyUuid(this)" class="inline-flex items-center gap-1 px-2 py-1 rounded border border-hairline bg-surface text-xs text-muted hover:text-ink hover:border-ink" title="Sao chép UUID">
+      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+     </button>
+    </dd>
+   </div>
+  </dl>
+ </section>
+
+ <section class="bg-surface border border-hairline rounded-lg p-6">
+  <h2 class="text-base font-bold text-ink mb-5">Cập nhật thông tin</h2>
+  <form id="profileForm" class="space-y-5">
+   <div>
+    <label for="inputName" class="block text-sm font-medium text-ink mb-1.5">Họ và tên hiển thị</label>
+    <input id="inputName" type="text" value="Nguyễn Văn A" class="w-full h-11 px-3.5 rounded-lg bg-surface border border-hairline text-sm text-ink outline-none focus:border-ink" placeholder="Nhập họ và tên">
+   </div>
+
+   <div>
+    <label for="inputAvatar" class="block text-sm font-medium text-ink mb-1.5">Đường dẫn ảnh đại diện (Avatar URL)</label>
+    <div class="flex items-center gap-2">
+     <input id="inputAvatar" type="url" value="https://lh3.googleusercontent.com/aida-public/AB6AXuDjvnSVobAciGlCeIYssu3x-rB8Mj5tq--ODGqWrxrw1AtH1W3eCFmBJm2MkJEnSaHUfbXmNC6CqMDzktWFbVYLg8TEg3mtM7hLaZmfbMMY6XpysceyHFjGBAAL65VAEk2iYAZ17nZIhHe1yux_4vx87VyFXHBqgehOioYW-aYfhCaA4rF3fRcd9X04DJPqTa_Bm4szCTiW7R21cpW2H3oBwk2LzLBnE2Vbp8NQcf8" class="flex-1 h-11 px-3.5 rounded-lg bg-surface border border-hairline text-sm text-ink outline-none focus:border-ink" placeholder="https://... (có thể để trống)">
+     <button type="button" id="previewBtn" class="h-11 px-4 rounded-lg bg-surface border border-hairline text-sm font-medium text-ink hover:border-ink whitespace-nowrap">Xem trước</button>
+    </div>
+    <p class="text-xs text-muted mt-1.5">Để trống nếu muốn sử dụng ảnh đại diện mặc định theo chữ cái đầu.</p>
+   </div>
+
+   <div>
+    <label class="block text-sm font-medium text-ink mb-1.5">Email</label>
+    <input type="email" value="nguyenvana@auctionhub.vn" readonly disabled class="w-full h-11 px-3.5 rounded-lg bg-canvas border border-hairline text-sm text-muted cursor-not-allowed">
+   </div>
+
+   <div class="bg-stone/70 border border-hairline rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-muted">
+    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-ink"></i>
+    <span>Lưu ý: Nếu tài khoản được điều chỉnh vai trò, thay đổi sẽ có hiệu lực ở lần làm mới phiên hoặc đăng nhập kế tiếp.</span>
+   </div>
+
+   <div id="saveMessage" class="hidden text-xs font-medium text-emerald flex items-center gap-1.5">
+    <i data-lucide="check-circle" class="w-4 h-4"></i>
+    <span>Đã lưu thay đổi hồ sơ thành công.</span>
+   </div>
+
+   <div class="pt-2 flex items-center justify-end">
+    <button id="saveBtn" type="submit" disabled class="h-11 px-6 rounded-lg bg-vermilion text-white text-sm font-semibold hover:bg-vermilion/90 disabled:opacity-40 disabled:cursor-not-allowed transition-opacity">
+     Lưu thay đổi
+    </button>
+   </div>
+  </form>
+ </section>
+</main>
+
+<footer class="bg-surface border-t border-hairline mt-16">
+ <div class="max-w-[1360px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted">
+  <span>© 2026 AuctionHub. Sàn đấu giá trực tuyến.</span>
+  <span>Tài khoản &amp; Hồ sơ cá nhân</span>
+ </div>
+</footer>
+
+<script>
+function copyUuid(btn) {
+ var uuidEl = document.getElementById('userUuid');
+ var val = uuidEl ? uuidEl.textContent.trim() : '';
+ if (val && navigator.clipboard && navigator.clipboard.writeText) {
+  navigator.clipboard.writeText(val).catch(function(){});
+ }
+ if (btn) {
+  var prev = btn.innerHTML;
+  btn.innerHTML = '<span class="text-emerald font-semibold">Đã chép</span>';
+  setTimeout(function(){ btn.innerHTML = prev; if (window.lucide) lucide.createIcons(); }, 1200);
+ }
+}
+
+(function() {
+ var form = document.getElementById('profileForm');
+ var nameInput = document.getElementById('inputName');
+ var avatarInput = document.getElementById('inputAvatar');
+ var saveBtn = document.getElementById('saveBtn');
+ var previewBtn = document.getElementById('previewBtn');
+ var avatarPreview = document.getElementById('avatarPreview');
+ var displayNameEl = document.getElementById('profileDisplayName');
+ var saveMessage = document.getElementById('saveMessage');
+
+ if (!form || !nameInput || !avatarInput || !saveBtn) return;
+
+ var initialName = nameInput.value;
+ var initialAvatar = avatarInput.value;
+
+ function checkDirty() {
+  var dirty = nameInput.value.trim() !== initialName.trim() || avatarInput.value.trim() !== initialAvatar.trim();
+  saveBtn.disabled = !dirty;
+  if (dirty && saveMessage) saveMessage.classList.add('hidden');
+ }
+
+ nameInput.addEventListener('input', checkDirty);
+ avatarInput.addEventListener('input', checkDirty);
+
+ if (previewBtn && avatarPreview) {
+  previewBtn.addEventListener('click', function() {
+   var url = avatarInput.value.trim();
+   if (!url) {
+    avatarPreview.style.visibility = 'hidden';
+   } else {
+    avatarPreview.style.visibility = 'visible';
+    avatarPreview.src = url;
+   }
+  });
+ }
+
+ form.addEventListener('submit', function(e) {
+  e.preventDefault();
+  initialName = nameInput.value.trim();
+  initialAvatar = avatarInput.value.trim();
+  if (displayNameEl && initialName) displayNameEl.textContent = initialName;
+  if (avatarPreview) {
+   if (!initialAvatar) {
+    avatarPreview.style.visibility = 'hidden';
+   } else {
+    avatarPreview.style.visibility = 'visible';
+    avatarPreview.src = initialAvatar;
+   }
+  }
+  saveBtn.disabled = true;
+  if (saveMessage) saveMessage.classList.remove('hidden');
+ });
+})();
+</script>
+<script>lucide.createIcons();</script>
+</body></html>

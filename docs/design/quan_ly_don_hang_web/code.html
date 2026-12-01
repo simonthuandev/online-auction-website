@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AuctionHub — Quản lý đơn hàng</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>tailwind.config={theme:{extend:{colors:{canvas:'#F7F6F2',surface:'#FFFFFF',stone:'#EFECE6',ink:'#141413',muted:'#5C5C58',hairline:'#E2DFD7',vermilion:'#D9381E',emerald:'#15803D',amber:'#B45309'},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif'],mono:['"JetBrains Mono"','ui-monospace','monospace']}}}}</script>
+<style>
+html{font-size:15px}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F7F6F2;color:#141413;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-lucide]{width:1em;height:1em;stroke-width:1.5}
+.flash{border-color:#D9381E!important;transition:border-color .15s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+</style></head>
+<body>
+<header class="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+ <div class="max-w-[1360px] mx-auto px-6 h-full flex items-center justify-between gap-6 flex-nowrap">
+  <div class="flex items-center gap-6 flex-nowrap">
+   <a href="#" class="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink">AuctionHub<span class="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"></span></a>
+   <label class="hidden md:flex items-center gap-2 w-72 lg:w-80 h-9 px-3 rounded-lg bg-canvas border border-hairline"><i data-lucide="search" class="w-4 h-4 text-muted"></i><input class="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none" placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."></label>
+  </div>
+  <div class="flex items-center gap-6 flex-nowrap">
+   <nav class="hidden lg:flex items-center gap-6 whitespace-nowrap text-sm">
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Khám phá</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đấu giá</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Sản phẩm</a><a href="#" class="whitespace-nowrap text-vermilion font-semibold">Đơn hàng</a><a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Kênh người bán</a>
+   </nav>
+   <div class="flex items-center gap-1">
+    <button class="relative p-2" aria-label="Thông báo"><i data-lucide="bell" class="w-5 h-5 text-ink"></i><span class="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 rounded-full bg-vermilion text-white text-[11px] font-bold flex items-center justify-center">3</span></button>
+    <span class="w-px h-6 bg-hairline mx-1"></span>
+    <div class="relative" id="userMenu">
+     <button id="userBtn" class="flex items-center gap-2.5 py-1 px-2 rounded-md hover:bg-canvas"><img class="w-8 h-8 rounded-full object-cover border border-hairline bg-stone" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjvnSVobAciGlCeIYssu3x-rB8Mj5tq--ODGqWrxrw1AtH1W3eCFmBJm2MkJEnSaHUfbXmNC6CqMDzktWFbVYLg8TEg3mtM7hLaZmfbMMY6XpysceyHFjGBAAL65VAEk2iYAZ17nZIhHe1yux_4vx87VyFXHBqgehOioYW-aYfhCaA4rF3fRcd9X04DJPqTa_Bm4szCTiW7R21cpW2H3oBwk2LzLBnE2Vbp8NQcf8" alt="" onerror="this.style.visibility='hidden'"><span class="hidden sm:flex flex-col text-left leading-tight"><span class="text-sm font-medium text-ink">Nguyễn Văn A</span><span class="text-[11px] text-muted">Người bán</span></span><i data-lucide="chevron-down" class="w-4 h-4 text-muted"></i></button>
+     <div id="userDrop" class="hidden absolute right-0 mt-2 w-56 bg-surface border border-hairline rounded-lg py-1 text-sm">
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="user" class="w-4 h-4"></i>Hồ sơ cá nhân</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="receipt" class="w-4 h-4"></i>Đơn hàng của tôi</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="store" class="w-4 h-4"></i>Kênh người bán</a>
+      <div class="border-t border-hairline my-1"></div>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas text-vermilion"><i data-lucide="log-out" class="w-4 h-4"></i>Đăng xuất</a>
+     </div></div>
+   </div>
+  </div></div></header>
+<script>(function(){var b=document.getElementById('userBtn'),d=document.getElementById('userDrop');if(b&&d){b.onclick=function(e){e.stopPropagation();d.classList.toggle('hidden')};document.addEventListener('click',function(){d.classList.add('hidden')})}})();</script>
+
+<main class="max-w-[1360px] mx-auto px-6 py-8">
+ <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-hairline">
+  <div>
+   <h1 class="text-2xl font-bold tracking-[-0.02em] text-ink">Quản lý đơn hàng</h1>
+   <p class="text-sm text-muted mt-1">Theo dõi các đơn mua thắng đấu giá và đơn bán sản phẩm của bạn.</p>
+  </div>
+  <div class="flex items-center gap-3">
+   <div class="bg-surface border border-hairline rounded-lg px-4 py-2 flex items-center gap-2.5">
+    <span class="text-xs text-muted">Tổng đơn hàng</span>
+    <span class="num text-sm font-bold text-ink">5</span>
+   </div>
+   <div class="bg-surface border border-hairline rounded-lg px-4 py-2 flex items-center gap-2.5">
+    <span class="text-xs text-muted">Chờ thanh toán</span>
+    <span class="num text-sm font-bold text-amber">2</span>
+   </div>
+  </div>
+ </div>
+
+ <div class="mt-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+  <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="statusTabs">
+   <button data-status="all" class="status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold bg-ink text-white">Tất cả</button>
+   <button data-status="Chờ thanh toán" class="status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium bg-surface border border-hairline text-ink hover:border-ink">Chờ thanh toán</button>
+   <button data-status="Đã thanh toán" class="status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium bg-surface border border-hairline text-ink hover:border-ink">Đã thanh toán</button>
+   <button data-status="Hoàn tất" class="status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium bg-surface border border-hairline text-ink hover:border-ink">Hoàn tất</button>
+   <button data-status="Đã hủy" class="status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium bg-surface border border-hairline text-ink hover:border-ink">Đã hủy</button>
+  </div>
+  <div class="flex items-center gap-2" id="roleFilters">
+   <button data-role="all" class="role-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone text-ink border border-ink">Tất cả vai trò</button>
+   <button data-role="Đơn mua" class="role-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-surface text-muted border border-hairline hover:text-ink">Đơn mua</button>
+   <button data-role="Đơn bán" class="role-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-surface text-muted border border-hairline hover:text-ink">Đơn bán</button>
+  </div>
+ </div>
+
+ <div class="mt-6 bg-surface border border-hairline rounded-lg overflow-hidden">
+  <div class="overflow-x-auto">
+   <table class="w-full text-left border-collapse">
+    <thead>
+     <tr class="bg-stone border-b border-hairline text-xs font-semibold uppercase tracking-wider text-muted">
+      <th class="py-3.5 px-5">Sản phẩm &amp; Mã đơn</th>
+      <th class="py-3.5 px-4 whitespace-nowrap">Vai trò</th>
+      <th class="py-3.5 px-4 whitespace-nowrap text-right">Tổng tiền</th>
+      <th class="py-3.5 px-4 whitespace-nowrap">Trạng thái</th>
+      <th class="py-3.5 px-4 whitespace-nowrap">Ngày tạo (GMT+7)</th>
+      <th class="py-3.5 px-5 whitespace-nowrap text-right">Thao tác</th>
+     </tr>
+    </thead>
+    <tbody class="divide-y divide-hairline text-sm" id="orderTableBody">
+     <tr class="order-row hover:bg-canvas/60" data-status="Chờ thanh toán" data-role="Đơn mua">
+      <td class="py-4 px-5">
+       <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+         <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDtMkpnMEqrZlQ9wOss1mASkOCWcMD-umoUEIHpQlF6Wkcf_lFfUsN8oU07ohS8K9lJO8cj4-4IPukyXWPF9t5QQFuedSxeah4TrcJTQX1ZdjqFtUGmXKWTffau4bnOssD6RlU1GbsOXATTF6AYKqQAN3Ng7o3Sc_5ASYny6O3zauWbXkli26sBuq5lKqlKlLF_pBcrlVumHqjoKBbDTW4x3ztYLkbRjg01KfLv7YY" alt="Rolex Submariner Date 16610" onerror="this.style.visibility='hidden'">
+        </div>
+        <div class="min-w-0">
+         <a href="#" class="font-semibold text-ink hover:text-vermilion line-clamp-1">Rolex Submariner Date 16610</a>
+         <div class="flex items-center gap-2 mt-1 text-xs text-muted">
+          <span class="num font-medium text-ink">#ORD-2026-98412</span>
+          <button type="button" onclick="copyOrderId('#ORD-2026-98412', this)" class="inline-flex items-center gap-1 text-muted hover:text-ink" title="Sao chép mã đơn"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <span>•</span>
+          <span>Phiên <span class="num">#AUC-8891</span></span>
+         </div>
+        </div>
+       </div>
+      </td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-ink text-white">Đơn mua</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-right"><span class="num font-bold text-ink">15.500.000 ₫</span></td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber/10 text-amber border border-amber/20">Chờ thanh toán</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-muted"><span class="num text-xs">01/12/2026 14:20</span></td>
+      <td class="py-4 px-5 whitespace-nowrap text-right">
+       <div class="inline-flex items-center gap-2">
+        <a href="#" class="px-3 py-1.5 rounded-lg bg-vermilion text-white text-xs font-semibold hover:bg-vermilion/90">Thanh toán COD</a>
+        <a href="#" class="px-3 py-1.5 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium hover:border-ink">Xem chi tiết</a>
+       </div>
+      </td>
+     </tr>
+
+     <tr class="order-row hover:bg-canvas/60" data-status="Chờ thanh toán" data-role="Đơn mua">
+      <td class="py-4 px-5">
+       <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+         <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAaB09PzSg6mzpiJiGcGiYE7UkY5eFQ36mVh7LV5WJlu3qC9vNea9WpK5q4IGHn1Yn_PE0QPuQ_Ryl72f6Mlx42B1OFTP-b53QwoMvt0D1KB73-ljHX7K_fk6ooHcNsFFiJTsGufHkwakbSNf_bCqys9e6uo633ZeR31U0Lvi1AKNMj8EzFPL_i2vS1UujWbg6jQ36pc-fVRHkzqD1CJbsFq-8jh2pBisNLfh9Y0zc" alt="Leica M6 TTL 0.72 Black Chrome" onerror="this.style.visibility='hidden'">
+        </div>
+        <div class="min-w-0">
+         <a href="#" class="font-semibold text-ink hover:text-vermilion line-clamp-1">Leica M6 TTL 0.72 Black Chrome</a>
+         <div class="flex items-center gap-2 mt-1 text-xs text-muted">
+          <span class="num font-medium text-ink">#ORD-2026-98395</span>
+          <button type="button" onclick="copyOrderId('#ORD-2026-98395', this)" class="inline-flex items-center gap-1 text-muted hover:text-ink" title="Sao chép mã đơn"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <span>•</span>
+          <span>Phiên <span class="num">#AUC-8840</span></span>
+         </div>
+        </div>
+       </div>
+      </td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-ink text-white">Đơn mua</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-right"><span class="num font-bold text-ink">78.500.000 ₫</span></td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber/10 text-amber border border-amber/20">Chờ thanh toán</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-muted"><span class="num text-xs">30/11/2026 19:05</span></td>
+      <td class="py-4 px-5 whitespace-nowrap text-right">
+       <div class="inline-flex items-center gap-2">
+        <a href="#" class="px-3 py-1.5 rounded-lg bg-vermilion text-white text-xs font-semibold hover:bg-vermilion/90">Thanh toán COD</a>
+        <a href="#" class="px-3 py-1.5 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium hover:border-ink">Xem chi tiết</a>
+       </div>
+      </td>
+     </tr>
+
+     <tr class="order-row hover:bg-canvas/60" data-status="Đã thanh toán" data-role="Đơn bán">
+      <td class="py-4 px-5">
+       <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+         <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCRaQXdVKK1uo_-3AbtBtKqEgoJ6iL9vUC51m3dan-hJaBFy05WS-kGBITH0S_HCacwZyn1t-moN8Hqgkwnrlw358v9IHTfe7vMbXx-h1ey6004Cbo9Oe77uj3oFOYXiHeICGLkRW6aJljz1koP07bhk8xRdLNFcR-X7T1-fakSjo0C10eHpn7fH2-mGWvsPfRYXg2jIjYlbHVCQhqehtEMIzq9pdbf2DDafg9T_t4" alt="Bát trà Tenmoku Nhật Bản thế kỷ 18" onerror="this.style.visibility='hidden'">
+        </div>
+        <div class="min-w-0">
+         <a href="#" class="font-semibold text-ink hover:text-vermilion line-clamp-1">Bát trà Tenmoku Nhật Bản thế kỷ 18</a>
+         <div class="flex items-center gap-2 mt-1 text-xs text-muted">
+          <span class="num font-medium text-ink">#ORD-2026-98310</span>
+          <button type="button" onclick="copyOrderId('#ORD-2026-98310', this)" class="inline-flex items-center gap-1 text-muted hover:text-ink" title="Sao chép mã đơn"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <span>•</span>
+          <span>Phiên <span class="num">#AUC-8792</span></span>
+         </div>
+        </div>
+       </div>
+      </td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-stone text-ink">Đơn bán</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-right"><span class="num font-bold text-ink">42.000.000 ₫</span></td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-emerald/10 text-emerald border border-emerald/20">Đã thanh toán</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-muted"><span class="num text-xs">28/11/2026 10:15</span></td>
+      <td class="py-4 px-5 whitespace-nowrap text-right">
+       <a href="#" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium hover:border-ink">Xem chi tiết</a>
+      </td>
+     </tr>
+
+     <tr class="order-row hover:bg-canvas/60" data-status="Hoàn tất" data-role="Đơn mua">
+      <td class="py-4 px-5">
+       <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+         <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDSnTRyrC-ytLzq8LwkfsPbU26aFVRVrgSmUeUB1TRhtyPUBx_OdHTU-ws4jab_3lup6a5F7sgrxzRwXzAT5SWK352GYNAYrztqxF4FnFOOCBRTT4JdQQy1KaxTj-xprQ_xxuC6yTxv7T2dympUTzT_m_MJ9aWOvTGQ3fCWpPhg1jZS8vemCpfnZ68n-NhpVZBQX8E_IkUPviC3a_T7FD02aOgH3q_9u3N4-PICgQ" alt="Fender Custom Shop 1960 Stratocaster Relic" onerror="this.style.visibility='hidden'">
+        </div>
+        <div class="min-w-0">
+         <a href="#" class="font-semibold text-ink hover:text-vermilion line-clamp-1">Fender Custom Shop 1960 Stratocaster Relic</a>
+         <div class="flex items-center gap-2 mt-1 text-xs text-muted">
+          <span class="num font-medium text-ink">#ORD-2026-98204</span>
+          <button type="button" onclick="copyOrderId('#ORD-2026-98204', this)" class="inline-flex items-center gap-1 text-muted hover:text-ink" title="Sao chép mã đơn"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <span>•</span>
+          <span>Phiên <span class="num">#AUC-8715</span></span>
+         </div>
+        </div>
+       </div>
+      </td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-ink text-white">Đơn mua</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-right"><span class="num font-bold text-ink">112.000.000 ₫</span></td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-emerald/10 text-emerald border border-emerald/20">Hoàn tất</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-muted"><span class="num text-xs">22/11/2026 16:40</span></td>
+      <td class="py-4 px-5 whitespace-nowrap text-right">
+       <a href="#" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium hover:border-ink">Xem chi tiết</a>
+      </td>
+     </tr>
+
+     <tr class="order-row hover:bg-canvas/60" data-status="Đã hủy" data-role="Đơn bán">
+      <td class="py-4 px-5">
+       <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+         <img class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBzZkMQyqhCChJuGgfQUiX-7KPQEjUNnRxgn0JwziXB-jKZV9IwhyKu4zb6OHbucEJ-LpCmXWrBTjyKibNJrMrfB3tvbOQvZVih5rIVtJx1tTSV8qXQS3M8c0LBroWSnz-bpBtW1fBAoMqbp27aFTo6AQZPaP1jMT5VRacdqgJDvLZ2oSbekFbQOeluJBHunyLSGf0YdkhSBVEaEhwcCNZe3wz6oyqpnzBj54pwHCE" alt="Bình gốm hoa lam thế kỷ 17" onerror="this.style.visibility='hidden'">
+        </div>
+        <div class="min-w-0">
+         <a href="#" class="font-semibold text-ink hover:text-vermilion line-clamp-1">Bình gốm hoa lam thế kỷ 17</a>
+         <div class="flex items-center gap-2 mt-1 text-xs text-muted">
+          <span class="num font-medium text-ink">#ORD-2026-98118</span>
+          <button type="button" onclick="copyOrderId('#ORD-2026-98118', this)" class="inline-flex items-center gap-1 text-muted hover:text-ink" title="Sao chép mã đơn"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <span>•</span>
+          <span>Phiên <span class="num">#AUC-8650</span></span>
+         </div>
+        </div>
+       </div>
+      </td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-stone text-ink">Đơn bán</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-right"><span class="num font-bold text-ink">29.500.000 ₫</span></td>
+      <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-stone text-muted border border-hairline">Đã hủy</span></td>
+      <td class="py-4 px-4 whitespace-nowrap text-muted"><span class="num text-xs">15/11/2026 09:30</span></td>
+      <td class="py-4 px-5 whitespace-nowrap text-right">
+       <a href="#" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-surface border border-hairline text-ink text-xs font-medium hover:border-ink">Xem chi tiết</a>
+      </td>
+     </tr>
+    </tbody>
+   </table>
+  </div>
+  <div id="emptyOrders" class="hidden py-12 text-center text-sm text-muted">Không có đơn hàng nào phù hợp với bộ lọc hiện tại.</div>
+ </div>
+</main>
+
+<footer class="bg-surface border-t border-hairline mt-16">
+ <div class="max-w-[1360px] mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted">
+  <span>© 2026 AuctionHub. Sàn đấu giá trực tuyến.</span>
+  <span>Thanh toán COD minh bạch — Múi giờ hiển thị GMT+7</span>
+ </div>
+</footer>
+
+<script>
+function copyOrderId(id, btn) {
+ if (navigator.clipboard && navigator.clipboard.writeText) {
+  navigator.clipboard.writeText(id).catch(function(){});
+ }
+ if (btn) {
+  var prev = btn.innerHTML;
+  btn.innerHTML = '<span class="text-emerald font-medium">Đã chép</span>';
+  setTimeout(function(){ btn.innerHTML = prev; if (window.lucide) lucide.createIcons(); }, 1200);
+ }
+}
+
+(function() {
+ var activeStatus = 'all';
+ var activeRole = 'all';
+ var statusTabs = document.querySelectorAll('.status-tab');
+ var rolePills = document.querySelectorAll('.role-pill');
+ var rows = document.querySelectorAll('.order-row');
+ var emptyEl = document.getElementById('emptyOrders');
+
+ function applyFilters() {
+  var visible = 0;
+  rows.forEach(function(row) {
+   var s = row.getAttribute('data-status');
+   var r = row.getAttribute('data-role');
+   var show = (activeStatus === 'all' || s === activeStatus) && (activeRole === 'all' || r === activeRole);
+   row.classList.toggle('hidden', !show);
+   if (show) visible++;
+  });
+  if (emptyEl) emptyEl.classList.toggle('hidden', visible > 0);
+ }
+
+ statusTabs.forEach(function(tab) {
+  tab.addEventListener('click', function() {
+   activeStatus = tab.getAttribute('data-status');
+   statusTabs.forEach(function(t) {
+    var isActive = t === tab;
+    t.className = isActive
+     ? 'status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-semibold bg-ink text-white'
+     : 'status-tab whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium bg-surface border border-hairline text-ink hover:border-ink';
+   });
+   applyFilters();
+  });
+ });
+
+ rolePills.forEach(function(pill) {
+  pill.addEventListener('click', function() {
+   activeRole = pill.getAttribute('data-role');
+   rolePills.forEach(function(p) {
+    var isActive = p === pill;
+    p.className = isActive
+     ? 'role-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-semibold bg-stone text-ink border border-ink'
+     : 'role-pill whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium bg-surface text-muted border border-hairline hover:text-ink';
+   });
+   applyFilters();
+  });
+ });
+})();
+</script>
+<script>lucide.createIcons();</script>
+</body></html>

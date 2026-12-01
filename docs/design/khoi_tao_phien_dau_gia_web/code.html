@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AuctionHub — Khởi tạo phiên đấu giá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>tailwind.config={theme:{extend:{colors:{canvas:'#F7F6F2',surface:'#FFFFFF',stone:'#EFECE6',ink:'#141413',muted:'#5C5C58',hairline:'#E2DFD7',vermilion:'#D9381E',emerald:'#15803D',amber:'#B45309'},fontFamily:{sans:['"Plus Jakarta Sans"','system-ui','sans-serif'],mono:['"JetBrains Mono"','ui-monospace','monospace']}}}}</script>
+<style>
+html{font-size:15px}body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#F7F6F2;color:#141413;line-height:1.5;-webkit-font-smoothing:antialiased}
+.num{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-lucide]{width:1em;height:1em;stroke-width:1.5}
+.flash{border-color:#D9381E!important;transition:border-color .15s ease-out}
+.no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{scrollbar-width:none}
+</style></head>
+<body class="min-h-screen flex flex-col">
+
+<header class="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+ <div class="max-w-[1360px] mx-auto px-6 h-full flex items-center justify-between gap-6 flex-nowrap">
+  <div class="flex items-center gap-6 flex-nowrap">
+   <a href="#" class="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink">AuctionHub<span class="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"></span></a>
+   <label class="hidden md:flex items-center gap-2 w-72 lg:w-80 h-9 px-3 rounded-lg bg-canvas border border-hairline"><i data-lucide="search" class="w-4 h-4 text-muted"></i><input class="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none" placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."></label>
+  </div>
+  <div class="flex items-center gap-6 flex-nowrap">
+   <nav class="hidden lg:flex items-center gap-6 whitespace-nowrap text-sm">
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Khám phá</a>
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đấu giá</a>
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Sản phẩm</a>
+    <a href="#" class="whitespace-nowrap text-ink font-medium hover:text-vermilion">Đơn hàng</a>
+    <a href="#" aria-current="page" class="whitespace-nowrap text-vermilion font-semibold">Kênh người bán</a>
+   </nav>
+   <div class="flex items-center gap-1">
+    <button class="relative p-2" aria-label="Thông báo"><i data-lucide="bell" class="w-5 h-5 text-ink"></i><span class="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 rounded-full bg-vermilion text-white text-[11px] font-bold flex items-center justify-center">3</span></button>
+    <span class="w-px h-6 bg-hairline mx-1"></span>
+    <div class="relative" id="userMenu">
+     <button id="userBtn" class="flex items-center gap-2.5 py-1 px-2 rounded-md hover:bg-canvas"><img class="w-8 h-8 rounded-full object-cover border border-hairline bg-stone" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDjvnSVobAciGlCeIYssu3x-rB8Mj5tq--ODGqWrxrw1AtH1W3eCFmBJm2MkJEnSaHUfbXmNC6CqMDzktWFbVYLg8TEg3mtM7hLaZmfbMMY6XpysceyHFjGBAAL65VAEk2iYAZ17nZIhHe1yux_4vx87VyFXHBqgehOioYW-aYfhCaA4rF3fRcd9X04DJPqTa_Bm4szCTiW7R21cpW2H3oBwk2LzLBnE2Vbp8NQcf8" alt="" onerror="this.style.visibility='hidden'"><span class="hidden sm:flex flex-col text-left leading-tight"><span class="text-sm font-medium text-ink">Nguyễn Văn A</span><span class="text-[11px] text-muted">Người bán</span></span><i data-lucide="chevron-down" class="w-4 h-4 text-muted"></i></button>
+     <div id="userDrop" class="hidden absolute right-0 mt-2 w-56 bg-surface border border-hairline rounded-lg py-1 text-sm">
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="user" class="w-4 h-4"></i>Hồ sơ cá nhân</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="receipt" class="w-4 h-4"></i>Đơn hàng của tôi</a>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas"><i data-lucide="store" class="w-4 h-4"></i>Kênh người bán</a>
+      <div class="border-t border-hairline my-1"></div>
+      <a href="#" class="flex items-center gap-2 px-3 py-2 hover:bg-canvas text-vermilion"><i data-lucide="log-out" class="w-4 h-4"></i>Đăng xuất</a>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main class="flex-1 w-full max-w-[1200px] mx-auto px-6 py-8">
+ <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted mb-6">
+  <i data-lucide="store" class="w-4 h-4"></i>
+  <a href="#" class="hover:text-vermilion">Kênh người bán</a>
+  <span>/</span>
+  <a href="#" class="hover:text-vermilion">Phiên đấu giá</a>
+  <span>/</span>
+  <span class="text-ink font-medium">Khởi tạo phiên đấu giá</span>
+ </nav>
+
+ <div class="mb-7">
+  <h1 class="text-2xl font-bold tracking-tight text-ink">Khởi tạo phiên đấu giá</h1>
+  <p class="text-sm text-muted mt-1">Chọn sản phẩm ở trạng thái Sẵn sàng và thiết lập mức giá, khung thời gian diễn ra phiên.</p>
+ </div>
+
+ <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  <!-- Cột trái (5 cols): Chọn sản phẩm Sẵn sàng & Thẻ tóm tắt -->
+  <div class="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-4">
+   <div class="bg-surface border border-hairline rounded-lg p-5">
+    <label for="productSelect" class="block text-sm font-semibold text-ink mb-2">Chọn sản phẩm Sẵn sàng <span class="text-vermilion">*</span></label>
+    <div class="relative">
+     <select id="productSelect" class="w-full h-11 pl-3.5 pr-10 bg-surface rounded-lg border border-hairline text-sm text-ink appearance-none outline-none focus:border-ink cursor-pointer">
+      <option value="rolex">Rolex Submariner Date 16610 (2004)</option>
+      <option value="leica">Máy ảnh Leica M6 TTL 0.72 Black</option>
+      <option value="vase">Bình gốm Chu Đậu men rạn cổ</option>
+     </select>
+     <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+    </div>
+   </div>
+
+   <div class="bg-surface border border-hairline rounded-lg overflow-hidden">
+    <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
+     <span class="text-sm font-semibold text-ink">Tóm tắt sản phẩm</span>
+     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald/10 text-emerald text-xs font-medium">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald"></span>Sẵn sàng
+     </span>
+    </div>
+    <div class="aspect-[4/3] bg-stone overflow-hidden">
+     <img id="previewImg" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDiQ7V3vzqb-N0TCkR317sP-YmIpB_xQ2mGjtRZOl1N1hN-kvU8zc4AIKdaLd-QDv_j1KdDInYJN0eKwGSd67WZcYObQhKSAvYkUK8xLe6FcnOX9iJtPm9UBvXs9tcTVy1ibYjH9H-gw9Yk1_qYT5WH_hIAJY0TKjoIPGDaOpwFeXnzIUP_YBo_DRUHzdGTPGBCL3sa4hoKNjQHvf9jhuYzO2eWkaRWvAsSIsQ-L1E" alt="Rolex Submariner Date 16610" onerror="this.style.visibility='hidden'">
+    </div>
+    <div class="p-5 flex flex-col gap-3">
+     <h2 id="previewTitle" class="text-base font-bold text-ink leading-snug">Rolex Submariner Date 16610 (2004) - Full Box &amp; Giấy Tờ</h2>
+     <div class="border-t border-hairline pt-3 flex flex-col gap-2 text-sm">
+      <div class="flex items-center justify-between">
+       <span class="text-muted">Danh mục</span>
+       <span id="previewCategory" class="font-medium text-ink">Đồng hồ cao cấp</span>
+      </div>
+      <div class="flex items-center justify-between">
+       <span class="text-muted">Tình trạng</span>
+       <span id="previewCondition" class="font-medium text-ink">Như mới</span>
+      </div>
+      <div class="flex items-center justify-between">
+       <span class="text-muted">Trạng thái</span>
+       <span class="font-medium text-emerald">Sẵn sàng</span>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <!-- Cột phải (7 cols): Form cấu hình POST /api/auctions -->
+  <div class="lg:col-span-7 bg-surface border border-hairline rounded-lg p-6 sm:p-8">
+   <div id="auctionResult" class="hidden mb-6 p-4 rounded-lg bg-emerald/10 border border-emerald/30 text-sm text-emerald"></div>
+
+   <form id="auctionForm" class="flex flex-col gap-6" novalidate>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+     <div class="flex flex-col gap-1.5">
+      <label for="startPrice" class="text-sm font-semibold text-ink">Giá khởi điểm (₫) <span class="text-vermilion">*</span></label>
+      <div class="relative">
+       <input id="startPrice" type="number" min="1000" step="1000" value="10000000" class="w-full h-11 pl-3.5 pr-9 bg-surface rounded-lg border border-hairline num text-sm font-semibold text-ink outline-none focus:border-ink">
+       <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted num">₫</span>
+      </div>
+      <span class="text-xs text-muted">Hiển thị: <strong id="startPricePreview" class="text-ink num">10.000.000 ₫</strong></span>
+     </div>
+
+     <div class="flex flex-col gap-1.5">
+      <label for="stepPrice" class="text-sm font-semibold text-ink">Bước giá tối thiểu (₫) <span class="text-vermilion">*</span></label>
+      <div class="relative">
+       <input id="stepPrice" type="number" min="1000" step="1000" value="500000" class="w-full h-11 pl-3.5 pr-9 bg-surface rounded-lg border border-hairline num text-sm font-semibold text-ink outline-none focus:border-ink">
+       <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted num">₫</span>
+      </div>
+      <div class="flex flex-wrap gap-1.5 mt-1">
+       <button type="button" data-step="200000" class="step-chip px-2.5 py-1 rounded border border-hairline bg-canvas hover:border-ink text-xs text-ink num">+200.000 ₫</button>
+       <button type="button" data-step="500000" class="step-chip px-2.5 py-1 rounded border border-ink bg-stone text-xs text-ink font-semibold num">+500.000 ₫</button>
+       <button type="button" data-step="1000000" class="step-chip px-2.5 py-1 rounded border border-hairline bg-canvas hover:border-ink text-xs text-ink num">+1.000.000 ₫</button>
+      </div>
+     </div>
+    </div>
+
+    <div class="border-t border-hairline pt-5 flex flex-col gap-5">
+     <div class="flex flex-col gap-2">
+      <label for="startTime" class="text-sm font-semibold text-ink">Thời gian bắt đầu (GMT+7) <span class="text-vermilion">*</span></label>
+      <input id="startTime" type="datetime-local" class="w-full h-11 px-3.5 bg-surface rounded-lg border border-hairline num text-sm text-ink outline-none focus:border-ink">
+      <div class="flex flex-wrap gap-2">
+       <button type="button" data-start-mins="1" class="start-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink">+1 phút</button>
+       <button type="button" data-start-mins="5" class="start-chip px-3 py-1 rounded-md border border-ink bg-stone text-xs font-semibold text-ink">+5 phút</button>
+       <button type="button" data-start-mins="15" class="start-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink">+15 phút</button>
+       <button type="button" data-start-mins="60" class="start-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink">+1 giờ</button>
+      </div>
+     </div>
+
+     <div class="flex flex-col gap-2">
+      <label for="endTime" class="text-sm font-semibold text-ink">Thời gian kết thúc (GMT+7) <span class="text-vermilion">*</span></label>
+      <input id="endTime" type="datetime-local" class="w-full h-11 px-3.5 bg-surface rounded-lg border border-hairline num text-sm text-ink outline-none focus:border-ink">
+      <div class="flex flex-wrap gap-2">
+       <button type="button" data-end-mins="3" class="end-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink">+3 phút (Demo)</button>
+       <button type="button" data-end-mins="15" class="end-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink">+15 phút</button>
+       <button type="button" data-end-mins="1440" class="end-chip px-3 py-1 rounded-md border border-ink bg-stone text-xs font-semibold text-ink">+24 giờ</button>
+       <button type="button" data-end-mins="4320" class="end-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink">+3 ngày</button>
+      </div>
+     </div>
+    </div>
+
+    <!-- Callout 202 Accepted -->
+    <div class="bg-stone border border-hairline rounded-lg p-4 flex items-start gap-3">
+     <i data-lucide="info" class="w-5 h-5 text-ink shrink-0 mt-0.5"></i>
+     <div class="text-sm">
+      <p class="font-semibold text-ink">Xử lý bất đồng bộ (<span class="num">202 Accepted</span>)</p>
+      <p class="text-muted text-xs mt-1 leading-relaxed">Sau khi bấm tạo phiên, máy chủ trả về <span class="num">202 Accepted</span> với trạng thái <strong>Đang khởi tạo</strong>, tự động giữ chỗ sản phẩm và chuyển phiên sang <strong>Sắp mở</strong> trước giờ bắt đầu.</p>
+     </div>
+    </div>
+
+    <div class="pt-4 border-t border-hairline flex items-center justify-end gap-3">
+     <a href="#" class="h-11 px-5 rounded-lg border border-hairline bg-surface text-sm font-semibold text-ink hover:bg-canvas flex items-center">Quay lại</a>
+     <button type="submit" class="h-11 px-6 rounded-lg bg-vermilion text-white text-sm font-semibold hover:opacity-95 flex items-center gap-2">
+      <i data-lucide="gavel" class="w-4 h-4"></i>
+      <span>Tạo phiên đấu giá</span>
+     </button>
+    </div>
+   </form>
+  </div>
+ </div>
+</main>
+
+<footer class="bg-surface border-t border-hairline mt-12">
+ <div class="max-w-[1360px] mx-auto px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted">
+  <span>© 2026 AuctionHub. Sàn đấu giá trực tuyến.</span>
+  <span>Kênh người bán • Khởi tạo phiên đấu giá</span>
+ </div>
+</footer>
+
+<script>(function(){var b=document.getElementById('userBtn'),d=document.getElementById('userDrop');if(b&&d){b.onclick=function(e){e.stopPropagation();d.classList.toggle('hidden')};document.addEventListener('click',function(){d.classList.add('hidden')})}})();</script>
+<script>
+(function(){
+ var products = {
+  rolex: {
+   title: 'Rolex Submariner Date 16610 (2004) - Full Box & Giấy Tờ',
+   category: 'Đồng hồ cao cấp',
+   condition: 'Như mới',
+   img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDiQ7V3vzqb-N0TCkR317sP-YmIpB_xQ2mGjtRZOl1N1hN-kvU8zc4AIKdaLd-QDv_j1KdDInYJN0eKwGSd67WZcYObQhKSAvYkUK8xLe6FcnOX9iJtPm9UBvXs9tcTVy1ibYjH9H-gw9Yk1_qYT5WH_hIAJY0TKjoIPGDaOpwFeXnzIUP_YBo_DRUHzdGTPGBCL3sa4hoKNjQHvf9jhuYzO2eWkaRWvAsSIsQ-L1E'
+  },
+  leica: {
+   title: 'Máy ảnh Leica M6 TTL 0.72 Black Chrome',
+   category: 'Máy ảnh & Ống kính',
+   condition: 'Như mới',
+   img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC2Vkn2DpVb1o_SlQibYahleM1-EOp_1p9ztt0TLpOrSX3k5ckx3NfYT3nsIzoJKBSsUdGQf9HFKWzMb0TcAXAqZbGvbJNP2G13WS9Cxd2pPsrJ8MdKvdx3q8LyiBreJBEJ-_eX16tjiyl1PDz-fRt9arsITSdOupyODpa4T6B5_CtffgN-T73tJphdEeTkth_lvt2GfII1r3A51Dpa0KjWDRktd8TMpRzoHyUrIDI'
+  },
+  vase: {
+   title: 'Bình gốm Chu Đậu men rạn cổ',
+   category: 'Nghệ thuật & Đồ gốm',
+   condition: 'Đã qua sử dụng',
+   img: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDpLPr2lsCX2DJoZRqz27gEPidv-MnhurluyT0C2Lnt2z7474ggytqJMSYszJvFB9xcSyWtnpN_x42TIHA9-_9MkW1jSrBVC5r4cvz9_K64k7lq4uR8PWeItyEPS8bKdsRu1QFceCGWdcwYStNAq-dgZPGWNO5LLQ9wPNDaz4F38dSn00C-ZJqSr2BMtCE-OHDUgJkiUe--Yl7RVtWHAY5Ee8EOE_4_l_ZYX2L1GoE'
+  }
+ };
+
+ var sel = document.getElementById('productSelect');
+ var pImg = document.getElementById('previewImg');
+ var pTitle = document.getElementById('previewTitle');
+ var pCat = document.getElementById('previewCategory');
+ var pCond = document.getElementById('previewCondition');
+ if(sel){
+  sel.addEventListener('change', function(){
+   var p = products[sel.value];
+   if(!p) return;
+   if(pImg){ pImg.style.visibility = 'visible'; pImg.src = p.img; pImg.alt = p.title; }
+   if(pTitle){ pTitle.textContent = p.title; }
+   if(pCat){ pCat.textContent = p.category; }
+   if(pCond){ pCond.textContent = p.condition; }
+  });
+ }
+
+ function formatVnd(val){
+  var n = Number(val) || 0;
+  return n.toLocaleString('vi-VN') + ' ₫';
+ }
+ var startPrice = document.getElementById('startPrice');
+ var startPricePreview = document.getElementById('startPricePreview');
+ var stepPrice = document.getElementById('stepPrice');
+ if(startPrice && startPricePreview){
+  startPrice.addEventListener('input', function(){
+   startPricePreview.textContent = formatVnd(startPrice.value);
+  });
+ }
+
+ document.querySelectorAll('.step-chip').forEach(function(btn){
+  btn.addEventListener('click', function(){
+   if(stepPrice){ stepPrice.value = btn.getAttribute('data-step'); }
+   document.querySelectorAll('.step-chip').forEach(function(c){
+    c.className = 'step-chip px-2.5 py-1 rounded border border-hairline bg-canvas hover:border-ink text-xs text-ink num';
+   });
+   btn.className = 'step-chip px-2.5 py-1 rounded border border-ink bg-stone text-xs text-ink font-semibold num';
+  });
+ });
+
+ function toLocalInputValue(date){
+  var pad = function(n){ return String(n).padStart(2, '0'); };
+  return date.getFullYear() + '-' + pad(date.getMonth()+1) + '-' + pad(date.getDate()) + 'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+ }
+ var startTimeEl = document.getElementById('startTime');
+ var endTimeEl = document.getElementById('endTime');
+ function setStartOffset(mins){
+  var d = new Date(Date.now() + mins * 60000);
+  if(startTimeEl){ startTimeEl.value = toLocalInputValue(d); }
+ }
+ function setEndOffset(mins){
+  var base = startTimeEl && startTimeEl.value ? new Date(startTimeEl.value) : new Date();
+  var d = new Date(base.getTime() + mins * 60000);
+  if(endTimeEl){ endTimeEl.value = toLocalInputValue(d); }
+ }
+ setStartOffset(5);
+ setEndOffset(1440);
+
+ document.querySelectorAll('.start-chip').forEach(function(btn){
+  btn.addEventListener('click', function(){
+   setStartOffset(Number(btn.getAttribute('data-start-mins')));
+   document.querySelectorAll('.start-chip').forEach(function(c){
+    c.className = 'start-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink';
+   });
+   btn.className = 'start-chip px-3 py-1 rounded-md border border-ink bg-stone text-xs font-semibold text-ink';
+  });
+ });
+
+ document.querySelectorAll('.end-chip').forEach(function(btn){
+  btn.addEventListener('click', function(){
+   setEndOffset(Number(btn.getAttribute('data-end-mins')));
+   document.querySelectorAll('.end-chip').forEach(function(c){
+    c.className = 'end-chip px-3 py-1 rounded-md border border-hairline bg-canvas hover:border-ink text-xs font-medium text-ink';
+   });
+   btn.className = 'end-chip px-3 py-1 rounded-md border border-ink bg-stone text-xs font-semibold text-ink';
+  });
+ });
+
+ var auctionForm = document.getElementById('auctionForm');
+ var auctionResult = document.getElementById('auctionResult');
+ if(auctionForm && auctionResult){
+  auctionForm.addEventListener('submit', function(e){
+   e.preventDefault();
+   var sVal = startTimeEl ? new Date(startTimeEl.value).getTime() : 0;
+   var eVal = endTimeEl ? new Date(endTimeEl.value).getTime() : 0;
+   if(!sVal || !eVal || eVal <= sVal){
+    auctionResult.className = 'mb-6 p-4 rounded-lg bg-vermilion/5 border border-vermilion/30 text-sm text-vermilion';
+    auctionResult.textContent = 'Thời gian kết thúc phải lớn hơn thời gian bắt đầu.';
+    auctionResult.classList.remove('hidden');
+    return;
+   }
+   auctionResult.className = 'mb-6 p-4 rounded-lg bg-emerald/10 border border-emerald/30 text-sm text-emerald';
+   auctionResult.innerHTML = '<strong>202 Accepted:</strong> Yêu cầu khởi tạo phiên <span class="num">#AUC-8891</span> đã được tiếp nhận (trạng thái: <strong>Đang khởi tạo</strong> → <strong>Sắp mở</strong>).';
+   auctionResult.classList.remove('hidden');
+  });
+ }
+})();
+</script>
+<script>lucide.createIcons();</script>
+</body></html>
