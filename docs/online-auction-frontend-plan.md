@@ -29,12 +29,12 @@
 | Hạng mục | Web (`online-auction-web`) | Mobile (`online-auction-mobile`) | Lý do chọn |
 | --- | --- | --- | --- |
 | **Core** | **Vite + React (Function + Hooks) + TypeScript** | **Expo (Managed Workflow) + React Native + TypeScript** | Build nhanh, TypeScript phát hiện ngay điểm gãy khi Backend sửa contract |
-| **Styling** | **Tailwind CSS** + `lucide-react` | **NativeWind** *(hoặc `StyleSheet` chuẩn theo sở trường TV3)* | Tailwind thay Bootstrap vì màn đấu giá realtime cần tùy biến badge, countdown, highlight nhảy giá linh hoạt và gọn nhẹ |
+| **Styling & UI** | **Tailwind CSS** + `lucide-react` + `sonner` | **`StyleSheet` + `src/theme/`** (`DESIGN.md` 9 màu & font `Plus Jakarta Sans`/`JetBrains Mono`) + `lucide-react-native` + `react-native-toast-message` + `expo-image` | Web dùng Tailwind cho responsive nhanh; Mobile dùng `StyleSheet` + theme tokens ổn định tuyệt đối trên Expo SDK 58 / RN 0.88 |
 | **Routing** | **React Router (`react-router-dom` v6/v7)** | **React Navigation** (Native Stack + Bottom Tabs) | Chuẩn hiện đại, hỗ trợ Route Guard theo role và Deep Linking dễ dàng |
 | **Server State** | **TanStack Query (React Query)** | **TanStack Query (React Query)** | Quản lý cache, phân trang, infinite scroll, refetch khi reconnect; tránh nhồi dữ liệu API vào Redux |
-| **Client State** | **Redux Toolkit (RTK)** *(gọn: `auth`, `socketStatus`, `ui`)* | **Redux Toolkit (RTK)** *(hoặc Context nhẹ cho `auth`)* | Đúng định hướng nhóm, giữ store tinh gọn, đồng nhất giữa Web và Mobile |
+| **Client State** | **Redux Toolkit (RTK)** *(gọn: `auth`, `socketStatus`, `ui`)* | **Redux Toolkit (RTK)** *(gọn: `auth`, `ui`, socketStatus, unreadCount)* | Đúng định hướng nhóm, giữ store tinh gọn, đồng nhất giữa Web và Mobile |
 | **HTTP & Realtime** | **Axios** + **`socket.io-client`** | **Axios** + **`socket.io-client`** | Dễ gắn interceptor single-flight refresh token và header `Idempotency-Key` |
-| **Form & Validate** | **React Hook Form + Zod** | **React Hook Form + Zod** | Chia sẻ được schema validate (tiền nguyên dương, URL ảnh, thời gian) giữa Web & Mobile |
+| **Form & Validate** | **React Hook Form + Zod** | **React Hook Form + `@hookform/resolvers` + Zod** | Chia sẻ được schema validate (tiền nguyên dương, URL ảnh, thời gian) giữa Web & Mobile |
 | **Contract Sync** | **`openapi-typescript`** | **`openapi-typescript`** (dùng chung file sinh từ OpenAPI) | Chìa khóa để maintain: khi BE thay đổi API, chạy 1 lệnh sync types → TypeScript báo đỏ chính xác những chỗ cần cập nhật |
 
 ### 1.3 Cấu trúc thư mục chuẩn (Feature-based, đồng bộ giữa 2 repo)
@@ -75,10 +75,10 @@ src/
    - Namespace `/auctions` kết nối trực tiếp cổng Auction Service (`http://localhost:3003/auctions`).
    - Namespace `/notifications` kết nối trực tiếp cổng Notification Service (`http://localhost:3006/notifications`).
    - KrakenD CE không forward WebSocket. Frontend cấu hình 2 biến môi trường riêng: `VITE_SOCKET_AUCTION_URL` và `VITE_SOCKET_NOTIF_URL`.
-   - Token truyền qua `auth: { token: accessToken }`. Khi token hết hạn, server tự disconnect; client refresh token và reconnect.
+   - Token truyền qua `auth: { token: accessToken }` (với `/auctions`, có thể kết nối guest read-only không gửi token hoặc gửi token khi đã đăng nhập; `/notifications` luôn bắt buộc token). Khi token hết hạn, server tự disconnect; client refresh token và reconnect.
 9. **Nhận diện Người dẫn đầu (`leadingBidderId`) & Người thắng (`winnerId`):**
    - Trong `contracts/openapi/auction.json`, schema `Auction` **không chứa trường `leadingBidderId`** (trường này chỉ nằm trong DB nội bộ của Auction Service).
-   - FE xác định người đang dẫn đầu phiên đấu giá bằng cách: lấy `bidderId` của bid đầu tiên trong danh sách `GET /api/auctions/{id}/bids` (danh sách được BE sắp xếp mới nhất lên đầu: `bids[0].bidderId`), hoặc từ trường `bidderId` của payload sự kiện realtime `auction:bid_updated`.
+   - FE xác định người đang dẫn đầu phiên đấu giá bằng cách: lấy `bidderId` của bid đầu tiên trong danh sách `GET /api/auctions/{id}/bids` (danh sách được BE sắp xếp mới nhất lên đầu: `bids[0].bidderId`), hoặc từ trường `newBidderId` của payload sự kiện realtime `auction:bid_updated`.
    - So sánh `bids[0]?.bidderId === currentUser?.id`: nếu trùng thì hiển thị badge *"Bạn đang dẫn đầu"* và **khóa nút Bid** để tránh gửi request bị Backend trả lỗi `409 CONFLICT`.
    - Khi phiên chuyển sang `ENDED`, schema `Auction` trả về `winnerId` và `finalPrice`.
 10. **Trạng thái hủy Auction & Fallback UI:**
@@ -91,7 +91,7 @@ src/
     - Foreign key / quan hệ sai → `409 CONFLICT`.
     - CHECK constraint vi phạm → `400 INVALID_REQUEST` (ví dụ: `startingPrice <= 0`, `bidIncrement <= 0`, `endTime <= startTime`).
     - Bản ghi không tìm thấy → `404 NOT_FOUND`.
-    - Backend trả Error envelope chuẩn: `{ "code": "...", "message": "...", "requestId": "..." }`. FE hiển thị trực tiếp `error.response.data.message`.
+    - Backend trả Error envelope chuẩn: `{ "code": "...", "message": "...", "requestId": "..." }`. Lưu ý khi token bị từ chối ở tầng KrakenD gateway (`401`), response body có thể rỗng, nên Axios interceptor và UI phải dùng fallback an toàn: `error.response?.data?.message || 'Phiên đăng nhập hết hạn'`.
 
 ### 2.1 Quy chuẩn Lập trình Phòng thủ & Độc lập Backend (Defensive UI, Mock Fixtures & Crash Prevention)
 
@@ -252,7 +252,7 @@ Nhằm đảm bảo Web và Mobile có thể phát triển giao diện hoàn to�
 | **Phụ thuộc** | Hard: `FE-PLAT-01` |
 | **Đầu ra** | `src/api/product.api.ts`, `src/features/products/*` (`ProductListPage`, `ProductDetailPage`) |
 
-**Task & API** *(endpoint: `GET /api/categories`, `GET /api/categories/{id}`, `GET /api/products`, `GET /api/products/{id}`)*
+**Task & API** *(endpoint: `GET /api/categories`, `GET /api/products`, `GET /api/products/{id}` — lưu ý lọc category chi tiết ở client từ kết quả `GET /api/categories`)*
 - **Danh sách sản phẩm (`/products`, public):**
   - Lấy danh mục qua `GET /api/categories` (`page`, `pageSize`, `search`).
   - Gọi `GET /api/products` hỗ trợ lọc `categoryId`, `status`, `search` (debounce 300–400ms), phân trang `page`/`pageSize`. Đồng bộ filter lên URL (`useSearchParams`) để share link/F5 không mất trạng thái.
@@ -358,7 +358,7 @@ Nhằm đảm bảo Web và Mobile có thể phát triển giao diện hoàn to�
   - Xử lý rõ các lỗi `400` (giá thấp hơn mức tối thiểu), `403` (seller tự bid), `409` (bị người khác bid đè / đang dẫn đầu / phiên đã đóng → tự refetch giá mới).
 - **Socket (`useAuctionSocket`):**
   - Subscribe room theo `auctionId` bằng `auction:subscribe` emit với ack (theo `contracts/socket.json`).
-  - Lắng nghe `auction:bid_updated` và `auction:status_changed`: **chỉ cập nhật khi `payload.version > current.version`**; highlight giá mới, cập nhật danh sách bid và cập nhật người dẫn đầu (`payload.bidderId`).
+  - Lắng nghe `auction:bid_updated` và `auction:status_changed`: **chỉ cập nhật khi `payload.version > current.version`**; highlight giá mới, cập nhật danh sách bid và cập nhật người dẫn đầu (`payload.newBidderId`).
   - Khi Socket reconnect → tự `invalidateQueries` cả detail lẫn bid history rồi subscribe lại.
   - Cleanup: emit `auction:unsubscribe` khi unmount component.
 
