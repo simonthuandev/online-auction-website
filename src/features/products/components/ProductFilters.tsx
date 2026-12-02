@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { Category } from '@/contracts/api.generated';
+import { getStatusMeta } from '@/components/common';
 import type { PublicProductStatus } from '../utils/filterHelpers';
 import { PUBLIC_PRODUCT_STATUSES } from '../utils/filterHelpers';
-import { Search, X, Filter, Folder } from 'lucide-react';
+import { ChevronDown, Filter, Folder, Search, X } from 'lucide-react';
 
 export interface ProductFiltersProps {
   categories: Category[];
@@ -18,13 +19,6 @@ export interface ProductFiltersProps {
   isLoadingCategories?: boolean;
 }
 
-const STATUS_LABELS: Record<PublicProductStatus, string> = {
-  READY: 'Sẵn sàng đấu giá',
-  RESERVED: 'Đã giữ chỗ',
-  IN_AUCTION: 'Đang đấu giá',
-  SOLD: 'Đã bán',
-};
-
 export const ProductFilters: React.FC<ProductFiltersProps> = ({
   categories,
   selectedCategoryId,
@@ -34,17 +28,14 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   onResetFilters,
   isLoadingCategories = false,
 }) => {
-  // Local state for immediate input typing
   const [localSearch, setLocalSearch] = useState(searchQuery);
   const [prevSearchQuery, setPrevSearchQuery] = useState(searchQuery);
 
-  // Sync local search when prop changes externally (e.g., URL reset or back/forward)
   if (searchQuery !== prevSearchQuery) {
     setPrevSearchQuery(searchQuery);
     setLocalSearch(searchQuery);
   }
 
-  // Debounce search input by 350ms
   useEffect(() => {
     const handler = setTimeout(() => {
       const trimmed = localSearch.trim();
@@ -59,7 +50,13 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     }, 350);
 
     return () => clearTimeout(handler);
-  }, [localSearch, searchQuery, selectedCategoryId, selectedStatus, onFilterChange]);
+  }, [
+    localSearch,
+    searchQuery,
+    selectedCategoryId,
+    selectedStatus,
+    onFilterChange,
+  ]);
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const val = e.target.value;
@@ -84,19 +81,19 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   );
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+    <div className="bg-surface border border-hairline rounded-lg p-4 sm:p-5 space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-center">
         {/* Search Input */}
         <div className="relative sm:col-span-2">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <Search className="h-4 w-4" />
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
+            <Search className="h-4 w-4 stroke-[1.5]" />
           </div>
           <input
             type="text"
             value={localSearch}
             onChange={(e) => setLocalSearch(e.target.value)}
             placeholder="Tìm theo tên hoặc mô tả sản phẩm..."
-            className="block w-full pl-9 pr-9 py-2 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-slate-900 bg-white placeholder:text-slate-400 outline-none transition"
+            className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-canvas text-ink placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors"
             aria-label="Tìm kiếm sản phẩm"
           />
           {localSearch && (
@@ -110,24 +107,24 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                   search: undefined,
                 });
               }}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted hover:text-ink transition-colors"
               aria-label="Xóa từ khóa tìm kiếm"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4 stroke-[1.5]" />
             </button>
           )}
         </div>
 
         {/* Category Filter */}
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <Folder className="h-4 w-4" />
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
+            <Folder className="h-4 w-4 stroke-[1.5]" />
           </div>
           <select
             value={selectedCategoryId || ''}
             onChange={handleCategoryChange}
             disabled={isLoadingCategories}
-            className="block w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-slate-900 bg-white outline-none transition appearance-none cursor-pointer disabled:bg-slate-50"
+            className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink focus:border-ink outline-none transition-colors appearance-none cursor-pointer disabled:bg-stone"
             aria-label="Lọc theo danh mục"
           >
             <option value="">Tất cả danh mục</option>
@@ -137,37 +134,39 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
               </option>
             ))}
           </select>
+          <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
 
         {/* Status Filter (Excludes DRAFT) */}
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <Filter className="h-4 w-4" />
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
+            <Filter className="h-4 w-4 stroke-[1.5]" />
           </div>
           <select
             value={selectedStatus || ''}
             onChange={handleStatusChange}
-            className="block w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-slate-900 bg-white outline-none transition appearance-none cursor-pointer"
+            className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink focus:border-ink outline-none transition-colors appearance-none cursor-pointer"
             aria-label="Lọc theo trạng thái"
           >
             <option value="">Tất cả trạng thái</option>
             {PUBLIC_PRODUCT_STATUSES.map((st) => (
               <option key={st} value={st}>
-                {STATUS_LABELS[st]}
+                {getStatusMeta('product', st).label}
               </option>
             ))}
           </select>
+          <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
 
       {/* Active Filter Pills and Reset Button */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 text-xs">
-          <span className="text-slate-500 font-medium">Đang lọc:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-hairline text-xs">
+          <span className="text-muted font-medium">Đang lọc:</span>
 
           {searchQuery && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-medium border border-indigo-100">
-              Từ khóa: "{searchQuery}"
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-lg font-medium border border-hairline">
+              <span>Từ khóa: &ldquo;{searchQuery}&rdquo;</span>
               <button
                 type="button"
                 onClick={() => {
@@ -178,18 +177,21 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                     search: undefined,
                   });
                 }}
-                className="hover:text-indigo-900"
+                className="text-muted hover:text-ink"
                 aria-label="Bỏ lọc từ khóa"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3 stroke-[1.5]" />
               </button>
             </span>
           )}
 
           {selectedCategoryId && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-medium border border-indigo-100">
-              Danh mục:{' '}
-              {categories.find((c) => c.id === selectedCategoryId)?.name || 'Đã chọn'}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-lg font-medium border border-hairline">
+              <span>
+                Danh mục:{' '}
+                {categories.find((c) => c.id === selectedCategoryId)?.name ||
+                  'Đã chọn'}
+              </span>
               <button
                 type="button"
                 onClick={() =>
@@ -199,17 +201,17 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                     search: searchQuery || undefined,
                   })
                 }
-                className="hover:text-indigo-900"
+                className="text-muted hover:text-ink"
                 aria-label="Bỏ lọc danh mục"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3 stroke-[1.5]" />
               </button>
             </span>
           )}
 
           {selectedStatus && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg font-medium border border-indigo-100">
-              Trạng thái: {STATUS_LABELS[selectedStatus]}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-lg font-medium border border-hairline">
+              <span>Trạng thái: {getStatusMeta('product', selectedStatus).label}</span>
               <button
                 type="button"
                 onClick={() =>
@@ -219,10 +221,10 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
                     search: searchQuery || undefined,
                   })
                 }
-                className="hover:text-indigo-900"
+                className="text-muted hover:text-ink"
                 aria-label="Bỏ lọc trạng thái"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3 stroke-[1.5]" />
               </button>
             </span>
           )}
@@ -230,9 +232,9 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
           <button
             type="button"
             onClick={onResetFilters}
-            className="ml-auto text-xs font-semibold text-red-600 hover:text-red-700 transition"
+            className="ml-auto text-xs font-semibold text-vermilion hover:underline"
           >
-            Xóa tất cả bộ lọc
+            Đặt lại bộ lọc
           </button>
         </div>
       )}
