@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import type { Order, Payment } from '@/contracts/api.generated';
 import { useAppSelector } from '@/store';
-import { DEFAULT_PRODUCT_PLACEHOLDER } from '@/features/products/components/ProductCard';
 import { formatLocalTime } from '@/lib/time';
+import { AppImage, ErrorState, Skeleton } from '@/components/common';
+import { PaymentPanel } from '@/features/payments/PaymentPanel';
 import { OrderStatusBadge } from './components/OrderStatusBadge';
 import { OrderRoleTag } from './components/OrderRoleTag';
 import { useOrder, useOrderPayment } from './hooks/useOrders';
-import { PaymentPanel } from '@/features/payments/PaymentPanel';
 import {
   formatOrderAmount,
   getOrderErrorStatusCode,
@@ -14,18 +16,18 @@ import {
   shouldShowPaymentPanel,
 } from './utils/orderHelpers';
 import {
-  AlertCircle,
   ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
+  Copy,
   ExternalLink,
   FileQuestion,
   Gavel,
   Package,
   RefreshCw,
+  XCircle,
 } from 'lucide-react';
-import type { Order, Payment } from '@/contracts/api.generated';
 
 export interface OrderDetailPageProps {
   /**
@@ -40,7 +42,6 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
 }) => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAppSelector((state) => state.auth);
-  const [erroredImgUrl, setErroredImgUrl] = useState<string | null>(null);
 
   const {
     data: order,
@@ -63,22 +64,42 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
   const errorStatus = getOrderErrorStatusCode(error);
   const isNotFound = errorStatus === 404;
 
-  // 1. Loading Skeleton
+  const handleCopyText = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`Đã sao chép ${label}.`);
+    } catch {
+      toast.error(`Không thể sao chép ${label}.`);
+    }
+  };
+
+  // 1. Loading Skeleton (matches 7/5 layout)
   if (isLoading) {
     return (
-      <div className="max-w-4xl mx-auto py-8 space-y-6 animate-pulse">
-        <div className="h-5 bg-slate-200 rounded w-40" />
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="h-7 bg-slate-200 rounded w-56" />
-            <div className="h-7 bg-slate-200 rounded-full w-32" />
+      <div className="max-w-[1360px] mx-auto py-4 space-y-6">
+        <Skeleton className="h-5 w-44" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <Skeleton className="w-full sm:w-40 aspect-[4/3] rounded-lg shrink-0" />
+                <div className="flex-1 space-y-3">
+                  <Skeleton className="h-5 w-2/3" />
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-8 w-44" />
+                </div>
+              </div>
+            </div>
+            <div className="bg-surface border border-hairline rounded-lg p-5 space-y-3">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-12 w-full" />
+            </div>
           </div>
-          <div className="flex gap-5">
-            <div className="h-28 w-28 bg-slate-200 rounded-xl shrink-0" />
-            <div className="flex-1 space-y-3">
-              <div className="h-5 bg-slate-200 rounded w-2/3" />
-              <div className="h-4 bg-slate-200 rounded w-1/3" />
-              <div className="h-8 bg-slate-200 rounded w-40" />
+          <div className="lg:col-span-5">
+            <div className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-10 w-full" />
             </div>
           </div>
         </div>
@@ -89,23 +110,21 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
   // 2. 404 Not Found (also returned by BE when a third-party user tries to access someone else's order)
   if (isNotFound || (!order && !isLoading && !isError)) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 text-center bg-white border border-slate-200 rounded-2xl shadow-xs space-y-5">
-        <div className="inline-flex p-3 bg-amber-50 text-amber-600 rounded-2xl">
-          <FileQuestion className="h-10 w-10 stroke-[1.5]" />
+      <div className="max-w-md mx-auto my-16 p-8 text-center bg-surface border border-hairline rounded-lg space-y-5">
+        <div className="inline-flex p-3 bg-amber/10 border border-amber/20 text-amber rounded-lg">
+          <FileQuestion className="h-9 w-9 stroke-[1.5]" />
         </div>
         <div className="space-y-1.5">
-          <h1 className="text-xl font-bold text-slate-900">
-            Đơn hàng không tồn tại
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500">
+          <h1 className="text-xl font-bold text-ink">Đơn hàng không tồn tại</h1>
+          <p className="text-xs sm:text-sm text-muted">
             Đơn hàng này không tồn tại hoặc bạn không có quyền xem thông tin đơn hàng.
           </p>
         </div>
         <Link
           to="/orders"
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700 transition shadow-xs"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-ink text-white text-xs font-semibold rounded-lg hover:bg-ink/90 transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
           Quay lại danh sách đơn hàng
         </Link>
       </div>
@@ -115,32 +134,19 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
   // 3. Network / Server Error (5xx) — distinct from 404
   if (isError || !order) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 text-center bg-white border border-red-200 rounded-2xl shadow-xs space-y-4">
-        <div className="inline-flex p-3 bg-red-50 text-red-600 rounded-2xl">
-          <AlertCircle className="h-8 w-8" />
-        </div>
-        <h2 className="text-lg font-bold text-slate-900">
-          Không thể tải chi tiết đơn hàng
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500">
-          {error instanceof Error
-            ? error.message
-            : 'Không thể kết nối đến máy chủ. Vui lòng thử lại sau.'}
-        </p>
-        <div className="flex items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-xs font-semibold rounded-xl hover:bg-red-700 transition"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Thử lại
-          </button>
+      <div className="max-w-lg mx-auto my-12 space-y-4">
+        <ErrorState
+          title="Không thể tải chi tiết đơn hàng"
+          error={error}
+          onRetry={() => void refetch()}
+        />
+        <div className="text-center">
           <Link
             to="/orders"
-            className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink transition-colors"
           >
-            Về danh sách
+            <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
+            Về danh sách đơn hàng
           </Link>
         </div>
       </div>
@@ -152,28 +158,27 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
   const isSellerPending =
     orderRole === 'SELLER' && order.status === 'PENDING_PAYMENT';
 
-  const thumbnail = order.productThumbnail;
-  const displayImg =
-    thumbnail && erroredImgUrl !== thumbnail
-      ? thumbnail
-      : DEFAULT_PRODUCT_PLACEHOLDER;
-
-  // Defensive optional timestamp reads (neither Order nor Payment declares paidAt/createdAt in OpenAPI)
-  const orderCreatedAt = (order as Order & { createdAt?: string }).createdAt;
+  // Defensive optional timestamp reads
+  const orderWithMeta = order as Order & {
+    createdAt?: string;
+    updatedAt?: string;
+  };
+  const orderCreatedAt = orderWithMeta.createdAt;
+  const orderUpdatedAt = orderWithMeta.updatedAt;
   const paymentPaidAt = payment
     ? (payment as Payment & { paidAt?: string; updatedAt?: string }).paidAt ||
       (payment as Payment & { updatedAt?: string }).updatedAt
     : undefined;
 
   return (
-    <div className="max-w-4xl mx-auto pb-12 space-y-6">
-      {/* Top Bar */}
+    <div className="max-w-[1360px] mx-auto pb-12 space-y-6">
+      {/* Top Breadcrumb + Refresh */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/orders"
-          className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-indigo-600 transition"
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-muted hover:text-ink transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
           <span>Quay lại danh sách đơn hàng</span>
         </Link>
 
@@ -181,159 +186,266 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition"
+          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`}
+            className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
           />
           Làm mới
         </button>
       </div>
 
-      {/* Main Order Summary Card */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
-        {/* Order Header */}
-        <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-100">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <OrderRoleTag order={order} currentUserId={user?.id} />
-              <OrderStatusBadge status={order.status} />
-            </div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-900">
-              Chi tiết đơn hàng
-            </h1>
-            <p className="text-xs text-slate-500 font-mono">
-              Mã đơn: {order.id}
-            </p>
+      {/* Order Title Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline pb-5">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <OrderRoleTag order={order} currentUserId={user?.id} />
+            <OrderStatusBadge status={order.status} size="md" />
           </div>
-
-          <div className="text-left sm:text-right">
-            <span className="block text-xs font-medium text-slate-500">
-              Tổng tiền thắng đấu giá
-            </span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-indigo-600">
-              {formatOrderAmount(order.totalAmount)}
-            </span>
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-ink">
+            Chi tiết đơn hàng
+          </h1>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span>Mã đơn hàng:</span>
+            <span className="num font-medium text-ink">{order.id}</span>
+            <button
+              type="button"
+              onClick={() => void handleCopyText(order.id, 'mã đơn hàng')}
+              aria-label="Sao chép mã đơn hàng"
+              className="inline-flex items-center gap-1 text-muted hover:text-ink transition-colors"
+            >
+              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
+            </button>
           </div>
         </div>
+      </div>
 
-        {/* Product Snapshot */}
-        <div className="flex flex-col sm:flex-row gap-5 items-start">
-          <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0">
-            <img
-              key={displayImg}
-              src={displayImg}
-              alt={order.productTitle ?? 'Ảnh sản phẩm'}
-              onError={() => {
-                if (thumbnail) setErroredImgUrl(thumbnail);
-              }}
-              className="h-full w-full object-cover"
-            />
-          </div>
+      {/* Asymmetric 7/5 Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column (7 cols): Product Snapshot, Financial Summary, Metadata */}
+        <div className="lg:col-span-7 space-y-5">
+          {/* Product Snapshot */}
+          <section className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Sản phẩm trúng đấu giá
+            </h2>
 
-          <div className="flex-1 min-w-0 space-y-3">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Sản phẩm đấu giá
-              </span>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
-                {order.productTitle ?? 'Chưa có tên sản phẩm'}
-              </h2>
+            <div className="flex flex-col sm:flex-row gap-4 items-start">
+              <AppImage
+                src={order.productThumbnail}
+                alt={order.productTitle ?? 'Sản phẩm đấu giá'}
+                containerClassName="w-full sm:w-40 aspect-[4/3] rounded-lg border border-hairline shrink-0"
+              />
+
+              <div className="flex-1 min-w-0 space-y-3">
+                <h3 className="text-base sm:text-lg font-semibold text-ink leading-snug">
+                  {order.productTitle ?? 'Sản phẩm đấu giá'}
+                </h3>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {order.productId && (
+                    <Link
+                      to={`/products/${order.productId}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-hairline bg-canvas text-xs font-medium text-ink hover:border-ink transition-colors"
+                    >
+                      <Package className="h-3.5 w-3.5 text-muted stroke-[1.5]" />
+                      Xem sản phẩm
+                      <ExternalLink className="h-3 w-3 text-muted stroke-[1.5]" />
+                    </Link>
+                  )}
+
+                  {order.auctionId && (
+                    <Link
+                      to={`/auctions/${order.auctionId}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink transition-colors"
+                    >
+                      <Gavel className="h-3.5 w-3.5 text-vermilion stroke-[1.5]" />
+                      Xem phiên đấu giá
+                      <ExternalLink className="h-3 w-3 text-muted stroke-[1.5]" />
+                    </Link>
+                  )}
+                </div>
+              </div>
             </div>
+          </section>
 
-            <div className="flex flex-wrap items-center gap-3">
-              {order.productId && (
-                <Link
-                  to={`/products/${order.productId}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-                >
-                  <Package className="h-3.5 w-3.5 text-slate-500" />
-                  Xem sản phẩm
-                  <ExternalLink className="h-3 w-3 text-slate-400" />
-                </Link>
+          {/* Financial Summary — strictly 100% COD totalAmount (no 10% deposit deduction) */}
+          <section className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Tổng kết thanh toán
+            </h2>
+
+            <div className="space-y-2.5 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted">Giá trúng đấu giá</span>
+                <span className="num font-medium text-ink">
+                  {formatOrderAmount(order.totalAmount)}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-muted">Đơn vị tiền tệ</span>
+                <span className="num font-medium text-ink">
+                  {order.currency ?? 'VND'}
+                </span>
+              </div>
+
+              <div className="pt-3 border-t border-hairline flex items-baseline justify-between gap-4">
+                <span className="font-semibold text-ink">
+                  Tổng cần thanh toán (100%)
+                </span>
+                <span className="num text-xl sm:text-2xl font-bold text-vermilion">
+                  {formatOrderAmount(order.totalAmount)}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Order Metadata */}
+          <section className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Thông tin đơn hàng
+            </h2>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1">
+                <dt className="text-xs text-muted">Mã đơn hàng</dt>
+                <dd className="num font-medium text-ink break-all">{order.id}</dd>
+              </div>
+
+              <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1">
+                <dt className="text-xs text-muted">Mã phiên đấu giá</dt>
+                <dd className="num font-medium text-ink break-all">
+                  {order.auctionId ?? 'Chưa cập nhật'}
+                </dd>
+              </div>
+
+              <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1">
+                <dt className="text-xs text-muted flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5 stroke-[1.5]" />
+                  Ngày tạo đơn
+                </dt>
+                <dd className="num font-medium text-ink">
+                  {orderCreatedAt
+                    ? formatLocalTime(orderCreatedAt)
+                    : 'Chưa cập nhật'}
+                </dd>
+              </div>
+
+              <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1">
+                <dt className="text-xs text-muted">Vai trò của bạn</dt>
+                <dd className="pt-0.5">
+                  {orderRole ? (
+                    <OrderRoleTag order={order} currentUserId={user?.id} />
+                  ) : (
+                    <span className="text-muted">Không xác định</span>
+                  )}
+                </dd>
+              </div>
+
+              {orderUpdatedAt && (
+                <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1">
+                  <dt className="text-xs text-muted">Cập nhật lần cuối</dt>
+                  <dd className="num font-medium text-ink">
+                    {formatLocalTime(orderUpdatedAt)}
+                  </dd>
+                </div>
               )}
 
-              {order.auctionId && (
-                <Link
-                  to={`/auctions/${order.auctionId}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition"
-                >
-                  <Gavel className="h-3.5 w-3.5" />
-                  Xem phiên đấu giá
-                  <ExternalLink className="h-3 w-3" />
-                </Link>
+              {isPaidOrCompleted && paymentPaidAt && (
+                <div className="p-3.5 rounded-lg bg-emerald/10 border border-emerald/20 space-y-1">
+                  <dt className="text-xs text-emerald flex items-center gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                    Ngày xác nhận thanh toán
+                  </dt>
+                  <dd className="num font-semibold text-emerald">
+                    {formatLocalTime(paymentPaidAt)}
+                  </dd>
+                </div>
               )}
-            </div>
-          </div>
+            </dl>
+          </section>
         </div>
 
-        {/* Metadata Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5 border-t border-slate-100 text-xs sm:text-sm">
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-            <span className="text-xs text-slate-500 block">Đơn vị tiền tệ</span>
-            <span className="font-semibold text-slate-900">
-              {order.currency ?? 'VND'}
-            </span>
-          </div>
+        {/* Right Column (5 cols, Sticky): Payment Cockpit or Status Panel */}
+        <div className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+          {/* Buyer + PENDING_PAYMENT: render PaymentPanel (or custom slot) */}
+          {showPaymentPanel && (
+            <section aria-label="Thanh toán đơn hàng">
+              {renderPaymentSlot ? (
+                renderPaymentSlot(order)
+              ) : (
+                <PaymentPanel order={order} />
+              )}
+            </section>
+          )}
 
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-            <span className="text-xs text-slate-500 block">Trạng thái đơn</span>
-            <OrderStatusBadge status={order.status} size="sm" />
-          </div>
-
-          {orderCreatedAt && (
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
-              <span className="text-xs text-slate-500 flex items-center gap-1">
-                <Calendar className="h-3.5 w-3.5" />
-                Ngày tạo đơn
-              </span>
-              <span className="font-semibold text-slate-900">
-                {formatLocalTime(orderCreatedAt)}
-              </span>
+          {/* Seller Notice when PENDING_PAYMENT */}
+          {isSellerPending && (
+            <div
+              className="bg-surface border border-hairline rounded-lg p-5 space-y-3"
+              role="status"
+            >
+              <div className="flex items-start gap-3 p-3.5 rounded-lg bg-amber/10 border border-amber/20 text-amber">
+                <Clock className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.5]" />
+                <div className="space-y-1 text-xs sm:text-sm">
+                  <p className="font-semibold">Đang chờ người mua thanh toán</p>
+                  <p className="text-ink/80">
+                    Người mua chưa hoàn tất xác nhận thanh toán COD. Hệ thống sẽ cập
+                    nhật trạng thái đơn hàng ngay khi giao dịch được xác nhận.
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
-          {isPaidOrCompleted && paymentPaidAt && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 space-y-1">
-              <span className="text-xs text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Ngày thanh toán
-              </span>
-              <span className="font-semibold text-emerald-900">
-                {formatLocalTime(paymentPaidAt)}
-              </span>
+          {/* PAID or COMPLETED confirmation */}
+          {isPaidOrCompleted && (
+            <div
+              className="bg-emerald/10 border border-emerald/25 rounded-lg p-5 space-y-3"
+              role="status"
+            >
+              <div className="flex items-center gap-2 text-emerald font-semibold text-sm sm:text-base">
+                <CheckCircle2 className="h-5 w-5 shrink-0 stroke-[1.5]" />
+                <span>
+                  {order.status === 'COMPLETED'
+                    ? 'Đơn hàng đã hoàn tất'
+                    : 'Đơn hàng đã được thanh toán'}
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/85 leading-relaxed">
+                Số tiền{' '}
+                <span className="num font-bold text-ink">
+                  {formatOrderAmount(order.totalAmount)}
+                </span>{' '}
+                đã được hệ thống ghi nhận hoàn tất.
+              </p>
+              {payment?.id && (
+                <div className="pt-2 border-t border-emerald/20 text-xs text-muted">
+                  Mã giao dịch:{' '}
+                  <span className="num font-medium text-ink">{payment.id}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* CANCELLED notice */}
+          {order.status === 'CANCELLED' && (
+            <div
+              className="bg-vermilion/10 border border-vermilion/25 rounded-lg p-5 space-y-2"
+              role="status"
+            >
+              <div className="flex items-center gap-2 text-vermilion font-semibold text-sm sm:text-base">
+                <XCircle className="h-5 w-5 shrink-0 stroke-[1.5]" />
+                <span>Đơn hàng đã bị hủy</span>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
+                Đơn hàng này đã bị hủy và không thể tiếp tục thanh toán.
+              </p>
             </div>
           )}
         </div>
       </div>
-
-      {/* Payment Section Slot (Buyer + PENDING_PAYMENT only) */}
-      {showPaymentPanel && (
-        <section aria-label="Thanh toán đơn hàng">
-          {renderPaymentSlot ? (
-            renderPaymentSlot(order)
-          ) : (
-            <PaymentPanel order={order} />
-          )}
-        </section>
-      )}
-
-      {/* Seller Notice when PENDING_PAYMENT */}
-      {isSellerPending && (
-        <div
-          className="flex items-start gap-3 p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900"
-          role="status"
-        >
-          <Clock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-          <div className="space-y-0.5 text-xs sm:text-sm">
-            <p className="font-bold">Đang chờ người mua thanh toán</p>
-            <p className="text-amber-800">
-              Hệ thống sẽ cập nhật trạng thái đơn hàng ngay sau khi người mua hoàn tất thanh toán.
-            </p>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
-

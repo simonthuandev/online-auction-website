@@ -1,6 +1,8 @@
-import React, { useState, useMemo, useCallback } from 'react';
-import { useSearchParams, useNavigate, Link } from 'react-router-dom';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { ApiError } from '@/api/client';
 import { productApi } from '@/api/product.api';
 import { auctionApi } from '@/api/auction.api';
 import type { Product } from '@/contracts/api.generated';
@@ -9,57 +11,72 @@ import { toUtcIso } from '@/lib/time';
 import { generateIdempotencyKey } from '@/lib/idempotency';
 import {
   formatDatetimeLocal,
-  validateAuctionTime,
   validateAuctionPrices,
+  validateAuctionTime,
 } from '../utils/auctionHelpers';
-import { DEFAULT_PRODUCT_PLACEHOLDER } from '@/features/products/components/ProductCard';
 import { ConditionBadge } from '@/features/products/components/ConditionBadge';
 import { StatusBadge } from '@/features/products/components/StatusBadge';
+import { AppImage, Skeleton, getStatusMeta } from '@/components/common';
 import {
-  Gavel,
-  Calendar,
-  Clock,
   AlertCircle,
   AlertTriangle,
-  CheckCircle2,
-  Package,
   ArrowLeft,
+  Calendar,
+  Clock,
+  Gavel,
+  Package,
   RefreshCw,
   Search,
   Zap,
 } from 'lucide-react';
+
+function getCreateAuctionErrorInfo(err: unknown): {
+  status?: number;
+  message?: string;
+} {
+  if (err instanceof ApiError) {
+    return { status: err.statusCode, message: err.message };
+  }
+  if (err && typeof err === 'object') {
+    const axiosLike = err as {
+      statusCode?: number;
+      response?: { status?: number; data?: { message?: string } };
+      message?: string;
+    };
+    return {
+      status: axiosLike.statusCode ?? axiosLike.response?.status,
+      message: axiosLike.response?.data?.message ?? axiosLike.message,
+    };
+  }
+  return {};
+}
 
 export const CreateAuctionPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const productIdFromUrl = searchParams.get('productId');
 
-  // 1. Fetch READY products for selection
-  const {
-    data: readyProductsPage,
-    isLoading: isLoadingReadyProducts,
-  } = useQuery({
-    queryKey: ['seller', 'products', 'ready-list'],
-    queryFn: () => productApi.getProducts({ status: 'READY', pageSize: 50 }),
-    staleTime: 1000 * 30,
-  });
+  const { data: readyProductsPage, isLoading: isLoadingReadyProducts } =
+    useQuery({
+      queryKey: ['seller', 'products', 'ready-list'],
+      queryFn: () => productApi.getProducts({ status: 'READY', pageSize: 50 }),
+      staleTime: 1000 * 30,
+    });
 
-  // 2. Fetch specific product if productId is in URL query param
-  const {
-    data: initialProduct,
-    isLoading: isLoadingInitialProduct,
-  } = useQuery({
-    queryKey: ['product', 'detail', productIdFromUrl],
-    queryFn: () => (productIdFromUrl ? productApi.getProduct(productIdFromUrl) : null),
-    enabled: Boolean(productIdFromUrl),
-    staleTime: 1000 * 30,
-  });
+  const { data: initialProduct, isLoading: isLoadingInitialProduct } =
+    useQuery({
+      queryKey: ['product', 'detail', productIdFromUrl],
+      queryFn: () =>
+        productIdFromUrl ? productApi.getProduct(productIdFromUrl) : null,
+      enabled: Boolean(productIdFromUrl),
+      staleTime: 1000 * 30,
+    });
 
-  // Form states
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [prevInitialProduct, setPrevInitialProduct] = useState<Product | null | undefined>(undefined);
+  const [prevInitialProduct, setPrevInitialProduct] = useState<
+    Product | null | undefined
+  >(undefined);
 
-  // Synchronize initial product from URL when fetched without setState in effect
   if (initialProduct !== prevInitialProduct) {
     setPrevInitialProduct(initialProduct);
     if (initialProduct?.status === 'READY' && !selectedProduct) {
@@ -70,7 +87,6 @@ export const CreateAuctionPage: React.FC = () => {
   const [startingPrice, setStartingPrice] = useState<string>('1000000');
   const [bidIncrement, setBidIncrement] = useState<string>('50000');
 
-  // Times in HTML5 datetime-local format (YYYY-MM-DDTHH:mm)
   const [startTime, setStartTime] = useState<string>(() =>
     formatDatetimeLocal(new Date(Date.now() + 60 * 1000))
   );
@@ -78,11 +94,7 @@ export const CreateAuctionPage: React.FC = () => {
     formatDatetimeLocal(new Date(Date.now() + 24 * 3600 * 1000))
   );
 
-  // Search filter inside product selector modal/dropdown
   const [productSearch, setProductSearch] = useState<string>('');
-
-  // Idempotency key state:
-  // Preserved across retries on network error; reset on value change or success
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
     generateIdempotencyKey()
   );
@@ -90,7 +102,6 @@ export const CreateAuctionPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Filter ready products by search keyword
   const readyProducts = useMemo(() => {
     const list = readyProductsPage?.items ?? [];
     if (!productSearch.trim()) return list;
@@ -98,7 +109,6 @@ export const CreateAuctionPage: React.FC = () => {
     return list.filter((p) => (p.title ?? '').toLowerCase().includes(q));
   }, [readyProductsPage?.items, productSearch]);
 
-  // Handle price changes & refresh idempotency key
   const handleStartingPriceChange = (val: string) => {
     const cleaned = val.replace(/\D/g, '');
     setStartingPrice(cleaned);
@@ -113,7 +123,6 @@ export const CreateAuctionPage: React.FC = () => {
     setIdempotencyKey(generateIdempotencyKey());
   };
 
-  // Quick preset helpers for demo & testing:
   const handlePresetStartTime = (minutesFromNow: number) => {
     const target = new Date(Date.now() + minutesFromNow * 60 * 1000);
     setStartTime(formatDatetimeLocal(target));
@@ -129,7 +138,6 @@ export const CreateAuctionPage: React.FC = () => {
     setIdempotencyKey(generateIdempotencyKey());
   };
 
-  // Form submission handler
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
@@ -137,37 +145,40 @@ export const CreateAuctionPage: React.FC = () => {
 
       setErrorMessage(null);
 
-      // 1. Validate Product
       if (!selectedProduct) {
-        setErrorMessage('Vui lòng chọn một sản phẩm ở trạng thái sẵn sàng (READY).');
+        setErrorMessage('Vui lòng chọn một sản phẩm ở trạng thái Sẵn sàng.');
         return;
       }
 
       if (selectedProduct.status !== 'READY') {
         setErrorMessage(
-          `Sản phẩm "${selectedProduct.title}" hiện ở trạng thái ${selectedProduct.status}. Chỉ có thể tạo phiên đấu giá cho sản phẩm READY.`
+          `Sản phẩm "${selectedProduct.title ?? ''}" hiện ở trạng thái ${
+            getStatusMeta('product', selectedProduct.status).label
+          }. Chỉ có thể tạo phiên đấu giá cho sản phẩm Sẵn sàng.`
         );
         return;
       }
 
-      // 2. Validate Prices
-      const priceValidation = validateAuctionPrices(startingPrice, bidIncrement);
+      const priceValidation = validateAuctionPrices(
+        startingPrice,
+        bidIncrement
+      );
       if (!priceValidation.isValid) {
         setErrorMessage(priceValidation.error || 'Giá tiền không hợp lệ.');
         return;
       }
 
-      // 3. Validate Times
       const timeValidation = validateAuctionTime(startTime, endTime);
       if (!timeValidation.isValid) {
-        setErrorMessage(timeValidation.error || 'Thời gian phiên đấu giá không hợp lệ.');
+        setErrorMessage(
+          timeValidation.error || 'Thời gian phiên đấu giá không hợp lệ.'
+        );
         return;
       }
 
       setIsSubmitting(true);
 
       try {
-        // Convert local times to standard ISO UTC strings
         const payload = {
           productId: selectedProduct.id,
           startingPrice,
@@ -176,41 +187,37 @@ export const CreateAuctionPage: React.FC = () => {
           endTime: toUtcIso(endTime),
         };
 
-        // Call POST /api/auctions with Idempotency-Key
-        const createdAuction = await auctionApi.createAuction(payload, idempotencyKey);
+        const createdAuction = await auctionApi.createAuction(
+          payload,
+          idempotencyKey
+        );
 
-        // Success: 202 Accepted (INITIALIZING) -> navigate directly to auction room
+        toast.success('Đã gửi yêu cầu khởi tạo phiên đấu giá!');
         navigate(`/auctions/${createdAuction.id}`);
       } catch (err: unknown) {
-        const axiosError = err as {
-          response?: { status?: number; data?: { code?: string; message?: string } };
-          message?: string;
-        };
-        const status = axiosError.response?.status;
-        const beMessage = axiosError.response?.data?.message;
+        const { status, message: beMessage } = getCreateAuctionErrorInfo(err);
+        let friendlyMsg: string;
 
         if (status === 409) {
-          setErrorMessage(
+          friendlyMsg =
             beMessage ||
-              'Sản phẩm này đã có phiên đấu giá đang diễn ra hoặc đang trong quá trình khởi tạo. Vui lòng chọn sản phẩm khác.'
-          );
+            'Sản phẩm này đã có phiên đấu giá đang diễn ra hoặc đang trong quá trình khởi tạo. Vui lòng chọn sản phẩm khác.';
         } else if (status === 400) {
-          setErrorMessage(
+          friendlyMsg =
             beMessage ||
-              'Thông tin phiên đấu giá không hợp lệ. Vui lòng kiểm tra lại giá và thời gian.'
-          );
+            'Thông tin phiên đấu giá không hợp lệ. Vui lòng kiểm tra lại giá và thời gian.';
         } else if (status === 403) {
-          setErrorMessage(
-            beMessage || 'Bạn không có quyền tạo phiên đấu giá cho sản phẩm này.'
-          );
-        } else {
-          setErrorMessage(
+          friendlyMsg =
             beMessage ||
-              axiosError.message ||
-              'Không thể kết nối đến máy chủ. Vui lòng bấm thử lại.'
-          );
-          // Keep same idempotencyKey on network retry
+            'Bạn không có quyền tạo phiên đấu giá cho sản phẩm này.';
+        } else {
+          friendlyMsg =
+            beMessage ||
+            'Không thể kết nối đến máy chủ. Vui lòng bấm thử lại.';
         }
+
+        setErrorMessage(friendlyMsg);
+        toast.error(friendlyMsg);
       } finally {
         setIsSubmitting(false);
       }
@@ -227,46 +234,53 @@ export const CreateAuctionPage: React.FC = () => {
     ]
   );
 
+  const selectedThumb =
+    selectedProduct?.images?.find((i) => i.isPrimary)?.url ||
+    selectedProduct?.images?.[0]?.url;
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8 pb-16">
+    <div className="max-w-[1200px] mx-auto space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-emerald-50 text-emerald-600 rounded-2xl">
-            <Gavel className="h-7 w-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Tạo phiên đấu giá mới
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Khởi tạo phiên đấu giá cho sản phẩm sẵn sàng (READY) của bạn
-            </p>
-          </div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-1">
+            Kênh người bán
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink">
+            Khởi tạo phiên đấu giá
+          </h1>
+          <p className="text-sm text-muted mt-1">
+            Chọn sản phẩm ở trạng thái Sẵn sàng và thiết lập mức giá, khung thời
+            gian diễn ra phiên.
+          </p>
         </div>
 
         <Link
           to="/seller/products"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition shadow-2xs self-start sm:self-auto"
+          className="h-9 px-3.5 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto"
         >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Quản lý sản phẩm</span>
+          <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+          <span>Sản phẩm của tôi</span>
         </Link>
       </div>
 
       {/* Warning if URL product exists but is not READY */}
       {initialProduct && initialProduct.status !== 'READY' && (
-        <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800">
-          <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+        <div
+          className="flex items-start gap-3 p-4 bg-amber/10 border border-amber/25 rounded-lg text-ink"
+          role="status"
+        >
+          <AlertTriangle className="h-5 w-5 text-amber shrink-0 mt-0.5 stroke-[1.5]" />
           <div>
-            <h4 className="font-bold text-sm">
+            <h2 className="font-semibold text-sm text-amber">
               Sản phẩm &ldquo;{initialProduct.title}&rdquo; chưa sẵn sàng
-            </h4>
-            <p className="text-xs text-amber-700 mt-1">
-              Sản phẩm này hiện đang có trạng thái{' '}
-              <span className="font-bold">{initialProduct.status}</span>. Chỉ có sản phẩm ở
-              trạng thái <span className="font-bold">READY</span> mới có thể tạo phiên đấu giá.
-              Vui lòng hoàn thiện sản phẩm hoặc chọn sản phẩm khác dưới đây.
+            </h2>
+            <p className="text-xs text-muted mt-1">
+              Sản phẩm này hiện đang ở trạng thái{' '}
+              <strong className="text-ink">
+                {getStatusMeta('product', initialProduct.status).label}
+              </strong>
+              . Chỉ sản phẩm ở trạng thái Sẵn sàng mới có thể mở phiên đấu giá.
             </p>
           </div>
         </div>
@@ -274,162 +288,185 @@ export const CreateAuctionPage: React.FC = () => {
 
       {/* Error Banner */}
       {errorMessage && (
-        <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-2xl text-red-800">
-          <AlertCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
+        <div
+          className="flex items-start gap-3 p-4 bg-vermilion/5 border border-vermilion/30 rounded-lg text-vermilion"
+          role="alert"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.5]" />
           <div className="flex-1 text-xs sm:text-sm">
-            <h4 className="font-bold">Không thể tạo phiên đấu giá</h4>
-            <p className="mt-0.5 text-red-700">{errorMessage}</p>
+            <h2 className="font-semibold">Không thể tạo phiên đấu giá</h2>
+            <p className="mt-0.5">{errorMessage}</p>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-8">
-        {/* Step 1: Product Selection */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="flex items-center justify-center h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-bold">
-                1
-              </span>
-              <h2 className="text-base font-bold text-slate-900">
-                Chọn sản phẩm đấu giá (READY)
-              </h2>
-            </div>
-
-            {selectedProduct && (
-              <button
-                type="button"
-                onClick={() => setSelectedProduct(null)}
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 transition"
-              >
-                Đổi sản phẩm khác
-              </button>
-            )}
-          </div>
-
-          {/* Selected Product Card Preview */}
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+      >
+        {/* Left Column (5 cols): Sticky Product Selection & Summary */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
           {selectedProduct ? (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-slate-50 border border-emerald-200/80 rounded-2xl">
-              <div className="flex items-center gap-3.5">
-                <img
-                  src={
-                    selectedProduct.images?.find((i) => i.isPrimary)?.url ||
-                    selectedProduct.images?.[0]?.url ||
-                    DEFAULT_PRODUCT_PLACEHOLDER
-                  }
+            <div className="bg-surface border border-hairline rounded-lg overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-ink">
+                  Sản phẩm đã chọn
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProduct(null)}
+                  className="text-xs font-semibold text-vermilion hover:underline"
+                >
+                  Đổi sản phẩm
+                </button>
+              </div>
+
+              <div className="aspect-[4/3] bg-stone border-b border-hairline overflow-hidden">
+                <AppImage
+                  src={selectedThumb}
                   alt={selectedProduct.title ?? 'Sản phẩm'}
-                  className="h-16 w-16 rounded-xl object-cover border border-slate-200 bg-white"
+                  variant="product"
+                  className="w-full h-full object-cover"
                 />
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                    {selectedProduct.title ?? 'Chưa có tiêu đề'}
-                  </h3>
-                  <div className="flex items-center gap-2 mt-1">
+              </div>
+
+              <div className="p-5 space-y-3">
+                <h2 className="text-base font-bold text-ink leading-snug">
+                  {selectedProduct.title ?? 'Chưa có tiêu đề'}
+                </h2>
+                <div className="border-t border-hairline pt-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted">Danh mục</span>
+                    <span className="font-medium text-ink">
+                      {selectedProduct.category?.name ?? 'Chưa phân loại'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted">Tình trạng</span>
+                    <ConditionBadge
+                      condition={selectedProduct.condition}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-muted">Trạng thái</span>
                     <StatusBadge status={selectedProduct.status} size="sm" />
-                    <ConditionBadge condition={selectedProduct.condition} size="sm" />
                   </div>
                 </div>
               </div>
-
-              <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-bold bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                <span>Sẵn sàng đấu giá</span>
-              </div>
             </div>
           ) : (
-            /* Product Picker Grid */
-            <div className="space-y-4">
+            <div className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-ink">
+                  Chọn sản phẩm Sẵn sàng <span className="text-vermilion">*</span>
+                </h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Chỉ hiển thị các sản phẩm đã sẵn sàng để đấu giá.
+                </p>
+              </div>
+
               <div className="relative">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted stroke-[1.5]" />
                 <input
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="Tìm theo tên sản phẩm READY..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
+                  placeholder="Tìm theo tên sản phẩm..."
+                  className="w-full h-10 pl-9 pr-3 bg-canvas border border-hairline rounded-lg text-sm text-ink placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors"
                 />
               </div>
 
               {isLoadingReadyProducts || isLoadingInitialProduct ? (
-                <div className="p-8 text-center text-slate-500 text-xs">
-                  <RefreshCw className="h-5 w-5 animate-spin mx-auto mb-2 text-indigo-600" />
-                  Đang nạp danh sách sản phẩm READY...
+                <div className="space-y-2.5">
+                  {[1, 2, 3].map((n) => (
+                    <Skeleton key={n} className="h-16 w-full rounded-lg" />
+                  ))}
                 </div>
               ) : readyProducts.length === 0 ? (
-                <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-2xl space-y-2">
-                  <Package className="h-8 w-8 mx-auto text-slate-400 stroke-1" />
-                  <p className="text-xs font-semibold text-slate-700">
-                    Không có sản phẩm nào ở trạng thái READY
+                <div className="p-6 text-center bg-canvas border border-dashed border-hairline rounded-lg space-y-2.5">
+                  <Package className="h-7 w-7 mx-auto text-muted stroke-[1.5]" />
+                  <p className="text-xs font-semibold text-ink">
+                    Không có sản phẩm nào ở trạng thái Sẵn sàng
                   </p>
-                  <p className="text-2xs text-slate-500 max-w-sm mx-auto">
-                    Để tạo phiên đấu giá, bạn cần có ít nhất một sản phẩm đã được chuyển sang
-                    trạng thái READY (đã có ảnh và đầy đủ thông tin).
+                  <p className="text-xs text-muted">
+                    Bạn cần có ít nhất một sản phẩm đã thêm ảnh chính và chuyển
+                    sang Sẵn sàng.
                   </p>
-                  <div className="pt-2">
-                    <Link
-                      to="/seller/products/new"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition"
-                    >
-                      Tạo sản phẩm mới ngay
-                    </Link>
-                  </div>
+                  <Link
+                    to="/seller/products/new"
+                    className="inline-flex items-center justify-center h-9 px-3.5 bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold rounded-lg transition-colors"
+                  >
+                    Tạo sản phẩm mới
+                  </Link>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
-                  {readyProducts.map((prod) => (
-                    <button
-                      key={prod.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedProduct(prod);
-                        setErrorMessage(null);
-                        setIdempotencyKey(generateIdempotencyKey());
-                      }}
-                      className="flex items-center gap-3 p-3 bg-white border border-slate-200 rounded-2xl hover:border-indigo-500 hover:bg-indigo-50/30 transition text-left group"
-                    >
-                      <img
-                        src={
-                          prod.images?.find((i) => i.isPrimary)?.url ||
-                          prod.images?.[0]?.url ||
-                          DEFAULT_PRODUCT_PLACEHOLDER
-                        }
-                        alt={prod.title ?? 'Sản phẩm'}
-                        className="h-12 w-12 rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-xs font-bold text-slate-900 truncate group-hover:text-indigo-600 transition">
-                          {prod.title ?? 'Chưa có tiêu đề'}
-                        </h4>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <ConditionBadge condition={prod.condition} size="sm" />
+                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                  {readyProducts.map((prod) => {
+                    const thumb =
+                      prod.images?.find((i) => i.isPrimary)?.url ||
+                      prod.images?.[0]?.url;
+
+                    return (
+                      <button
+                        key={prod.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedProduct(prod);
+                          setErrorMessage(null);
+                          setIdempotencyKey(generateIdempotencyKey());
+                        }}
+                        className="w-full flex items-center gap-3 p-2.5 bg-surface border border-hairline rounded-lg hover:border-ink transition-colors text-left"
+                      >
+                        <div className="h-12 w-14 rounded bg-stone border border-hairline overflow-hidden shrink-0">
+                          <AppImage
+                            src={thumb}
+                            alt={prod.title ?? 'Sản phẩm'}
+                            variant="product"
+                            className="h-full w-full object-cover"
+                          />
                         </div>
-                      </div>
-                    </button>
-                  ))}
+                        <div className="flex-1 min-w-0 space-y-1">
+                          <h3 className="text-xs font-semibold text-ink truncate">
+                            {prod.title ?? 'Chưa có tiêu đề'}
+                          </h3>
+                          <ConditionBadge
+                            condition={prod.condition}
+                            size="sm"
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
         </div>
 
-        {/* Step 2: Pricing Setup (BigInt VND) */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center justify-center h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-bold">
-              2
-            </span>
-            <h2 className="text-base font-bold text-slate-900">Thiết lập giá đấu (VND)</h2>
+        {/* Right Column (7 cols): Pricing & Schedule Configuration */}
+        <div className="lg:col-span-7 bg-surface border border-hairline rounded-lg p-6 sm:p-8 space-y-6">
+          <div>
+            <h2 className="text-base font-bold text-ink">
+              Thiết lập giá &amp; thời gian phiên
+            </h2>
+            <p className="text-xs text-muted mt-0.5">
+              Giá tiền nhập bằng số nguyên VND; thời gian gửi lên hệ thống tự
+              động chuyển sang UTC.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {/* Starting Price */}
             <div className="space-y-2">
               <label
                 htmlFor="starting-price-input"
-                className="text-xs font-semibold text-slate-700 flex items-center justify-between"
+                className="text-sm font-semibold text-ink flex items-center justify-between gap-2"
               >
-                <span>Giá khởi điểm:</span>
-                <span className="text-2xs font-bold text-indigo-600">
+                <span>
+                  Giá khởi điểm <span className="text-vermilion">*</span>
+                </span>
+                <span className="num text-xs font-bold text-ink">
                   {formatVnd(startingPrice || '0')}
                 </span>
               </label>
@@ -442,21 +479,24 @@ export const CreateAuctionPage: React.FC = () => {
                   value={startingPrice}
                   onChange={(e) => handleStartingPriceChange(e.target.value)}
                   placeholder="1000000"
-                  className="w-full pl-3 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
+                  className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-lg text-sm font-semibold text-ink focus:outline-none focus:border-ink transition-colors"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                <span className="num absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">
                   ₫
                 </span>
               </div>
 
-              {/* Presets */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5">
                 {['500000', '1000000', '5000000', '10000000'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => handleStartingPriceChange(preset)}
-                    className="px-2 py-1 text-2xs font-semibold bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition"
+                    className={`num px-2.5 py-1 text-xs rounded border transition-colors ${
+                      startingPrice === preset
+                        ? 'border-ink bg-stone font-semibold text-ink'
+                        : 'border-hairline bg-canvas text-ink hover:border-ink'
+                    }`}
                   >
                     {formatVnd(preset)}
                   </button>
@@ -468,10 +508,12 @@ export const CreateAuctionPage: React.FC = () => {
             <div className="space-y-2">
               <label
                 htmlFor="bid-increment-input"
-                className="text-xs font-semibold text-slate-700 flex items-center justify-between"
+                className="text-sm font-semibold text-ink flex items-center justify-between gap-2"
               >
-                <span>Bước giá tối thiểu:</span>
-                <span className="text-2xs font-bold text-emerald-600">
+                <span>
+                  Bước giá tối thiểu <span className="text-vermilion">*</span>
+                </span>
+                <span className="num text-xs font-bold text-emerald">
                   +{formatVnd(bidIncrement || '0')}
                 </span>
               </label>
@@ -484,21 +526,24 @@ export const CreateAuctionPage: React.FC = () => {
                   value={bidIncrement}
                   onChange={(e) => handleBidIncrementChange(e.target.value)}
                   placeholder="50000"
-                  className="w-full pl-3 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 focus:outline-hidden focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
+                  className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-lg text-sm font-semibold text-ink focus:outline-none focus:border-ink transition-colors"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
+                <span className="num absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">
                   ₫
                 </span>
               </div>
 
-              {/* Presets */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5">
                 {['50000', '100000', '200000', '500000'].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => handleBidIncrementChange(preset)}
-                    className="px-2 py-1 text-2xs font-semibold bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition"
+                    className={`num px-2.5 py-1 text-xs rounded border transition-colors ${
+                      bidIncrement === preset
+                        ? 'border-ink bg-stone font-semibold text-ink'
+                        : 'border-hairline bg-canvas text-ink hover:border-ink'
+                    }`}
                   >
                     +{formatVnd(preset)}
                   </button>
@@ -506,29 +551,18 @@ export const CreateAuctionPage: React.FC = () => {
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Step 3: Time Schedule & Demo Presets */}
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center justify-center h-6 w-6 rounded-full bg-indigo-600 text-white text-xs font-bold">
-              3
-            </span>
-            <h2 className="text-base font-bold text-slate-900">
-              Thời gian tổ chức phiên đấu giá
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div className="border-t border-hairline pt-5 space-y-5">
             {/* Start Time */}
             <div className="space-y-2">
               <label
                 htmlFor="start-time-input"
-                className="text-xs font-semibold text-slate-700 flex items-center justify-between"
+                className="text-sm font-semibold text-ink flex items-center gap-1.5"
               >
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  Thời gian bắt đầu:
+                <Calendar className="h-4 w-4 text-muted stroke-[1.5]" />
+                <span>
+                  Thời gian bắt đầu (GMT+7){' '}
+                  <span className="text-vermilion">*</span>
                 </span>
               </label>
 
@@ -541,25 +575,25 @@ export const CreateAuctionPage: React.FC = () => {
                   setErrorMessage(null);
                   setIdempotencyKey(generateIdempotencyKey());
                 }}
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-hidden focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
+                className="num w-full h-11 px-3.5 bg-surface border border-hairline rounded-lg text-sm text-ink focus:outline-none focus:border-ink transition-colors"
               />
 
-              {/* Demo / Testing quick presets */}
-              <div className="flex items-center gap-1.5 pt-1">
-                <span className="text-3xs text-slate-400 font-semibold flex items-center gap-0.5">
-                  <Zap className="h-3 w-3 text-amber-500" /> Demo:
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted font-medium inline-flex items-center gap-1">
+                  <Zap className="h-3.5 w-3.5 text-amber stroke-[1.5]" />
+                  <span>Chọn nhanh:</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => handlePresetStartTime(1)}
-                  className="px-2 py-1 text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg hover:bg-amber-100 transition"
+                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
                 >
                   +1 phút
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetStartTime(5)}
-                  className="px-2 py-1 text-2xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg hover:bg-amber-100 transition"
+                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
                 >
                   +5 phút
                 </button>
@@ -570,11 +604,12 @@ export const CreateAuctionPage: React.FC = () => {
             <div className="space-y-2">
               <label
                 htmlFor="end-time-input"
-                className="text-xs font-semibold text-slate-700 flex items-center justify-between"
+                className="text-sm font-semibold text-ink flex items-center gap-1.5"
               >
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-slate-400" />
-                  Thời gian kết thúc:
+                <Clock className="h-4 w-4 text-muted stroke-[1.5]" />
+                <span>
+                  Thời gian kết thúc (GMT+7){' '}
+                  <span className="text-vermilion">*</span>
                 </span>
               </label>
 
@@ -587,66 +622,65 @@ export const CreateAuctionPage: React.FC = () => {
                   setErrorMessage(null);
                   setIdempotencyKey(generateIdempotencyKey());
                 }}
-                className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-hidden focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition"
+                className="num w-full h-11 px-3.5 bg-surface border border-hairline rounded-lg text-sm text-ink focus:outline-none focus:border-ink transition-colors"
               />
 
-              {/* Quick End Presets */}
-              <div className="flex items-center gap-1.5 pt-1">
-                <span className="text-3xs text-slate-400 font-semibold flex items-center gap-0.5">
-                  <Clock className="h-3 w-3 text-indigo-500" /> Thời lượng:
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-muted font-medium inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5 text-muted stroke-[1.5]" />
+                  <span>Thời lượng:</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => handlePresetEndTime(15)}
-                  className="px-2 py-1 text-2xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition"
+                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
                 >
                   +15 phút
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetEndTime(60)}
-                  className="px-2 py-1 text-2xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition"
+                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
                 >
                   +1 giờ
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetEndTime(24 * 60)}
-                  className="px-2 py-1 text-2xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition"
+                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
                 >
                   +1 ngày
                 </button>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Submit Actions (Anti double-click) */}
-        <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4">
-          <Link
-            to="/seller/products"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition text-center"
-          >
-            Hủy bỏ
-          </Link>
+          <div className="pt-4 border-t border-hairline flex flex-col sm:flex-row items-center justify-end gap-3">
+            <Link
+              to="/seller/products"
+              className="w-full sm:w-auto h-11 px-5 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-sm font-medium inline-flex items-center justify-center transition-colors"
+            >
+              Hủy bỏ
+            </Link>
 
-          <button
-            type="submit"
-            disabled={isSubmitting || !selectedProduct}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-xs"
-          >
-            {isSubmitting ? (
-              <>
-                <RefreshCw className="h-4 w-4 animate-spin" />
-                <span>Đang khởi tạo phiên (202 Accepted)...</span>
-              </>
-            ) : (
-              <>
-                <Gavel className="h-4 w-4" />
-                <span>Tạo phiên đấu giá</span>
-              </>
-            )}
-          </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || !selectedProduct}
+              className="w-full sm:w-auto h-11 px-6 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            >
+              {isSubmitting ? (
+                <>
+                  <RefreshCw className="h-4 w-4 animate-spin stroke-[1.5]" />
+                  <span>Đang khởi tạo phiên...</span>
+                </>
+              ) : (
+                <>
+                  <Gavel className="h-4 w-4 stroke-[1.5]" />
+                  <span>Tạo phiên đấu giá</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </div>

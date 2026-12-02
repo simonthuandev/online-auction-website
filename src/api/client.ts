@@ -89,9 +89,13 @@ apiClient.interceptors.response.use(
       }
 
       // 2. Check if the error explicitly indicates account is locked or inactive
-      const errorData = error.response.data as ApiErrorEnvelope | undefined;
-      const errorMsg = (errorData?.message || '').toLowerCase();
-      const errorCode = (errorData?.code || '').toUpperCase();
+      const rawData = error.response.data;
+      const errorData =
+        rawData && typeof rawData === 'object'
+          ? (rawData as Partial<ApiErrorEnvelope>)
+          : undefined;
+      const errorMsg = (typeof errorData?.message === 'string' ? errorData.message : '').toLowerCase();
+      const errorCode = (typeof errorData?.code === 'string' ? errorData.code : '').toUpperCase();
       const isLockedAccount =
         errorCode === 'ACCOUNT_LOCKED' ||
         errorCode === 'USER_INACTIVE' ||
@@ -160,8 +164,12 @@ apiClient.interceptors.response.use(
         tokenStorage.clear();
         let reason = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
         if (axios.isAxiosError(refreshErr)) {
-          const rfData = refreshErr.response?.data as ApiErrorEnvelope | undefined;
-          const rfMsg = (rfData?.message || '').toLowerCase();
+          const rawRfData = refreshErr.response?.data;
+          const rfData =
+            rawRfData && typeof rawRfData === 'object'
+              ? (rawRfData as Partial<ApiErrorEnvelope>)
+              : undefined;
+          const rfMsg = (typeof rfData?.message === 'string' ? rfData.message : '').toLowerCase();
           if (rfMsg.includes('inactive') || rfMsg.includes('bị khóa')) {
             reason = 'Tài khoản của bạn đã bị khóa hoặc không còn hoạt động';
           }
@@ -175,27 +183,103 @@ apiClient.interceptors.response.use(
   }
 );
 
+function getDefaultStatusFallback(status: number): { code: string; message: string } {
+  switch (status) {
+    case 401:
+      return {
+        code: 'UNAUTHORIZED',
+        message: 'Phiên đăng nhập hết hạn',
+      };
+    case 403:
+      return {
+        code: 'FORBIDDEN',
+        message: 'Bạn không có quyền thực hiện thao tác này',
+      };
+    case 404:
+      return {
+        code: 'NOT_FOUND',
+        message: 'Không tìm thấy dữ liệu yêu cầu',
+      };
+    case 409:
+      return {
+        code: 'CONFLICT',
+        message: 'Dữ liệu bị xung đột. Vui lòng tải lại và thử lại.',
+      };
+    case 429:
+      return {
+        code: 'TOO_MANY_REQUESTS',
+        message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+      };
+    default:
+      if (status >= 500) {
+        return {
+          code: 'SERVER_ERROR',
+          message: 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.',
+        };
+      }
+      return {
+        code: `HTTP_${status}`,
+        message: 'Yêu cầu không thành công',
+      };
+  }
+}
+
 /**
- * Normalizes backend error envelope into standard ApiError.
+ * Normalizes backend error envelope, empty-body gateway responses (401/403),
+ * and network errors into standard ApiError.
  */
-function normalizeError(error: unknown): ApiError {
+export function normalizeError(error: unknown): ApiError {
   if (error instanceof ApiError) {
     return error;
   }
 
-  if (axios.isAxiosError(error) && error.response?.data) {
-    const data = error.response.data as ApiErrorEnvelope;
-    const message = data.message || error.message || 'Yêu cầu không thành công';
-    const code = data.code || `HTTP_${error.response.status}`;
-    const requestId = data.requestId;
+  if (axios.isAxiosError(error)) {
+    if (error.response) {
+      const status = error.response.status;
+      const rawData = error.response.data;
+      const data =
+        rawData && typeof rawData === 'object'
+          ? (rawData as Partial<ApiErrorEnvelope>)
+          : undefined;
+      const fallback = getDefaultStatusFallback(status);
 
-    const apiError = new ApiError(message, code, error.response.status, requestId, data);
+      const message =
+        typeof data?.message === 'string' && data.message.trim().length > 0
+          ? data.message.trim()
+          : fallback.message;
+      const code =
+        typeof data?.code === 'string' && data.code.trim().length > 0
+          ? data.code.trim()
+          : fallback.code;
+      const requestId =
+        typeof data?.requestId === 'string' && data.requestId.trim().length > 0
+          ? data.requestId.trim()
+          : undefined;
+
+      const apiError = new ApiError(message, code, status, requestId, rawData);
+      apiError.stack = error.stack;
+      return apiError;
+    }
+
+    if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+      const apiError = new ApiError(
+        'Kết nối quá thời gian chờ. Vui lòng thử lại sau.',
+        'ERR_TIMEOUT'
+      );
+      apiError.stack = error.stack;
+      return apiError;
+    }
+
+    const apiError = new ApiError(
+      'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.',
+      error.code || 'ERR_NETWORK'
+    );
     apiError.stack = error.stack;
     return apiError;
   }
 
   if (error instanceof Error) {
-    return new ApiError(error.message, 'CLIENT_ERROR');
+    return new ApiError(error.message || 'Đã có lỗi xảy ra', 'CLIENT_ERROR');
   }
 
   return new ApiError('Đã có lỗi xảy ra', 'UNKNOWN_ERROR');

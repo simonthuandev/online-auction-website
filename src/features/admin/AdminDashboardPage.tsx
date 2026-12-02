@@ -1,21 +1,25 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { CategoryManagementPanel } from './components/CategoryManagementPanel';
+import { CodConfirmPanel } from './components/CodConfirmPanel';
+import { UserRolePanel } from './components/UserRolePanel';
 
+/**
+ * Admin Console Workspace — strictly 3 MVP modules matching AdminLayout sidebar:
+ * 1. /admin & /admin/categories -> Category Management
+ * 2. /admin/cod -> COD Cash Collection Confirmation
+ * 3. /admin/users -> User Role Assignment
+ */
 export const AdminDashboardPage: React.FC = () => {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-purple-100 text-purple-600 rounded-lg">
-          <Shield className="h-6 w-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Quản trị Hệ thống (Admin Console)</h1>
-          <p className="text-sm text-slate-500">Quản lý danh mục, xác nhận COD và phân quyền người dùng</p>
-        </div>
-      </div>
-      <div className="rounded-xl border border-dashed border-slate-300 p-12 text-center text-slate-500">
-        Khung Admin Console [WEB-ADMIN-01] (FD7).
-      </div>
-    </div>
-  );
+  const { pathname } = useLocation();
+
+  if (pathname.startsWith('/admin/cod')) {
+    return <CodConfirmPanel />;
+  }
+
+  if (pathname.startsWith('/admin/users')) {
+    return <UserRolePanel />;
+  }
+
+  return <CategoryManagementPanel />;
 };

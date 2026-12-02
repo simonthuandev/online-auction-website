@@ -1,5 +1,9 @@
-import { createBrowserRouter, Link } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
+import { RootLayout } from '@/components/layout/RootLayout';
 import { MainLayout } from '@/components/layout/MainLayout';
+import { AuthLayout } from '@/components/layout/AuthLayout';
+import { AdminLayout } from '@/components/layout/AdminLayout';
+import { NotFoundPage, RouteErrorFallback } from '@/components/common';
 import { ProtectedRoute, RoleRoute, AnonymousRoute } from '@/routes/Guards';
 
 // Feature Pages
@@ -23,152 +27,155 @@ import { registerLogoutNavigate } from '@/features/auth/services/performLogout';
 
 export const router = createBrowserRouter([
   {
-    path: '/',
-    element: <MainLayout />,
+    element: <RootLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
+      // Auth Layout (no Sticky Top Navbar)
       {
-        index: true,
-        element: <HomePage />,
+        element: <AuthLayout />,
+        children: [
+          {
+            path: 'login',
+            element: (
+              <AnonymousRoute>
+                <LoginPage />
+              </AnonymousRoute>
+            ),
+          },
+          {
+            path: 'register',
+            element: (
+              <AnonymousRoute>
+                <RegisterPage />
+              </AnonymousRoute>
+            ),
+          },
+        ],
       },
-      {
-        path: 'products',
-        element: <ProductListPage />,
-      },
-      {
-        path: 'products/:id',
-        element: <ProductDetailPage />,
-      },
-      {
-        path: 'auctions',
-        element: <AuctionListPage />,
-      },
-      {
-        path: 'auctions/:id',
-        element: <AuctionDetailPage />,
-      },
-      // Auth routes (Anonymous only)
-      {
-        path: 'login',
-        element: (
-          <AnonymousRoute>
-            <LoginPage />
-          </AnonymousRoute>
-        ),
-      },
-      {
-        path: 'register',
-        element: (
-          <AnonymousRoute>
-            <RegisterPage />
-          </AnonymousRoute>
-        ),
-      },
-      // Protected routes (Any authenticated user)
-      {
-        path: 'profile',
-        element: (
-          <ProtectedRoute>
-            <ProfilePage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'orders',
-        element: (
-          <ProtectedRoute>
-            <OrderListPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'orders/:id',
-        element: (
-          <ProtectedRoute>
-            <OrderDetailPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'payments/vnpay/return',
-        element: (
-          <ProtectedRoute>
-            <PaymentReturnPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'notifications',
-        element: (
-          <ProtectedRoute>
-            <NotificationPage />
-          </ProtectedRoute>
-        ),
-      },
-      // Seller routes
-      {
-        path: 'seller/products',
-        element: (
-          <RoleRoute allowedRoles={['SELLER']}>
-            <SellerProductsPage />
-          </RoleRoute>
-        ),
-      },
-      {
-        path: 'seller/products/new',
-        element: (
-          <RoleRoute allowedRoles={['SELLER']}>
-            <ProductFormPage />
-          </RoleRoute>
-        ),
-      },
-      {
-        path: 'seller/products/:id/edit',
-        element: (
-          <RoleRoute allowedRoles={['SELLER']}>
-            <ProductFormPage />
-          </RoleRoute>
-        ),
-      },
-      {
-        path: 'seller/auctions/new',
-        element: (
-          <RoleRoute allowedRoles={['SELLER', 'ADMIN']}>
-            <CreateAuctionPage />
-          </RoleRoute>
-        ),
-      },
-      // Admin routes
+      // Admin Console Layout (no standard Navbar)
       {
         path: 'admin',
         element: (
           <RoleRoute allowedRoles={['ADMIN']}>
-            <AdminDashboardPage />
+            <AdminLayout />
           </RoleRoute>
         ),
+        children: [
+          {
+            index: true,
+            element: <AdminDashboardPage />,
+          },
+          {
+            path: '*',
+            element: <AdminDashboardPage />,
+          },
+        ],
       },
+      // Canonical Web Shell
       {
-        path: 'admin/*',
-        element: (
-          <RoleRoute allowedRoles={['ADMIN']}>
-            <AdminDashboardPage />
-          </RoleRoute>
-        ),
-      },
-      // 404 Not Found
-      {
-        path: '*',
-        element: (
-          <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
-            <h1 className="text-4xl font-extrabold text-slate-900">404</h1>
-            <p className="mt-2 text-slate-600">Trang bạn tìm kiếm không tồn tại.</p>
-            <Link
-              to="/"
-              className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-            >
-              Về Trang chủ
-            </Link>
-          </div>
-        ),
+        path: '/',
+        element: <MainLayout />,
+        children: [
+          {
+            index: true,
+            element: <HomePage />,
+          },
+          {
+            path: 'products',
+            element: <ProductListPage />,
+          },
+          {
+            path: 'products/:id',
+            element: <ProductDetailPage />,
+          },
+          {
+            path: 'auctions',
+            element: <AuctionListPage />,
+          },
+          {
+            path: 'auctions/:id',
+            element: <AuctionDetailPage />,
+          },
+          // Protected routes (Any authenticated user)
+          {
+            path: 'profile',
+            element: (
+              <ProtectedRoute>
+                <ProfilePage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'orders',
+            element: (
+              <ProtectedRoute>
+                <OrderListPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'orders/:id',
+            element: (
+              <ProtectedRoute>
+                <OrderDetailPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'payments/vnpay/return',
+            element: (
+              <ProtectedRoute>
+                <PaymentReturnPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'notifications',
+            element: (
+              <ProtectedRoute>
+                <NotificationPage />
+              </ProtectedRoute>
+            ),
+          },
+          // Seller routes
+          {
+            path: 'seller/products',
+            element: (
+              <RoleRoute allowedRoles={['SELLER']}>
+                <SellerProductsPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: 'seller/products/new',
+            element: (
+              <RoleRoute allowedRoles={['SELLER']}>
+                <ProductFormPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: 'seller/products/:id/edit',
+            element: (
+              <RoleRoute allowedRoles={['SELLER']}>
+                <ProductFormPage />
+              </RoleRoute>
+            ),
+          },
+          {
+            path: 'seller/auctions/new',
+            element: (
+              <RoleRoute allowedRoles={['SELLER', 'ADMIN']}>
+                <CreateAuctionPage />
+              </RoleRoute>
+            ),
+          },
+          // 404 Not Found
+          {
+            path: '*',
+            element: <NotFoundPage />,
+          },
+        ],
       },
     ],
   },

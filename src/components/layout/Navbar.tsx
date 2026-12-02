@@ -1,19 +1,18 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/store';
 import { performLogout } from '@/features/auth/services/performLogout';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
+import { AppImage, getRoleLabel } from '@/components/common';
 import {
-  Gavel,
-  Search,
-  User as UserIcon,
+  ChevronDown,
   LogOut,
-  ShoppingBag,
-  Shield,
-  PlusCircle,
   Menu,
+  Receipt,
+  Search,
+  Store,
+  User as UserIcon,
   X,
-  Package,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -24,15 +23,44 @@ export const Navbar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
 
   const isSeller = user?.role === 'SELLER';
   const isAdmin = user?.role === 'ADMIN';
+  const displayName = user?.name || user?.email || 'Người dùng';
+  const roleLabel = getRoleLabel(user?.role);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+
+    const handleMouseDown = (e: MouseEvent) => {
+      if (
+        userMenuRef.current &&
+        !userMenuRef.current.contains(e.target as Node)
+      ) {
+        setUserMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setUserMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleMouseDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [userMenuOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      navigate(`/products?search=${encodeURIComponent(trimmed)}`);
       setMobileMenuOpen(false);
     }
   };
@@ -43,319 +71,290 @@ export const Navbar: React.FC = () => {
     await performLogout({ callApi: true });
   };
 
+  const navLinkClass = (active: boolean) =>
+    `whitespace-nowrap text-sm transition-colors ${
+      active
+        ? 'text-vermilion font-semibold'
+        : 'text-ink font-medium hover:text-vermilion'
+    }`;
+
   return (
-    <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Logo / Brand */}
-          <div className="flex items-center gap-6">
-            <Link to="/" className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 transition">
-              <div className="p-2 bg-indigo-50 rounded-lg">
-                <Gavel className="h-6 w-6 text-indigo-600" />
-              </div>
-              <span className="font-bold text-xl tracking-tight text-gray-900 hidden sm:inline">
-                Online Auction
-              </span>
-            </Link>
+    <header className="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4 lg:gap-6 flex-nowrap">
+        {/* Left & Center-Left: Brand Anchor + Search Input */}
+        <div className="flex items-center gap-6 flex-nowrap min-w-0">
+          <Link
+            to="/"
+            className="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink shrink-0"
+          >
+            AuctionHub
+            <span
+              className="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"
+              aria-hidden="true"
+            />
+          </Link>
 
-            {/* Main Nav Links (Desktop) */}
-            <nav className="hidden md:flex items-center gap-1">
-              <Link
-                to="/products"
-                className={`px-3 py-2 rounded-md text-sm font-medium transition ${location.pathname.startsWith('/products')
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-gray-700 hover:bg-gray-100'
-                  }`}
-              >
-                Sản phẩm
-              </Link>
-              <Link
-                to="/auctions"
-                className={`px-3 py-2 rounded-md text-sm font-medium transition ${location.pathname.startsWith('/auctions')
-                    ? 'bg-indigo-50 text-indigo-700'
-                    : 'text-gray-700 hover:bg-gray-100'
-                  }`}
-              >
-                Phiên đấu giá
-              </Link>
-
-              {/* Seller Menu Links */}
-              {isSeller && (
-                <div className="flex items-center gap-1 pl-2 border-l border-gray-200">
-                  <Link
-                    to="/seller/products"
-                    className={`px-3 py-2 rounded-md text-sm font-medium text-emerald-700 hover:bg-emerald-50 transition ${location.pathname.startsWith('/seller') ? 'bg-emerald-50 font-semibold' : ''
-                      }`}
-                  >
-                    Kênh Người Bán
-                  </Link>
-                  <Link
-                    to="/seller/auctions/new"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-600 text-white hover:bg-emerald-700 transition"
-                  >
-                    <PlusCircle className="h-3.5 w-3.5" /> Tạo đấu giá
-                  </Link>
-                </div>
-              )}
-
-              {/* Admin Menu Link */}
-              {isAdmin && (
-                <Link
-                  to="/admin"
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium text-purple-700 hover:bg-purple-50 transition ml-2 ${location.pathname.startsWith('/admin') ? 'bg-purple-100 font-semibold' : ''
-                    }`}
-                >
-                  <Shield className="h-4 w-4" /> Quản trị
-                </Link>
-              )}
-            </nav>
-          </div>
-
-          {/* Search Bar */}
-          <form onSubmit={handleSearch} className="flex-1 max-w-md hidden sm:block">
-            <div className="relative">
+          <form onSubmit={handleSearch} className="hidden md:block">
+            <label className="flex items-center gap-2 w-64 lg:w-72 xl:w-80 h-9 px-3 rounded-lg bg-canvas border border-hairline focus-within:border-ink transition-colors">
+              <Search className="w-4 h-4 text-muted stroke-[1.5] shrink-0" />
               <input
                 type="text"
-                placeholder="Tìm sản phẩm, phiên đấu giá..."
+                placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-1.5 text-sm rounded-full border border-gray-300 bg-gray-50 focus:bg-white focus:outline-hidden focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition"
+                className="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none"
               />
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-            </div>
+            </label>
           </form>
+        </div>
 
-          {/* Right Action Icons & User Menu */}
-          <div className="flex items-center gap-3">
-            {/* Notification Bell & Dropdown */}
+        {/* Center-Right & Right: Canonical Links + Notification Bell + Account Pill */}
+        <div className="flex items-center gap-4 lg:gap-6 flex-nowrap">
+          <nav
+            aria-label="Điều hướng chính"
+            className="hidden lg:flex items-center gap-6 whitespace-nowrap"
+          >
+            <Link to="/" className={navLinkClass(location.pathname === '/')}>
+              Khám phá
+            </Link>
+            <Link
+              to="/auctions"
+              className={navLinkClass(location.pathname.startsWith('/auctions'))}
+            >
+              Đấu giá
+            </Link>
+            <Link
+              to="/products"
+              className={navLinkClass(location.pathname.startsWith('/products'))}
+            >
+              Sản phẩm
+            </Link>
+            <Link
+              to="/orders"
+              className={navLinkClass(location.pathname.startsWith('/orders'))}
+            >
+              Đơn hàng
+            </Link>
+            {isSeller && (
+              <Link
+                to="/seller/products"
+                className={navLinkClass(location.pathname.startsWith('/seller'))}
+              >
+                Kênh người bán
+              </Link>
+            )}
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className={navLinkClass(location.pathname.startsWith('/admin'))}
+              >
+                Quản trị
+              </Link>
+            )}
+          </nav>
+
+          <div className="flex items-center gap-1 flex-nowrap">
             <NotificationBell />
 
-            {/* User Menu / Auth Buttons */}
+            <span
+              className="w-px h-6 bg-hairline mx-1 hidden sm:inline-block"
+              aria-hidden="true"
+            />
+
             {isAuthenticated ? (
-              <div className="relative">
+              <div ref={userMenuRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setUserMenuOpen((prev) => !prev)}
-                  className="flex items-center gap-2 p-1.5 rounded-full hover:bg-gray-100 transition focus:outline-hidden"
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="menu"
+                  className="flex items-center gap-2.5 py-1 px-2 rounded-md hover:bg-canvas transition-colors focus:outline-hidden"
                 >
-                  {user?.avatarUrl && !avatarError ? (
-                    <img
-                      key={user.avatarUrl}
-                      src={user.avatarUrl}
-                      alt={user.name || 'User'}
-                      onError={() => setAvatarError(true)}
-                      className="h-8 w-8 rounded-full object-cover border border-gray-200"
-                    />
-                  ) : (
-                    <div className="h-8 w-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-medium text-sm">
-                      {user?.name?.charAt(0).toUpperCase() || 'U'}
-                    </div>
-                  )}
-                  <span className="text-sm font-medium text-gray-800 hidden lg:inline max-w-[120px] truncate">
-                    {user?.name || user?.email}
+                  <AppImage
+                    src={user?.avatarUrl}
+                    alt={displayName}
+                    variant="avatar"
+                    fallbackText={displayName}
+                    className="w-8 h-8 rounded-full object-cover border border-hairline shrink-0"
+                  />
+                  <span className="hidden sm:flex flex-col text-left leading-tight">
+                    <span className="text-sm font-medium text-ink max-w-[140px] truncate">
+                      {displayName}
+                    </span>
+                    <span className="text-[11px] text-muted">{roleLabel}</span>
                   </span>
-                  <span
-                    className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-md hidden sm:inline ${isAdmin
-                        ? 'bg-purple-100 text-purple-700'
-                        : isSeller
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-blue-100 text-blue-700'
-                      }`}
-                  >
-                    {user?.role || 'USER'}
-                  </span>
+                  <ChevronDown className="w-4 h-4 text-muted stroke-[1.5] hidden sm:block" />
                 </button>
 
-                {/* Dropdown Menu */}
                 {userMenuOpen && (
                   <div
-                    className="absolute right-0 mt-2 w-56 rounded-lg bg-white shadow-lg border border-gray-200 py-1 z-50"
-                    onMouseLeave={() => setUserMenuOpen(false)}
+                    role="menu"
+                    className="absolute right-0 mt-2 w-56 bg-surface border border-hairline rounded-lg py-1 text-sm z-50"
                   >
-                    <div className="px-4 py-2 border-b border-gray-100">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{user?.name}</p>
-                      <p className="text-xs text-gray-500 truncate">{user?.email}</p>
-                    </div>
-
                     <Link
                       to="/profile"
+                      role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-canvas transition-colors"
                     >
-                      <UserIcon className="h-4 w-4 text-gray-400" /> Hồ sơ cá nhân
+                      <UserIcon className="w-4 h-4 text-muted stroke-[1.5]" />
+                      <span>Hồ sơ cá nhân</span>
                     </Link>
                     <Link
                       to="/orders"
+                      role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-canvas transition-colors"
                     >
-                      <ShoppingBag className="h-4 w-4 text-gray-400" /> Đơn hàng của tôi
+                      <Receipt className="w-4 h-4 text-muted stroke-[1.5]" />
+                      <span>Đơn hàng của tôi</span>
                     </Link>
-
                     {isSeller && (
                       <Link
                         to="/seller/products"
+                        role="menuitem"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm text-emerald-700 hover:bg-emerald-50"
+                        className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-canvas transition-colors"
                       >
-                        <Package className="h-4 w-4 text-emerald-500" /> Quản lý sản phẩm
+                        <Store className="w-4 h-4 text-muted stroke-[1.5]" />
+                        <span>Kênh người bán</span>
                       </Link>
                     )}
 
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-sm text-purple-700 hover:bg-purple-50"
-                      >
-                        <Shield className="h-4 w-4 text-purple-500" /> Quản trị hệ thống
-                      </Link>
-                    )}
-
-                    <div className="border-t border-gray-100 my-1" />
+                    <div className="border-t border-hairline my-1" />
 
                     <button
                       type="button"
+                      role="menuitem"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 text-left"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-vermilion hover:bg-canvas text-left transition-colors"
                     >
-                      <LogOut className="h-4 w-4" /> Đăng xuất
+                      <LogOut className="w-4 h-4 stroke-[1.5]" />
+                      <span>Đăng xuất</span>
                     </button>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="hidden sm:flex items-center gap-2 whitespace-nowrap">
                 <Link
                   to="/login"
-                  className="px-3 py-1.5 text-sm font-medium text-gray-700 hover:text-indigo-600 transition"
+                  className="h-9 px-3 inline-flex items-center text-sm font-medium text-ink hover:text-vermilion transition-colors"
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   to="/register"
-                  className="px-3.5 py-1.5 text-sm font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+                  className="h-9 px-3.5 inline-flex items-center text-sm font-semibold bg-vermilion hover:bg-vermilion/90 text-white rounded-lg transition-colors"
                 >
                   Đăng ký
                 </Link>
               </div>
             )}
 
-            {/* Mobile menu trigger */}
+            {/* Mobile drawer trigger */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="p-2 text-gray-600 hover:bg-gray-100 rounded-md md:hidden"
+              aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+              aria-expanded={mobileMenuOpen}
+              className="p-2 text-ink hover:bg-canvas rounded-md lg:hidden"
             >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5 stroke-[1.5]" />
+              ) : (
+                <Menu className="h-5 w-5 stroke-[1.5]" />
+              )}
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Mobile Dropdown Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-gray-200 space-y-3">
-            <form onSubmit={handleSearch} className="px-2">
+      {/* Mobile Dropdown Drawer */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-surface border-b border-hairline px-4 py-4 space-y-3">
+          <form onSubmit={handleSearch}>
+            <label className="flex items-center gap-2 w-full h-10 px-3 rounded-lg bg-canvas border border-hairline focus-within:border-ink">
+              <Search className="w-4 h-4 text-muted stroke-[1.5] shrink-0" />
               <input
                 type="text"
-                placeholder="Tìm kiếm..."
+                placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300"
+                className="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none"
               />
-            </form>
-            <div className="flex flex-col space-y-1">
-              <Link
-                to="/products"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-md"
-              >
-                Sản phẩm
-              </Link>
-              <Link
-                to="/auctions"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-md"
-              >
-                Phiên đấu giá
-              </Link>
-              {isSeller && (
-                <>
-                  <Link
-                    to="/seller/products"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 rounded-md"
-                  >
-                    Kênh Người Bán
-                  </Link>
-                  <Link
-                    to="/seller/auctions/new"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 rounded-md"
-                  >
-                    + Tạo phiên đấu giá
-                  </Link>
-                </>
-              )}
-              {isAdmin && (
-                <Link
-                  to="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 rounded-md"
-                >
-                  Quản trị Admin
-                </Link>
-              )}
+            </label>
+          </form>
 
-              {/* Mobile Auth Links */}
-              <div className="pt-2 border-t border-gray-100">
-                {isAuthenticated ? (
-                  <>
-                    <Link
-                      to="/profile"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-md flex items-center gap-2"
-                    >
-                      <UserIcon className="h-4 w-4" /> Hồ sơ cá nhân ({user?.name})
-                    </Link>
-                    <Link
-                      to="/orders"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 rounded-md flex items-center gap-2"
-                    >
-                      <ShoppingBag className="h-4 w-4" /> Đơn hàng của tôi
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full text-left px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 rounded-md flex items-center gap-2"
-                    >
-                      <LogOut className="h-4 w-4" /> Đăng xuất
-                    </button>
-                  </>
-                ) : (
-                  <div className="flex gap-2 p-2">
-                    <Link
-                      to="/login"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex-1 text-center py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg"
-                    >
-                      Đăng nhập
-                    </Link>
-                    <Link
-                      to="/register"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex-1 text-center py-2 text-sm font-medium bg-indigo-600 text-white rounded-lg"
-                    >
-                      Đăng ký
-                    </Link>
-                  </div>
-                )}
-              </div>
+          <nav className="flex flex-col space-y-1">
+            <Link
+              to="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+            >
+              Khám phá
+            </Link>
+            <Link
+              to="/auctions"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+            >
+              Đấu giá
+            </Link>
+            <Link
+              to="/products"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+            >
+              Sản phẩm
+            </Link>
+            <Link
+              to="/orders"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+            >
+              Đơn hàng
+            </Link>
+            {isSeller && (
+              <Link
+                to="/seller/products"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+              >
+                Kênh người bán
+              </Link>
+            )}
+            {isAdmin && (
+              <Link
+                to="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 text-sm font-medium text-vermilion hover:bg-canvas rounded-md"
+              >
+                Quản trị
+              </Link>
+            )}
+          </nav>
+
+          {!isAuthenticated && (
+            <div className="pt-3 border-t border-hairline flex gap-2">
+              <Link
+                to="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 h-10 inline-flex items-center justify-center text-sm font-medium text-ink border border-hairline rounded-lg hover:border-ink"
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 h-10 inline-flex items-center justify-center text-sm font-semibold bg-vermilion text-white rounded-lg"
+              >
+                Đăng ký
+              </Link>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </header>
   );
 };

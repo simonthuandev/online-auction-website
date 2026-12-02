@@ -1,23 +1,22 @@
 import React, { useState } from 'react';
-import { useParams, useLocation, Link } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useProduct } from './hooks/useProducts';
 import { useAppSelector } from '@/store';
 import { ProductGallery } from './components/ProductGallery';
 import { StatusBadge } from './components/StatusBadge';
 import { ConditionBadge } from './components/ConditionBadge';
 import { ApiError } from '@/api/client';
+import { ErrorState, Skeleton } from '@/components/common';
 import {
-  Tag,
-  ChevronRight,
   ArrowLeft,
-  Edit,
-  Gavel,
-  AlertCircle,
-  FileQuestion,
-  RefreshCw,
-  Clock,
-  ShieldCheck,
   CheckCircle2,
+  ChevronRight,
+  Clock,
+  Edit,
+  FileQuestion,
+  Gavel,
+  ShieldCheck,
+  Tag,
 } from 'lucide-react';
 
 export const ProductDetailPage: React.FC = () => {
@@ -26,123 +25,98 @@ export const ProductDetailPage: React.FC = () => {
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const [dismissedToast, setDismissedToast] = useState(false);
 
-  const flashToast = (location.state as { toastMessage?: string } | null)?.toastMessage;
+  const flashToast = (
+    location.state as { toastMessage?: string } | null
+  )?.toastMessage;
 
   const { data: product, isLoading, isError, error, refetch } = useProduct(id);
 
-  // Check if error is specifically 404 Not Found
   const errorStatus =
     error instanceof ApiError
       ? error.statusCode
       : error && typeof error === 'object' && 'statusCode' in error
-        ? (error as { statusCode?: number }).statusCode
-        : error && typeof error === 'object' && 'response' in error
-          ? (error as { response?: { status?: number } }).response?.status
-          : undefined;
+      ? (error as { statusCode?: number }).statusCode
+      : error && typeof error === 'object' && 'response' in error
+      ? (error as { response?: { status?: number } }).response?.status
+      : undefined;
 
   const isNotFound =
-    (error instanceof ApiError && (error.statusCode === 404 || error.code === 'NOT_FOUND')) ||
+    (error instanceof ApiError &&
+      (error.statusCode === 404 || error.code === 'NOT_FOUND')) ||
     errorStatus === 404;
 
-  // Owner action check per specification:
-  // 1. Authenticated
-  // 2. Has role SELLER or ADMIN
-  // 3. Current user is the owner (product.sellerId === user.id)
-  // 4. Product status is either DRAFT or READY
   const isSeller = user?.role === 'SELLER';
   const isOwner = Boolean(
     isAuthenticated && isSeller && product && user?.id === product.sellerId
   );
   const canModify = Boolean(
-    isOwner && product && (product.status === 'DRAFT' || product.status === 'READY')
+    isOwner &&
+      product &&
+      (product.status === 'DRAFT' || product.status === 'READY')
   );
 
-  // 1. Loading Skeleton
   if (isLoading) {
     return (
-      <div className="space-y-6 pb-12 animate-pulse">
-        {/* Breadcrumb skeleton */}
-        <div className="h-4 bg-slate-200 rounded-md w-48" />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          {/* Gallery skeleton */}
-          <div className="space-y-4">
-            <div className="aspect-4/3 bg-slate-200 rounded-2xl" />
-            <div className="flex gap-3">
-              <div className="h-16 w-16 bg-slate-200 rounded-xl" />
-              <div className="h-16 w-16 bg-slate-200 rounded-xl" />
-              <div className="h-16 w-16 bg-slate-200 rounded-xl" />
+      <div className="space-y-6 pb-12">
+        <Skeleton className="h-4 w-48" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+          <div className="lg:col-span-7 space-y-3">
+            <Skeleton className="aspect-[4/3] w-full rounded-lg" />
+            <div className="flex gap-2.5">
+              <Skeleton className="h-16 w-20 rounded-lg" />
+              <Skeleton className="h-16 w-20 rounded-lg" />
+              <Skeleton className="h-16 w-20 rounded-lg" />
             </div>
           </div>
-
-          {/* Details skeleton */}
-          <div className="space-y-6">
-            <div className="space-y-3">
-              <div className="h-4 bg-slate-200 rounded-md w-24" />
-              <div className="h-8 bg-slate-200 rounded-md w-3/4" />
-            </div>
-            <div className="h-20 bg-slate-200 rounded-xl" />
-            <div className="h-32 bg-slate-200 rounded-xl" />
+          <div className="lg:col-span-5 space-y-5">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-8 w-4/5" />
+            <Skeleton className="h-36 w-full rounded-lg" />
           </div>
         </div>
       </div>
     );
   }
 
-  // 2. 404 Not Found Screen
   if (isNotFound || (!product && !isLoading && !isError)) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 text-center bg-white border border-slate-200 rounded-2xl shadow-xs space-y-5">
-        <div className="inline-flex p-3 bg-amber-50 text-amber-600 rounded-2xl">
-          <FileQuestion className="h-10 w-10 stroke-[1.5]" />
+      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-lg space-y-5">
+        <div className="w-12 h-12 mx-auto rounded-lg bg-amber/10 border border-amber/25 text-amber flex items-center justify-center">
+          <FileQuestion className="h-6 w-6 stroke-[1.5]" />
         </div>
         <div className="space-y-1.5">
-          <h2 className="text-xl font-bold text-slate-900">
-            Sản phẩm không tồn tại
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            Sản phẩm bạn đang tìm kiếm không tồn tại, đã bị xóa hoặc đường dẫn không hợp lệ.
+          <h1 className="text-xl font-bold text-ink">Sản phẩm không tồn tại</h1>
+          <p className="text-xs sm:text-sm text-muted">
+            Sản phẩm bạn đang tìm kiếm không tồn tại, đã bị xóa hoặc đường dẫn
+            không hợp lệ.
           </p>
         </div>
-        <div className="pt-2">
-          <Link
-            to="/products"
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700 transition shadow-xs"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Quay lại danh sách sản phẩm</span>
-          </Link>
-        </div>
+        <Link
+          to="/products"
+          className="inline-flex items-center gap-2 h-10 px-5 bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold rounded-lg transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+          <span>Quay lại danh sách sản phẩm</span>
+        </Link>
       </div>
     );
   }
 
-  // 3. Generic Error State (e.g. 500 or offline)
   if (isError || !product) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 text-center bg-white border border-slate-200 rounded-2xl shadow-xs space-y-4">
-        <div className="inline-flex p-3 bg-red-50 text-red-600 rounded-2xl">
-          <AlertCircle className="h-10 w-10 stroke-[1.5]" />
-        </div>
-        <h2 className="text-lg font-bold text-slate-900">
-          Không thể tải thông tin sản phẩm
-        </h2>
-        <p className="text-xs text-slate-500">
-          {error?.message || 'Không thể kết nối đến máy chủ. Vui lòng thử lại sau.'}
-        </p>
-        <div className="flex justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl hover:bg-indigo-700 transition"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Thử lại
-          </button>
+      <div className="max-w-lg mx-auto my-12 space-y-4">
+        <ErrorState
+          title="Không thể tải thông tin sản phẩm"
+          error={error}
+          onRetry={() => void refetch()}
+        />
+        <div className="flex justify-center">
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 transition"
+            className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
           >
-            Về danh sách
+            <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
+            <span>Về danh sách sản phẩm</span>
           </Link>
         </div>
       </div>
@@ -151,155 +125,153 @@ export const ProductDetailPage: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-8 pb-16">
-      {/* Success Toast from Redirect (e.g., after creating product) */}
       {flashToast && !dismissedToast && (
         <div
-          className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800"
+          className="flex items-center justify-between gap-3 p-4 rounded-lg bg-emerald/10 border border-emerald/25 text-xs sm:text-sm text-emerald"
           role="status"
         >
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.5]" />
             <span>{flashToast}</span>
           </div>
           <button
             type="button"
             onClick={() => setDismissedToast(true)}
-            className="text-xs font-semibold text-emerald-700 hover:underline"
+            className="text-xs font-semibold hover:underline"
           >
             Đóng
           </button>
         </div>
       )}
 
-      {/* Breadcrumb Navigation */}
-      <nav className="flex items-center gap-1.5 text-xs text-slate-500 overflow-x-auto whitespace-nowrap py-1">
-        <Link to="/" className="hover:text-indigo-600 transition">
-          Trang chủ
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-1.5 text-xs text-muted overflow-x-auto whitespace-nowrap py-1">
+        <Link to="/" className="hover:text-ink transition-colors">
+          Khám phá
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-        <Link to="/products" className="hover:text-indigo-600 transition">
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
+        <Link to="/products" className="hover:text-ink transition-colors">
           Sản phẩm
         </Link>
         {product.category?.name && (
           <>
-            <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
             <Link
               to={`/products?categoryId=${product.categoryId}`}
-              className="hover:text-indigo-600 transition"
+              className="hover:text-ink transition-colors"
             >
               {product.category.name}
             </Link>
           </>
         )}
-        <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-        <span className="font-semibold text-slate-900 truncate max-w-xs">
+        <ChevronRight className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
+        <span className="font-medium text-ink truncate max-w-xs">
           {product.title}
         </span>
       </nav>
 
-      {/* Main Product Showcase */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-        {/* Left Column: Image Gallery (7 cols) */}
+      {/* Main 7/5 Product Showcase */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         <div className="lg:col-span-7">
-          <ProductGallery images={product.images} productTitle={product.title} />
+          <ProductGallery
+            images={product.images}
+            productTitle={product.title}
+          />
         </div>
 
-        {/* Right Column: Product Info & Actions (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Header Info */}
+        <div className="lg:col-span-5 space-y-5">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={product.status} size="md" />
               <ConditionBadge condition={product.condition} size="md" />
               {product.category?.name && (
-                <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-medium bg-slate-100 px-2.5 py-1 rounded-md">
-                  <Tag className="h-3 w-3 text-slate-400" />
+                <span className="inline-flex items-center gap-1 text-xs text-ink font-medium bg-stone border border-hairline px-2.5 py-1 rounded">
+                  <Tag className="h-3.5 w-3.5 text-muted stroke-[1.5]" />
                   {product.category.name}
                 </span>
               )}
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 leading-snug">
-              {product.title}
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink leading-tight">
+              {product.title ?? 'Chưa có tiêu đề'}
             </h1>
           </div>
 
-          {/* Description Section */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-2">
-            <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+          <div className="bg-surface border border-hairline rounded-lg p-5 sm:p-6 space-y-2.5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
               Mô tả chi tiết sản phẩm
             </h2>
-            <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">
+            <div className="text-sm text-ink whitespace-pre-line leading-relaxed">
               {product.description || 'Chưa có mô tả cho sản phẩm này.'}
             </div>
           </div>
 
-          {/* Status & Auction Notes */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3 text-xs text-slate-600">
+          <div className="bg-stone/70 border border-hairline rounded-lg p-5 space-y-3 text-xs text-muted">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+              <ShieldCheck className="h-4 w-4 text-ink shrink-0 mt-0.5 stroke-[1.5]" />
               <div>
-                <span className="font-semibold text-slate-800">Quy chuẩn đấu giá:</span>
-                <p className="mt-0.5 text-slate-500">
-                  Sản phẩm đã được kiểm tra tính hợp lệ trước khi đưa vào hệ thống sàn đấu giá.
+                <span className="font-semibold text-ink">
+                  Quy chuẩn đấu giá:
+                </span>
+                <p className="mt-0.5">
+                  Sản phẩm cần ở trạng thái Sẵn sàng trước khi người bán mở
+                  phiên đấu giá trực tuyến.
                 </p>
               </div>
             </div>
 
             {product.status === 'IN_AUCTION' && (
-              <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200">
-                <Clock className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 pt-3 border-t border-hairline">
+                <Clock className="h-4 w-4 text-vermilion shrink-0 mt-0.5 stroke-[1.5]" />
                 <div>
-                  <span className="font-semibold text-emerald-700">Đang có phiên đấu giá:</span>
-                  <p className="mt-0.5 text-slate-500">
-                    Sản phẩm này hiện đang được đấu giá trực tuyến trong phòng đấu giá.
+                  <span className="font-semibold text-vermilion">
+                    Đang có phiên đấu giá:
+                  </span>
+                  <p className="mt-0.5">
+                    Sản phẩm này hiện đang được đấu giá trực tuyến. Bạn có thể
+                    tìm trong mục Đấu giá để tham gia.
                   </p>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Owner Actions (Only for owner seller when DRAFT or READY) */}
           {canModify && (
-            <div className="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-900">
-                  Thao tác của Người Bán (Chủ sở hữu)
-                </span>
-              </div>
-              <p className="text-xs text-indigo-700">
-                Bạn là chủ sở hữu của sản phẩm này. Bạn có thể chỉnh sửa thông tin hoặc đưa sản phẩm lên sàn đấu giá:
+            <div className="bg-surface border border-ink rounded-lg p-5 space-y-3">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-ink">
+                Thao tác của Người bán
+              </span>
+              <p className="text-xs text-muted leading-relaxed">
+                Bạn là chủ sở hữu sản phẩm này. Bạn có thể cập nhật thông tin
+                hoặc đưa sản phẩm lên sàn đấu giá.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {/* Edit Product Button */}
                 <Link
                   to={`/seller/products/${product.id}/edit`}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-300 bg-white text-indigo-700 text-xs font-semibold hover:bg-indigo-50 transition shadow-xs"
+                  className="h-10 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Edit className="h-3.5 w-3.5" />
+                  <Edit className="h-3.5 w-3.5 stroke-[1.5]" />
                   <span>Sửa sản phẩm</span>
                 </Link>
 
-                {/* Create Auction Button */}
                 <Link
                   to={`/seller/auctions/new?productId=${product.id}`}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition shadow-xs"
+                  className="h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Gavel className="h-3.5 w-3.5" />
+                  <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
                   <span>Tạo phiên đấu giá</span>
                 </Link>
               </div>
             </div>
           )}
 
-          {/* Back to Products link */}
           <div className="pt-2">
             <Link
               to="/products"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-indigo-600 transition"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink transition-colors"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
               <span>Quay lại danh sách sản phẩm</span>
             </Link>
           </div>

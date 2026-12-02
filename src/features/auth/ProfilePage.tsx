@@ -1,19 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
 import { useMe, useUpdateProfile } from './hooks/useAuth';
 import { performLogout } from './services/performLogout';
 import { ApiError } from '@/api/client';
 import {
-  User as UserIcon,
-  Mail,
-  Shield,
-  Image as ImageIcon,
-  CheckCircle2,
+  AppImage,
+  ErrorState,
+  Skeleton,
+  StatusBadge,
+} from '@/components/common';
+import {
   AlertCircle,
-  RefreshCw,
+  Check,
+  CheckCircle2,
+  Copy,
+  Info,
   LogOut,
   Save,
-  Lock,
 } from 'lucide-react';
 import type { UpdateProfileInput } from '@/api/auth.api';
 
@@ -22,14 +26,11 @@ interface ProfileFormValues {
   avatarUrl: string;
 }
 
-const DEFAULT_AVATAR_PLACEHOLDER =
-  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
-
 export const ProfilePage: React.FC = () => {
   const { data: user, isLoading, isError, error, refetch } = useMe();
   const updateMutation = useUpdateProfile();
 
-  const [erroredUrl, setErroredUrl] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -47,7 +48,6 @@ export const ProfilePage: React.FC = () => {
     mode: 'onChange',
   });
 
-  // Populate form with current user data when loaded
   useEffect(() => {
     if (user) {
       reset({
@@ -57,11 +57,9 @@ export const ProfilePage: React.FC = () => {
     }
   }, [user, reset]);
 
-  // Granular field observation with useWatch (safe for React 19 compiler)
   const watchedName = useWatch({ control, name: 'name' }) ?? '';
   const watchedAvatarUrl = useWatch({ control, name: 'avatarUrl' }) ?? '';
 
-  // Determine if form has actually changed compared to current user profile
   const trimmedName = watchedName.trim();
   const normalizedAvatar = watchedAvatarUrl.trim() || null;
   const originalAvatar = user?.avatarUrl || null;
@@ -69,17 +67,29 @@ export const ProfilePage: React.FC = () => {
   const isAvatarChanged = normalizedAvatar !== originalAvatar;
   const isFormChanged = isNameChanged || isAvatarChanged;
 
-  // Validation rules for avatar URL: empty or valid http/https URL <= 2048 chars
   const isValidAvatarUrl =
     !normalizedAvatar ||
-    (/^https?:\/\/.+/i.test(normalizedAvatar) && normalizedAvatar.length <= 2048);
+    (/^https?:\/\/.+/i.test(normalizedAvatar) &&
+      normalizedAvatar.length <= 2048);
 
   const isValidName = trimmedName.length >= 1 && trimmedName.length <= 100;
-  const isFormValid = isValidName && isValidAvatarUrl && !errors.name && !errors.avatarUrl;
+  const isFormValid =
+    isValidName && isValidAvatarUrl && !errors.name && !errors.avatarUrl;
 
-  // Save button is locked when form has no changes, is invalid, or is currently submitting
   const isSaveDisabled =
     !isFormChanged || !isFormValid || updateMutation.isPending || isLoading;
+
+  const handleCopyUserId = async () => {
+    if (!user?.id) return;
+    try {
+      await navigator.clipboard.writeText(user.id);
+      setCopiedId(true);
+      toast.success('Đã sao chép mã người dùng');
+      setTimeout(() => setCopiedId(false), 2000);
+    } catch {
+      toast.error('Không thể sao chép vào khay nhớ tạm');
+    }
+  };
 
   const onSubmit = async (data: ProfileFormValues) => {
     setSuccessMessage(null);
@@ -92,21 +102,24 @@ export const ProfilePage: React.FC = () => {
 
     try {
       await updateMutation.mutateAsync(payload);
-      setSuccessMessage('Cập nhật hồ sơ cá nhân thành công!');
+      const msg = 'Cập nhật hồ sơ cá nhân thành công!';
+      setSuccessMessage(msg);
+      toast.success(msg);
     } catch (err: unknown) {
+      let friendlyMsg =
+        'Không thể kết nối đến máy chủ. Vui lòng thử lại sau.';
       if (err instanceof ApiError) {
         if (err.statusCode === 400 || err.code === 'INVALID_REQUEST') {
-          setServerError(
-            err.message || 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.'
-          );
+          friendlyMsg =
+            err.message || 'Dữ liệu gửi lên không hợp lệ. Vui lòng kiểm tra lại.';
         } else {
-          setServerError(err.message || 'Cập nhật thất bại. Vui lòng thử lại.');
+          friendlyMsg = err.message || 'Cập nhật thất bại. Vui lòng thử lại.';
         }
       } else if (err instanceof Error) {
-        setServerError(err.message);
-      } else {
-        setServerError('Không thể kết nối đến máy chủ. Vui lòng thử lại sau.');
+        friendlyMsg = err.message;
       }
+      setServerError(friendlyMsg);
+      toast.error(friendlyMsg);
     }
   };
 
@@ -114,298 +127,256 @@ export const ProfilePage: React.FC = () => {
     await performLogout({ callApi: true });
   };
 
-  // 1. Loading State (Skeleton)
   if (isLoading) {
     return (
-      <div className="max-w-2xl mx-auto py-10 px-4 space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 bg-slate-200 animate-pulse rounded-xl" />
-          <div className="space-y-2">
-            <div className="h-6 w-48 bg-slate-200 animate-pulse rounded-md" />
-            <div className="h-4 w-32 bg-slate-200 animate-pulse rounded-md" />
-          </div>
+      <div className="max-w-[680px] mx-auto space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-44" />
+          <Skeleton className="h-4 w-72" />
         </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-8 space-y-6 shadow-xs animate-pulse">
+        <div className="bg-surface border border-hairline rounded-lg p-6 space-y-5">
           <div className="flex items-center gap-4">
-            <div className="h-20 w-20 rounded-full bg-slate-200" />
+            <Skeleton className="w-20 h-20 rounded-full shrink-0" />
             <div className="space-y-2 flex-1">
-              <div className="h-5 w-40 bg-slate-200 rounded-md" />
-              <div className="h-4 w-60 bg-slate-200 rounded-md" />
+              <Skeleton className="h-5 w-44" />
+              <Skeleton className="h-4 w-56" />
             </div>
           </div>
-          <div className="h-10 bg-slate-200 rounded-lg" />
-          <div className="h-10 bg-slate-200 rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
+          <Skeleton className="h-11 w-full rounded-lg" />
         </div>
       </div>
     );
   }
 
-  // 2. Error / Offline State
   if (isError || !user) {
     return (
-      <div className="max-w-md mx-auto my-16 p-6 text-center bg-white border border-slate-200 rounded-2xl shadow-xs space-y-4">
-        <div className="inline-flex p-3 bg-red-50 text-red-600 rounded-xl">
-          <AlertCircle className="h-8 w-8" />
-        </div>
-        <h2 className="text-lg font-bold text-slate-900">Không thể tải thông tin hồ sơ</h2>
-        <p className="text-xs text-slate-600">
-          {error?.message || 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại mạng hoặc phiên đăng nhập.'}
-        </p>
-        <div className="pt-2 flex justify-center gap-3">
+      <div className="max-w-[680px] mx-auto my-8 space-y-4">
+        <ErrorState
+          title="Không thể tải thông tin hồ sơ"
+          error={error}
+          onRetry={() => void refetch()}
+        />
+        <div className="flex justify-center">
           <button
-            onClick={() => refetch()}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg hover:bg-indigo-700 transition"
-          >
-            <RefreshCw className="h-3.5 w-3.5" /> Thử lại
-          </button>
-          <button
+            type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-4 py-2 border border-slate-300 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-50 transition"
+            className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-vermilion text-xs font-semibold text-vermilion inline-flex items-center gap-2 transition-colors"
           >
-            <LogOut className="h-3.5 w-3.5" /> Đăng xuất
+            <LogOut className="h-3.5 w-3.5 stroke-[1.5]" />
+            <span>Đăng xuất</span>
           </button>
         </div>
       </div>
     );
   }
 
-  // Determine avatar preview source
-  const rawAvatarUrl = watchedAvatarUrl.trim();
-  const previewError = Boolean(erroredUrl && erroredUrl === rawAvatarUrl);
-  const currentAvatarSrc =
-    !previewError && rawAvatarUrl
-      ? rawAvatarUrl
-      : DEFAULT_AVATAR_PLACEHOLDER;
+  const previewAvatarUrl = isValidAvatarUrl ? normalizedAvatar : null;
 
   return (
-    <div className="max-w-2xl mx-auto py-8 px-4 sm:px-6 space-y-6">
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
-            <UserIcon className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Hồ sơ cá nhân
-            </h1>
-            <p className="text-xs text-slate-500">
-              Quản lý thông tin tài khoản và xem quyền hạn người dùng
-            </p>
-          </div>
+    <div className="max-w-[680px] mx-auto space-y-6 pb-10">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink">
+            Hồ sơ cá nhân
+          </h1>
+          <p className="text-sm text-muted mt-1">
+            Quản lý thông tin hiển thị của tài khoản trên AuctionHub.
+          </p>
         </div>
 
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition"
+          className="h-9 px-3.5 rounded-lg border border-hairline bg-surface hover:border-vermilion text-xs font-semibold text-vermilion inline-flex items-center gap-1.5 transition-colors shrink-0"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-3.5 w-3.5 stroke-[1.5]" />
           <span>Đăng xuất</span>
         </button>
       </div>
 
-      {/* Success Notification */}
-      {successMessage && (
-        <div
-          className="flex items-center gap-3 p-4 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-800"
-          role="status"
-        >
-          <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-          <p className="font-medium text-xs sm:text-sm">{successMessage}</p>
-        </div>
-      )}
+      {/* Identity Card */}
+      <section className="bg-surface border border-hairline rounded-lg p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-hairline">
+          <AppImage
+            src={previewAvatarUrl}
+            alt={user.name || 'Ảnh đại diện'}
+            variant="avatar"
+            fallbackText={user.name || user.email}
+            className="w-20 h-20 rounded-full object-cover border border-hairline shrink-0"
+          />
 
-      {/* Server Error Notification */}
-      {serverError && (
-        <div
-          className="flex items-center gap-3 p-4 rounded-xl text-sm bg-red-50 border border-red-200 text-red-800"
-          role="alert"
-        >
-          <AlertCircle className="h-5 w-5 text-red-600 shrink-0" />
-          <p className="font-medium text-xs sm:text-sm">{serverError}</p>
-        </div>
-      )}
-
-      {/* Main Card */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-8">
-        {/* User Identity & Avatar Preview */}
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-6 border-b border-slate-100">
-          <div className="relative group shrink-0">
-            <div className="h-24 w-24 rounded-2xl overflow-hidden bg-slate-100 border-2 border-slate-200 shadow-xs flex items-center justify-center">
-              <img
-                key={currentAvatarSrc}
-                src={currentAvatarSrc}
-                alt={user.name || 'Ảnh đại diện'}
-                onError={() => {
-                  if (rawAvatarUrl) setErroredUrl(rawAvatarUrl);
-                }}
-                className="h-full w-full object-cover"
-              />
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h2 className="text-xl font-bold text-ink truncate">
+                {user.name ?? 'Người dùng'}
+              </h2>
+              <StatusBadge domain="role" status={user.role} />
             </div>
-            {previewError && (
-              <span className="absolute -bottom-2 -right-2 px-2 py-0.5 bg-amber-500 text-white text-[10px] font-semibold rounded-full shadow-xs">
-                Lỗi ảnh
+            <p className="text-sm text-muted truncate">{user.email}</p>
+          </div>
+        </div>
+
+        <dl className="pt-5 space-y-3 text-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <dt className="text-muted">Email đăng nhập (chỉ đọc)</dt>
+            <dd className="font-medium text-ink truncate">{user.email}</dd>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <dt className="text-muted">Mã người dùng (UUID)</dt>
+            <dd className="flex items-center gap-2 min-w-0">
+              <span className="num text-xs font-medium text-ink bg-canvas border border-hairline rounded px-2.5 py-1 truncate">
+                {user.id}
               </span>
+              <button
+                type="button"
+                onClick={() => void handleCopyUserId()}
+                title="Sao chép UUID"
+                aria-label="Sao chép mã người dùng"
+                className="inline-flex items-center justify-center w-8 h-8 rounded border border-hairline bg-surface text-muted hover:text-ink hover:border-ink transition-colors shrink-0"
+              >
+                {copiedId ? (
+                  <Check className="w-3.5 h-3.5 text-emerald stroke-[1.5]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 stroke-[1.5]" />
+                )}
+              </button>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      {/* Edit Form Card */}
+      <section className="bg-surface border border-hairline rounded-lg p-6">
+        <h2 className="text-base font-bold text-ink mb-5">
+          Cập nhật thông tin
+        </h2>
+
+        {serverError && (
+          <div
+            className="mb-5 p-3 rounded-lg bg-vermilion/5 border border-vermilion/30 text-vermilion text-xs sm:text-sm flex items-start gap-2.5"
+            role="alert"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 stroke-[1.5]" />
+            <span>{serverError}</span>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            className="mb-5 p-3 rounded-lg bg-emerald/10 border border-emerald/25 text-emerald text-xs sm:text-sm flex items-center gap-2"
+            role="status"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 stroke-[1.5]" />
+            <span>{successMessage}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+          <div className="space-y-1.5">
+            <label htmlFor="name" className="block text-sm font-medium text-ink">
+              Họ và tên hiển thị <span className="text-vermilion">*</span>
+            </label>
+            <input
+              id="name"
+              type="text"
+              placeholder="Nhập họ và tên"
+              disabled={updateMutation.isPending}
+              className={`w-full h-11 px-3.5 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted outline-none transition-colors ${
+                errors.name
+                  ? 'border-vermilion focus:border-vermilion'
+                  : 'border-hairline focus:border-ink'
+              } disabled:bg-stone disabled:cursor-not-allowed`}
+              {...register('name', {
+                required: 'Họ và tên không được để trống',
+                validate: (val) => {
+                  const trimmed = val.trim();
+                  if (!trimmed)
+                    return 'Họ và tên không được chỉ chứa khoảng trắng';
+                  if (trimmed.length > 100) return 'Họ và tên tối đa 100 ký tự';
+                  return true;
+                },
+              })}
+            />
+            {errors.name && (
+              <p className="text-xs text-vermilion flex items-center gap-1">
+                <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+                <span>{errors.name.message}</span>
+              </p>
             )}
           </div>
 
-          <div className="space-y-1 text-center sm:text-left flex-1 min-w-0">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <h2 className="text-xl font-bold text-slate-900 truncate">
-                {user.name ?? 'Người dùng'}
-              </h2>
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                  user.role === 'ADMIN'
-                    ? 'bg-rose-100 text-rose-700'
-                    : user.role === 'SELLER'
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : 'bg-indigo-100 text-indigo-700'
-                }`}
-              >
-                <Shield className="h-3 w-3" />
-                {user.role || 'USER'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 flex items-center justify-center sm:justify-start gap-1">
-              <Mail className="h-3.5 w-3.5 text-slate-400" />
-              {user.email}
-            </p>
-            <p className="text-[11px] text-slate-400">
-              Mã tài khoản: <span className="font-mono">{user.id}</span>
-            </p>
-          </div>
-        </div>
-
-        {/* Read-Only Information Section */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200/80 rounded-xl text-xs">
-          <div>
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-              Địa chỉ Email (Chỉ đọc)
-            </span>
-            <div className="flex items-center gap-2 text-slate-700 font-medium">
-              <Lock className="h-3.5 w-3.5 text-slate-400" />
-              <span className="truncate">{user.email}</span>
-            </div>
-          </div>
-          <div>
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
-              Vai trò hệ thống (Chỉ đọc)
-            </span>
-            <div className="flex items-center gap-2 text-slate-700 font-medium">
-              <Shield className="h-3.5 w-3.5 text-slate-400" />
-              <span>{user.role || 'USER'}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Edit Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
-          <div className="space-y-4">
-            {/* Name Input */}
-            <div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
               <label
-                htmlFor="name"
-                className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1"
+                htmlFor="avatarUrl"
+                className="block text-sm font-medium text-ink"
               >
-                Họ và tên <span className="text-red-500">*</span>
+                Đường dẫn ảnh đại diện (Avatar URL)
               </label>
-              <div className="relative rounded-lg shadow-xs">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <UserIcon className="h-4 w-4" />
-                </div>
-                <input
-                  id="name"
-                  type="text"
-                  placeholder="Nhập họ và tên mới"
-                  disabled={updateMutation.isPending}
-                  className={`block w-full pl-9 pr-3 py-2 text-sm rounded-lg border transition outline-none ${
-                    errors.name
-                      ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 text-red-900 bg-red-50/20'
-                      : 'border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-slate-900 bg-white'
-                  } disabled:bg-slate-100`}
-                  {...register('name', {
-                    required: 'Họ và tên không được để trống',
-                    validate: (val) => {
-                      const trimmed = val.trim();
-                      if (!trimmed) return 'Họ và tên không được chỉ chứa khoảng trắng';
-                      if (trimmed.length > 100) return 'Họ và tên tối đa 100 ký tự';
-                      return true;
-                    },
-                  })}
-                />
-              </div>
-              {errors.name && (
-                <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {errors.name.message}
-                </p>
-              )}
+              <span className="text-xs text-muted">Để trống để xóa avatar</span>
             </div>
-
-            {/* Avatar URL Input */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label
-                  htmlFor="avatarUrl"
-                  className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
-                >
-                  Đường dẫn ảnh đại diện (URL)
-                </label>
-                <span className="text-[11px] text-slate-400">
-                  Để trống để xóa avatar
-                </span>
-              </div>
-              <div className="relative rounded-lg shadow-xs">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <ImageIcon className="h-4 w-4" />
-                </div>
-                <input
-                  id="avatarUrl"
-                  type="url"
-                  placeholder="https://example.com/avatar.jpg"
-                  disabled={updateMutation.isPending}
-                  className={`block w-full pl-9 pr-3 py-2 text-sm rounded-lg border transition outline-none ${
-                    errors.avatarUrl || previewError
-                      ? 'border-amber-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 text-slate-900 bg-white'
-                      : 'border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 text-slate-900 bg-white'
-                  } disabled:bg-slate-100`}
-                  {...register('avatarUrl', {
-                    validate: (val) => {
-                      const trimmed = val.trim();
-                      if (!trimmed) return true; // empty is allowed, sends null
-                      if (trimmed.length > 2048) return 'Độ dài URL tối đa 2048 ký tự';
-                      if (!/^https?:\/\/.+/i.test(trimmed)) {
-                        return 'URL phải bắt đầu bằng http:// hoặc https://';
-                      }
-                      return true;
-                    },
-                  })}
-                />
-              </div>
-              {errors.avatarUrl && (
-                <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {errors.avatarUrl.message}
-                </p>
-              )}
-              {previewError && !errors.avatarUrl && watchedAvatarUrl.trim() && (
-                <p className="mt-1 text-xs text-amber-600 flex items-center gap-1">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  Không thể tải ảnh từ URL này. Vui lòng kiểm tra lại đường dẫn.
-                </p>
-              )}
-            </div>
+            <input
+              id="avatarUrl"
+              type="url"
+              placeholder="https://example.com/avatar.jpg"
+              disabled={updateMutation.isPending}
+              className={`w-full h-11 px-3.5 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted outline-none transition-colors ${
+                errors.avatarUrl
+                  ? 'border-vermilion focus:border-vermilion'
+                  : 'border-hairline focus:border-ink'
+              } disabled:bg-stone disabled:cursor-not-allowed`}
+              {...register('avatarUrl', {
+                validate: (val) => {
+                  const trimmed = val.trim();
+                  if (!trimmed) return true;
+                  if (trimmed.length > 2048)
+                    return 'Độ dài URL tối đa 2048 ký tự';
+                  if (!/^https?:\/\/.+/i.test(trimmed)) {
+                    return 'URL phải bắt đầu bằng http:// hoặc https://';
+                  }
+                  return true;
+                },
+              })}
+            />
+            {errors.avatarUrl ? (
+              <p className="text-xs text-vermilion flex items-center gap-1">
+                <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+                <span>{errors.avatarUrl.message}</span>
+              </p>
+            ) : (
+              <p className="text-xs text-muted">
+                Để trống nếu muốn sử dụng ảnh đại diện mặc định theo chữ cái đầu.
+              </p>
+            )}
           </div>
 
-          {/* Form Actions */}
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
-            <div className="text-xs text-slate-400">
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-ink">Email</label>
+            <input
+              type="email"
+              value={user.email ?? ''}
+              readOnly
+              disabled
+              className="w-full h-11 px-3.5 rounded-lg bg-canvas border border-hairline text-sm text-muted cursor-not-allowed"
+            />
+          </div>
+
+          <div className="bg-stone/70 border border-hairline rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-muted">
+            <Info className="w-4 h-4 shrink-0 mt-0.5 text-ink stroke-[1.5]" />
+            <span>
+              Lưu ý: Nếu tài khoản được điều chỉnh vai trò, thay đổi sẽ có hiệu
+              lực ở lần làm mới phiên hoặc đăng nhập kế tiếp.
+            </span>
+          </div>
+
+          <div className="pt-2 flex items-center justify-between gap-4">
+            <span className="text-xs text-muted">
               {!isFormChanged
                 ? 'Chưa có thay đổi nào'
                 : 'Có thay đổi chưa được lưu'}
-            </div>
+            </span>
 
             <button
               type="submit"
@@ -417,23 +388,23 @@ export const ProfilePage: React.FC = () => {
                   ? 'Dữ liệu không hợp lệ'
                   : 'Lưu thay đổi hồ sơ'
               }
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 active:bg-indigo-800 transition shadow-xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="h-11 px-6 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {updateMutation.isPending ? (
                 <>
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                   <span>Đang lưu...</span>
                 </>
               ) : (
                 <>
-                  <Save className="h-4 w-4" />
+                  <Save className="h-4 w-4 stroke-[1.5]" />
                   <span>Lưu thay đổi</span>
                 </>
               )}
             </button>
           </div>
         </form>
-      </div>
+      </section>
     </div>
   );
 };

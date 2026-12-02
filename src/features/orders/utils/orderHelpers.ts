@@ -27,23 +27,23 @@ export interface OrderStatusMeta {
 export const ORDER_STATUS_CONFIG: Record<ValidOrderStatus, OrderStatusMeta> = {
   PENDING_PAYMENT: {
     label: 'Chờ thanh toán',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
-    dotColor: 'bg-amber-500',
+    className: 'bg-amber/10 text-amber border-amber/20',
+    dotColor: 'bg-amber',
   },
   PAID: {
     label: 'Đã thanh toán',
-    className: 'bg-sky-50 text-sky-700 border-sky-200',
-    dotColor: 'bg-sky-500',
+    className: 'bg-emerald/10 text-emerald border-emerald/20',
+    dotColor: 'bg-emerald',
   },
   COMPLETED: {
     label: 'Hoàn tất',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    dotColor: 'bg-emerald-500',
+    className: 'bg-stone text-ink border-hairline',
+    dotColor: 'bg-ink',
   },
   CANCELLED: {
     label: 'Đã hủy',
-    className: 'bg-slate-100 text-slate-600 border-slate-200',
-    dotColor: 'bg-slate-400',
+    className: 'bg-vermilion/10 text-vermilion border-vermilion/20',
+    dotColor: 'bg-vermilion',
   },
 };
 
@@ -162,8 +162,8 @@ export function getOrderStatusMeta(status: OrderStatus | string): OrderStatusMet
   }
   return {
     label: status || 'Không xác định',
-    className: 'bg-gray-100 text-gray-700 border-gray-200',
-    dotColor: 'bg-gray-400',
+    className: 'bg-stone text-muted border-hairline',
+    dotColor: 'bg-muted',
   };
 }
 

@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useSearchParams, Link } from 'react-rout
 import { useAppSelector } from '@/store';
 import type { UserRole } from '@/contracts/api.generated';
 import { getSafeRedirectUrl } from '@/lib/redirect';
+import { getRoleLabel } from '@/components/common';
 import { ShieldAlert, ArrowLeft } from 'lucide-react';
 
 export interface ProtectedRouteProps {
@@ -20,7 +21,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-hairline border-t-vermilion" />
       </div>
     );
   }
@@ -50,7 +51,7 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles, children }) 
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-hairline border-t-vermilion" />
       </div>
     );
   }
@@ -65,23 +66,32 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles, children }) 
   const hasPermission = currentRole && allowedRoles.includes(currentRole);
 
   if (!hasPermission) {
+    const currentRoleLabel = getRoleLabel(currentRole);
+    const requiredRoleLabels = allowedRoles.map((r) => getRoleLabel(r)).join(' hoặc ');
+
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
-        <div className="mb-4 rounded-full bg-red-100 p-4 text-red-600">
-          <ShieldAlert className="h-12 w-12" />
-        </div>
-        <h1 className="text-2xl font-bold text-gray-900">Không có quyền truy cập (403)</h1>
-        <p className="mt-2 max-w-md text-gray-600">
-          Tài khoản của bạn ({currentRole || 'USER'}) không có quyền truy cập vào chức năng này.
-          Yêu cầu vai trò: <span className="font-semibold">{allowedRoles.join(' hoặc ')}</span>.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 transition"
-          >
-            <ArrowLeft className="h-4 w-4" /> Quay về Trang chủ
-          </Link>
+      <div className="flex min-h-[60vh] flex-col items-center justify-center px-4">
+        <div className="w-full max-w-md bg-surface border border-hairline rounded-lg p-8 text-center">
+          <div className="mx-auto mb-4 w-12 h-12 rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion flex items-center justify-center">
+            <ShieldAlert className="h-6 w-6 stroke-[1.5]" />
+          </div>
+          <h1 className="text-xl font-bold tracking-[-0.02em] text-ink">
+            Không có quyền truy cập (403)
+          </h1>
+          <p className="mt-2 text-sm text-muted leading-relaxed">
+            Tài khoản của bạn ({currentRoleLabel}) không có quyền truy cập vào
+            chức năng này. Yêu cầu vai trò:{' '}
+            <span className="font-semibold text-ink">{requiredRoleLabels}</span>.
+          </p>
+          <div className="mt-6">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+              <span>Quay về Trang chủ</span>
+            </Link>
+          </div>
         </div>
       </div>
     );
