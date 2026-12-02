@@ -21,9 +21,9 @@ export const OrderRoleTag: React.FC<OrderRoleTagProps> = ({
   if (role === 'BUYER') {
     return (
       <span
-        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 ${className}`}
+        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-ink text-white border border-ink whitespace-nowrap ${className}`}
       >
-        <ShoppingBag className="h-3 w-3" />
+        <ShoppingBag className="h-3 w-3 stroke-[1.5]" />
         Đơn mua
       </span>
     );
@@ -31,11 +31,10 @@ export const OrderRoleTag: React.FC<OrderRoleTagProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-stone text-ink border border-hairline whitespace-nowrap ${className}`}
     >
-      <Store className="h-3 w-3" />
+      <Store className="h-3 w-3 stroke-[1.5]" />
       Đơn bán
     </span>
   );
 };
-
