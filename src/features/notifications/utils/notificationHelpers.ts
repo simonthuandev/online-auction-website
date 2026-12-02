@@ -187,19 +187,19 @@ export interface NotificationTypeMeta {
 export const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeMeta> = {
   OUTBID: {
     label: 'Bị vượt giá',
-    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    badgeClass: 'bg-amber/10 text-amber border-amber/20',
   },
   AUCTION_WON: {
     label: 'Thắng đấu giá',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: 'bg-emerald/10 text-emerald border-emerald/20',
   },
   AUCTION_ENDED: {
     label: 'Phiên kết thúc',
-    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    badgeClass: 'bg-stone text-ink border-hairline',
   },
   PAYMENT_SUCCESS: {
     label: 'Thanh toán thành công',
-    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    badgeClass: 'bg-emerald/10 text-emerald border-emerald/20',
   },
 };
 
@@ -209,7 +209,7 @@ export function getNotificationTypeMeta(
   return (
     NOTIFICATION_TYPE_CONFIG[type] ?? {
       label: type || 'Thông báo',
-      badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+      badgeClass: 'bg-stone text-muted border-hairline',
     }
   );
 }

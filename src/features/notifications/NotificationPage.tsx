@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import type { Notification, NotificationFilterStatus } from '@/contracts/api.generated';
 import { formatLocalTime } from '@/lib/time';
-import { EmptyState } from '@/components/common/EmptyState';
+import { EmptyState, ErrorState, Skeleton } from '@/components/common';
 import {
   useMarkRead,
   useNotifications,
@@ -17,7 +18,6 @@ import {
 } from './utils/notificationHelpers';
 import {
   AlertCircle,
-  Bell,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -29,10 +29,10 @@ const FILTER_TABS: Array<{
   label: string;
   value?: NotificationFilterStatus;
 }> = [
-    { label: 'Tất cả', value: undefined },
-    { label: 'Chưa đọc', value: 'UNREAD' },
-    { label: 'Đã đọc', value: 'READ' },
-  ];
+  { label: 'Tất cả', value: undefined },
+  { label: 'Chưa đọc', value: 'UNREAD' },
+  { label: 'Đã đọc', value: 'READ' },
+];
 
 export const NotificationPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -83,11 +83,12 @@ export const NotificationPage: React.FC = () => {
     if (!notification.isRead) {
       markReadMutation.mutate(notification.id, {
         onError: (err) => {
-          setActionError(
+          const msg =
             err instanceof Error
               ? err.message
-              : 'Không thể đánh dấu đã đọc. Vui lòng thử lại.'
-          );
+              : 'Không thể đánh dấu đã đọc. Vui lòng thử lại.';
+          setActionError(msg);
+          toast.error(msg);
         },
       });
     }
@@ -103,22 +104,25 @@ export const NotificationPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-indigo-100 text-indigo-600 rounded-xl">
-            <Bell className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
-              Trung tâm thông báo
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              {unreadCount > 0
-                ? `Bạn có ${unreadCount} thông báo chưa đọc`
-                : 'Tất cả thông báo đã được đọc'}
-            </p>
-          </div>
+      {/* Header (strictly NO "Đánh dấu tất cả đã đọc" button per MVP guardrail) */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-ink">
+            Trung tâm thông báo
+          </h1>
+          <p className="text-xs sm:text-sm text-muted">
+            {unreadCount > 0 ? (
+              <>
+                Bạn có{' '}
+                <span className="num font-semibold text-vermilion">
+                  {unreadCount}
+                </span>{' '}
+                thông báo chưa đọc
+              </>
+            ) : (
+              'Tất cả thông báo đã được đọc'
+            )}
+          </p>
         </div>
 
         <button
@@ -128,10 +132,10 @@ export const NotificationPage: React.FC = () => {
             void refetch();
           }}
           disabled={isFetching}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition shadow-xs"
+          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`}
+            className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
           />
           Làm mới
         </button>
@@ -139,7 +143,7 @@ export const NotificationPage: React.FC = () => {
 
       {/* Filter Tabs */}
       <div
-        className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-2xl p-2 shadow-xs"
+        className="flex flex-wrap items-center gap-1.5"
         role="tablist"
         aria-label="Lọc thông báo"
       >
@@ -152,10 +156,11 @@ export const NotificationPage: React.FC = () => {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleFilterChange(tab.value)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${isSelected
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100'
-                }`}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                isSelected
+                  ? 'bg-ink text-white border-ink'
+                  : 'bg-surface text-muted border-hairline hover:border-ink hover:text-ink'
+              }`}
             >
               {tab.label}
             </button>
@@ -166,25 +171,25 @@ export const NotificationPage: React.FC = () => {
       {/* Action Error Alert (e.g. markRead rollback) */}
       {actionError && (
         <div
-          className="flex items-center gap-2.5 p-4 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-800"
+          className="flex items-center gap-2.5 p-3.5 rounded-lg bg-vermilion/10 border border-vermilion/25 text-xs sm:text-sm text-vermilion"
           role="alert"
         >
-          <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+          <AlertCircle className="h-4 w-4 shrink-0 stroke-[1.5]" />
           <span>{actionError}</span>
         </div>
       )}
 
       {/* 1. Loading Skeleton */}
       {isLoading && (
-        <div className="space-y-3 animate-pulse">
-          {[1, 2, 3, 4].map((n) => (
-            <div
-              key={n}
-              className="h-24 bg-white border border-slate-200 rounded-2xl p-4 space-y-2.5"
-            >
-              <div className="h-4 bg-slate-200 rounded w-1/4" />
-              <div className="h-4 bg-slate-200 rounded w-2/3" />
-              <div className="h-3 bg-slate-200 rounded w-1/2" />
+        <div className="bg-surface border border-hairline rounded-lg divide-y divide-hairline overflow-hidden">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="p-4 sm:p-5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-3.5 w-20" />
+              </div>
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3.5 w-1/2" />
             </div>
           ))}
         </div>
@@ -192,27 +197,11 @@ export const NotificationPage: React.FC = () => {
 
       {/* 2. Error State */}
       {!isLoading && isError && (
-        <div className="max-w-lg mx-auto my-12 p-8 text-center bg-white border border-red-200 rounded-2xl shadow-xs space-y-4">
-          <div className="inline-flex p-3 bg-red-50 text-red-600 rounded-2xl">
-            <AlertCircle className="h-8 w-8" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Không thể tải danh sách thông báo
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500">
-            {error instanceof Error
-              ? error.message
-              : 'Không thể kết nối đến máy chủ. Vui lòng thử lại sau.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 text-white text-xs font-semibold rounded-xl hover:bg-red-700 transition"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Thử lại
-          </button>
-        </div>
+        <ErrorState
+          title="Không thể tải danh sách thông báo"
+          error={error}
+          onRetry={() => void refetch()}
+        />
       )}
 
       {/* 3. Empty State */}
@@ -233,12 +222,13 @@ export const NotificationPage: React.FC = () => {
         />
       )}
 
-      {/* 4. Notification List */}
+      {/* 4. Notification List (Single flat hairline surface) */}
       {!isLoading && !isError && items.length > 0 && (
         <div className="space-y-4">
           <div
-            className={`space-y-2.5 transition-opacity ${isFetching ? 'opacity-65' : 'opacity-100'
-              }`}
+            className={`bg-surface border border-hairline rounded-lg divide-y divide-hairline overflow-hidden transition-opacity ${
+              isFetching ? 'opacity-65' : 'opacity-100'
+            }`}
           >
             {items.map((item) => {
               const typeMeta = getNotificationTypeMeta(item.type);
@@ -249,20 +239,21 @@ export const NotificationPage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => handleNotificationClick(item)}
-                  className={`w-full text-left rounded-2xl border p-4 sm:p-5 transition flex items-start gap-3.5 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 ${!item.isRead
-                      ? 'bg-indigo-50/40 border-indigo-200 hover:border-indigo-300 shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-slate-300'
-                    }`}
+                  className={`w-full text-left p-4 sm:p-5 transition-colors flex items-start gap-3.5 focus:outline-hidden focus-visible:bg-stone ${
+                    !item.isRead
+                      ? 'bg-stone/50 hover:bg-stone/80'
+                      : 'bg-surface hover:bg-canvas/70'
+                  }`}
                 >
-                  <div className="pt-1 shrink-0">
+                  <div className="pt-1.5 shrink-0">
                     {!item.isRead ? (
                       <span
-                        className="block h-2.5 w-2.5 rounded-full bg-indigo-600"
+                        className="block h-2 w-2 rounded-full bg-vermilion"
                         title="Chưa đọc"
                       />
                     ) : (
                       <CheckCircle2
-                        className="h-4 w-4 text-slate-400"
+                        className="h-4 w-4 text-muted stroke-[1.5]"
                         aria-label="Đã đọc"
                       />
                     )}
@@ -271,35 +262,40 @@ export const NotificationPage: React.FC = () => {
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border ${typeMeta.badgeClass}`}
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${typeMeta.badgeClass}`}
                       >
                         {typeMeta.label}
                       </span>
                       <span
-                        className="text-xs text-slate-400"
-                        title={formatLocalTime(item.createdAt)}
+                        className="num text-xs text-muted"
+                        title={
+                          item.createdAt
+                            ? formatLocalTime(item.createdAt)
+                            : undefined
+                        }
                       >
                         {formatRelativeNotificationTime(item.createdAt)}
                       </span>
                     </div>
 
                     <h2
-                      className={`text-sm sm:text-base ${!item.isRead
-                          ? 'font-bold text-slate-900'
-                          : 'font-semibold text-slate-700'
-                        }`}
+                      className={`text-sm sm:text-base ${
+                        !item.isRead
+                          ? 'font-bold text-ink'
+                          : 'font-semibold text-ink/80'
+                      }`}
                     >
-                      {item.title}
+                      {item.title || 'Thông báo hệ thống'}
                     </h2>
 
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                      {item.message}
+                    <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                      {item.message || ''}
                     </p>
 
                     {target && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 pt-0.5">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-vermilion pt-0.5">
                         Xem chi tiết
-                        <ExternalLink className="h-3 w-3" />
+                        <ExternalLink className="h-3 w-3 stroke-[1.5]" />
                       </span>
                     )}
                   </div>
@@ -310,11 +306,14 @@ export const NotificationPage: React.FC = () => {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-200">
-              <p className="text-xs text-slate-500">
-                Trang <span className="font-semibold text-slate-800">{filters.page}</span> /{' '}
-                <span className="font-semibold text-slate-800">{totalPages}</span> (Tổng{' '}
-                {total} thông báo)
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+              <p className="text-xs text-muted">
+                Trang{' '}
+                <span className="num font-semibold text-ink">
+                  {filters.page}
+                </span>{' '}
+                / <span className="num font-semibold text-ink">{totalPages}</span>{' '}
+                (<span className="num">{total}</span> thông báo)
               </p>
 
               <div className="flex items-center gap-2">
@@ -322,19 +321,19 @@ export const NotificationPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(filters.page - 1)}
                   disabled={filters.page <= 1}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
                   Trước
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePageChange(filters.page + 1)}
                   disabled={filters.page >= totalPages}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Sau
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-4 w-4 stroke-[1.5]" />
                 </button>
               </div>
             </div>
