@@ -196,6 +196,75 @@ async function testAll() {
     server.close();
   }
 
+  // ----------------------------------------------------
+  // Test 6: normalizeError (Empty-body 401/403 & ERR_NETWORK)
+  // ----------------------------------------------------
+  console.log('👉 [6/6] Testing normalizeError for empty-body 401/403 and ERR_NETWORK...');
+  const emptyBodyServer = http.createServer((req, res) => {
+    if (req.url === '/api/auth/logout' && req.method === 'POST') {
+      res.writeHead(401);
+      res.end('');
+      return;
+    }
+    if (req.url === '/api/forbidden-empty') {
+      res.writeHead(403);
+      res.end('');
+      return;
+    }
+    res.writeHead(404);
+    res.end('');
+  });
+
+  await new Promise((resolve) => emptyBodyServer.listen(9888, '127.0.0.1', resolve));
+
+  try {
+    const { apiClient, ApiError } = await import('../src/api/client.ts');
+    apiClient.defaults.baseURL = 'http://127.0.0.1:9888';
+
+    // 6.1 Empty-body 401 from gateway (e.g. logout call)
+    let err401 = null;
+    try {
+      await apiClient.post('/api/auth/logout', { refreshToken: 'x' });
+    } catch (e) {
+      err401 = e;
+    }
+    assert.ok(err401 instanceof ApiError, '401 empty body must reject with ApiError');
+    assert.strictEqual(err401.statusCode, 401);
+    assert.strictEqual(err401.code, 'UNAUTHORIZED');
+    assert.strictEqual(err401.message, 'Phiên đăng nhập hết hạn');
+
+    // 6.2 Empty-body 403 from gateway
+    let err403 = null;
+    try {
+      await apiClient.get('/api/forbidden-empty');
+    } catch (e) {
+      err403 = e;
+    }
+    assert.ok(err403 instanceof ApiError, '403 empty body must reject with ApiError');
+    assert.strictEqual(err403.statusCode, 403);
+    assert.strictEqual(err403.code, 'FORBIDDEN');
+    assert.strictEqual(err403.message, 'Bạn không có quyền thực hiện thao tác này');
+
+    // 6.3 Network error against closed port
+    apiClient.defaults.baseURL = 'http://127.0.0.1:9889';
+    let errNetwork = null;
+    try {
+      await apiClient.get('/api/categories');
+    } catch (e) {
+      errNetwork = e;
+    }
+    assert.ok(errNetwork instanceof ApiError, 'Network error must reject with ApiError');
+    assert.strictEqual(errNetwork.statusCode, undefined);
+    assert.ok(
+      errNetwork.message.includes('Không thể kết nối đến máy chủ'),
+      `Expected Vietnamese network error message, got: ${errNetwork.message}`
+    );
+
+    console.log('  ✅ normalizeError tests passed!\n');
+  } finally {
+    emptyBodyServer.close();
+  }
+
   console.log('====================================================');
   console.log('🎉 ALL ACCEPTANCE TESTS PASSED SUCCESSFULLY!');
   console.log('====================================================');
