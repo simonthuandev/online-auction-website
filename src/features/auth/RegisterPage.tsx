@@ -5,7 +5,8 @@ import { toast } from 'sonner';
 import { useRegister } from './hooks/useAuth';
 import { useAppSelector } from '@/store';
 import { getSafeRedirectUrl } from '@/lib/redirect';
-import { ApiError } from '@/api/client';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { mapAuthErrorMessage } from './utils/googleOAuth';
 import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import type { RegisterInput } from '@/api/auth.api';
 
@@ -75,24 +76,7 @@ export const RegisterPage: React.FC = () => {
         }
       );
     } catch (err: unknown) {
-      let friendlyMsg =
-        'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.';
-      if (err instanceof ApiError) {
-        if (err.statusCode === 409 || err.code === 'CONFLICT') {
-          friendlyMsg =
-            'Địa chỉ email này đã được sử dụng trên hệ thống. Vui lòng đăng nhập hoặc sử dụng email khác.';
-        } else if (err.statusCode === 400 || err.code === 'INVALID_REQUEST') {
-          friendlyMsg =
-            err.message ||
-            'Thông tin đăng ký không hợp lệ. Vui lòng kiểm tra lại.';
-        } else {
-          friendlyMsg =
-            err.message || 'Đăng ký không thành công. Vui lòng thử lại.';
-        }
-      } else if (err instanceof Error) {
-        friendlyMsg = err.message;
-      }
-
+      const friendlyMsg = mapAuthErrorMessage(err, 'register');
       setServerError(friendlyMsg);
       toast.error(friendlyMsg);
     }
@@ -337,6 +321,14 @@ export const RegisterPage: React.FC = () => {
           )}
         </button>
       </form>
+
+      <div className="my-5 flex items-center gap-3">
+        <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
+        <span className="text-xs font-medium text-muted">Hoặc</span>
+        <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
+      </div>
+
+      <GoogleSignInButton redirectTo={safeDestination} disabled={isLoading} />
 
       <div className="mt-6 pt-4 border-t border-hairline text-center text-xs text-muted">
         Đã có tài khoản?{' '}

@@ -25,7 +25,7 @@ async function testAuth() {
   // ----------------------------------------------------
   // Test 1: Redirect Validation & Safe URL helper
   // ----------------------------------------------------
-  console.log('👉 [1/5] Testing Redirect Validation (Anti-Open-Redirect)...');
+  console.log('👉 [1/8] Testing Redirect Validation (Anti-Open-Redirect)...');
   const { getSafeRedirectUrl } = await import('../src/lib/redirect.ts');
 
   // Valid internal relative routes
@@ -54,7 +54,7 @@ async function testAuth() {
   // ----------------------------------------------------
   // Test 2: Form Validation Rules (Client-side contract alignment)
   // ----------------------------------------------------
-  console.log('👉 [2/5] Testing Form Validation Rules & Constraints...');
+  console.log('👉 [2/8] Testing Form Validation Rules & Constraints...');
 
   const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
   assert.strictEqual(emailRegex.test('user@example.com'), true);
@@ -105,7 +105,7 @@ async function testAuth() {
   // ----------------------------------------------------
   // Test 3: Profile Dirty/Changed Guard (Prevents Empty 400 Requests)
   // ----------------------------------------------------
-  console.log('👉 [3/5] Testing Profile Unchanged Guard (Lock Save Button)...');
+  console.log('👉 [3/8] Testing Profile Unchanged Guard (Lock Save Button)...');
 
   const checkIsSaveDisabled = (user, watchedName, watchedAvatarUrl, isSubmitting = false) => {
     const trimmedName = (watchedName || '').trim();
@@ -188,7 +188,7 @@ async function testAuth() {
   // ----------------------------------------------------
   // Test 4: Clean Logout (Sends { refreshToken } & Clears Cache/Sockets/Storage)
   // ----------------------------------------------------
-  console.log('👉 [4/5] Testing Clean Logout with API call and storage/cache clearing...');
+  console.log('👉 [4/8] Testing Clean Logout with API call and storage/cache clearing...');
 
   let logoutReceivedBody = null;
   let logoutCalls = 0;
@@ -276,7 +276,7 @@ async function testAuth() {
   // ----------------------------------------------------
   // Test 5: Locked Account Handling (isActive=false & 401 detection)
   // ----------------------------------------------------
-  console.log('👉 [5/5] Testing Locked Account Handling (isActive=false -> Clean Logout)...');
+  console.log('👉 [5/8] Testing Locked Account Handling (isActive=false -> Clean Logout)...');
 
   let lockedServerCalls = 0;
   const mockLockedServer = http.createServer((req, res) => {
@@ -353,6 +353,314 @@ async function testAuth() {
     console.log('  ✅ Locked account handling tests passed!\n');
   } finally {
     mockLockedServer.close();
+  }
+
+  // ----------------------------------------------------
+  // Test 6: Google OAuth Mobile Relay Allowlist & Web CSRF State
+  // ----------------------------------------------------
+  console.log('👉 [6/8] Testing Google OAuth Mobile Relay Allowlist & Web CSRF State...');
+  const {
+    getGoogleRedirectUri,
+    generateOAuthState,
+    saveWebOAuthContext,
+    consumeWebOAuthContext,
+    isAllowedMobileReturnUrl,
+    parseMobileRelayState,
+    buildMobileRelayRedirectUrl,
+    isInactiveAccountError,
+    mapAuthErrorMessage,
+  } = await import('../src/features/auth/utils/googleOAuth.ts');
+  const { ApiError } = await import('../src/api/client.ts');
+
+  const encodeBase64Url = (obj) =>
+    Buffer.from(JSON.stringify(obj), 'utf8')
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/g, '');
+
+  assert.strictEqual(
+    getGoogleRedirectUri(),
+    'http://localhost:5173/auth/google/callback',
+    'Default Google redirectUri should derive from window.location.origin'
+  );
+
+  // Strict mobile return URL allowlist
+  assert.strictEqual(
+    isAllowedMobileReturnUrl('exp://127.0.0.1:8081/--/auth/google/callback'),
+    true
+  );
+  assert.strictEqual(
+    isAllowedMobileReturnUrl('auctionapp://auth/google/callback'),
+    true
+  );
+  assert.strictEqual(isAllowedMobileReturnUrl('https://evil.com/steal'), false);
+  assert.strictEqual(isAllowedMobileReturnUrl('http://evil.com/steal'), false);
+  assert.strictEqual(isAllowedMobileReturnUrl('javascript:alert(1)'), false);
+  assert.strictEqual(isAllowedMobileReturnUrl('exp:alert(1)'), false);
+  assert.strictEqual(isAllowedMobileReturnUrl('//evil.com'), false);
+  assert.strictEqual(
+    isAllowedMobileReturnUrl('exp://127.0.0.1:8081/callback\nmalicious'),
+    false
+  );
+
+  const validExpState = encodeBase64Url({
+    p: 'mobile',
+    n: 'nonce-1234',
+    r: 'exp://127.0.0.1:8081/--/auth/google/callback',
+  });
+  const parsedExp = parseMobileRelayState(validExpState);
+  assert.deepStrictEqual(parsedExp, {
+    p: 'mobile',
+    n: 'nonce-1234',
+    r: 'exp://127.0.0.1:8081/--/auth/google/callback',
+  });
+
+  const validSchemeState = encodeBase64Url({
+    p: 'mobile',
+    n: 'nonce-5678',
+    r: 'auctionapp://auth/google/callback',
+  });
+  assert.strictEqual(
+    parseMobileRelayState(validSchemeState)?.r,
+    'auctionapp://auth/google/callback'
+  );
+
+  const evilHttpsState = encodeBase64Url({
+    p: 'mobile',
+    n: 'nonce-evil',
+    r: 'https://evil.com/phish',
+  });
+  assert.strictEqual(parseMobileRelayState(evilHttpsState), null);
+
+  const evilJsState = encodeBase64Url({
+    p: 'mobile',
+    n: 'nonce-js',
+    r: 'javascript:alert(1)',
+  });
+  assert.strictEqual(parseMobileRelayState(evilJsState), null);
+
+  assert.strictEqual(
+    parseMobileRelayState(
+      encodeBase64Url({ p: 'web', n: '123', r: 'auctionapp://auth/google/callback' })
+    ),
+    null
+  );
+  assert.strictEqual(
+    parseMobileRelayState(
+      encodeBase64Url({ p: 'mobile', n: '', r: 'auctionapp://auth/google/callback' })
+    ),
+    null
+  );
+  assert.strictEqual(parseMobileRelayState('not-valid-base64!!!'), null);
+  assert.strictEqual(parseMobileRelayState('a'.repeat(513)), null);
+
+  const forwardedUrl = buildMobileRelayRedirectUrl(
+    'exp://127.0.0.1:8081/--/auth/google/callback',
+    new URLSearchParams({
+      code: 'google-code-1',
+      state: validExpState,
+      ignored: 'drop-me',
+    })
+  );
+  assert.ok(forwardedUrl?.startsWith('exp://127.0.0.1:8081/--/auth/google/callback?'));
+  assert.ok(forwardedUrl?.includes('code=google-code-1'));
+  assert.ok(!forwardedUrl?.includes('ignored='));
+  assert.strictEqual(
+    buildMobileRelayRedirectUrl('https://evil.com', new URLSearchParams({ code: 'x' })),
+    null
+  );
+
+  // Single-use Web CSRF state + safe redirect storage
+  const sessionMap = new Map();
+  const mockSessionStorage = {
+    getItem: (k) => sessionMap.get(k) ?? null,
+    setItem: (k, v) => sessionMap.set(k, String(v)),
+    removeItem: (k) => sessionMap.delete(k),
+  };
+  const csrfState = generateOAuthState();
+  assert.ok(csrfState.length >= 16 && csrfState.length <= 512);
+  saveWebOAuthContext(csrfState, '/auctions/auc-123', mockSessionStorage);
+  const consumed = consumeWebOAuthContext(csrfState, mockSessionStorage);
+  assert.deepStrictEqual(consumed, { valid: true, redirectTo: '/auctions/auc-123' });
+  // Re-consuming same state must fail (single-use)
+  assert.strictEqual(consumeWebOAuthContext(csrfState, mockSessionStorage).valid, false);
+  // Mismatched state fails and unsafe redirect falls back to '/'
+  saveWebOAuthContext('state-abc', 'https://evil.com', mockSessionStorage);
+  assert.deepStrictEqual(consumeWebOAuthContext('wrong-state', mockSessionStorage), {
+    valid: false,
+    redirectTo: '/',
+  });
+  console.log('  ✅ Google OAuth mobile relay allowlist & CSRF state passed!\n');
+
+  // ----------------------------------------------------
+  // Test 7: Auth Error Mapping (401/409/501/502)
+  // ----------------------------------------------------
+  console.log('👉 [7/8] Testing Google & Local Auth Error Mapping (401/409/501/502)...');
+  const googleOnlyLoginErr = new ApiError(
+    'This account uses Google Sign-In. Please continue with Google.',
+    'UNAUTHORIZED',
+    401
+  );
+  assert.ok(
+    mapAuthErrorMessage(googleOnlyLoginErr, 'login').includes('Tiếp tục với Google')
+  );
+
+  const wrongPasswordErr = new ApiError('Invalid credentials', 'UNAUTHORIZED', 401);
+  assert.ok(
+    mapAuthErrorMessage(wrongPasswordErr, 'login').includes('Email hoặc mật khẩu')
+  );
+
+  const registerGoogleConflictErr = new ApiError(
+    'Account already exists with Google. Please sign in with Google.',
+    'CONFLICT',
+    409
+  );
+  assert.ok(
+    mapAuthErrorMessage(registerGoogleConflictErr, 'register').includes('tạo bằng Google')
+  );
+
+  const googleLinkedConflictErr = new ApiError(
+    'Email is already linked to another Google account',
+    'CONFLICT',
+    409
+  );
+  assert.ok(
+    mapAuthErrorMessage(googleLinkedConflictErr, 'google').includes('tài khoản Google khác')
+  );
+
+  const googleBadCodeErr = new ApiError(
+    'Invalid or expired Google authorization code',
+    'UNAUTHORIZED',
+    401
+  );
+  assert.ok(
+    mapAuthErrorMessage(googleBadCodeErr, 'google').includes('không hợp lệ hoặc đã hết hạn')
+  );
+
+  const googleUnverifiedErr = new ApiError(
+    'Google account email is not verified',
+    'UNAUTHORIZED',
+    401
+  );
+  assert.ok(
+    mapAuthErrorMessage(googleUnverifiedErr, 'google').includes('chưa được xác minh')
+  );
+
+  const inactiveErr = new ApiError('User account is inactive', 'UNAUTHORIZED', 401);
+  assert.strictEqual(isInactiveAccountError(inactiveErr), true);
+  assert.ok(mapAuthErrorMessage(inactiveErr, 'google').includes('bị khóa'));
+
+  const notConfiguredErr = new ApiError(
+    'Google OAuth is not configured',
+    'FEATURE_NOT_IMPLEMENTED',
+    501
+  );
+  assert.ok(
+    mapAuthErrorMessage(notConfiguredErr, 'google').includes('chưa được bật')
+  );
+
+  const upstreamErr = new ApiError('Google API unreachable', 'BAD_GATEWAY', 502);
+  assert.ok(
+    mapAuthErrorMessage(upstreamErr, 'google').includes('Không thể kết nối máy chủ Google')
+  );
+  console.log('  ✅ Auth error mapping tests passed!\n');
+
+  // ----------------------------------------------------
+  // Test 8: Google OAuth API Client (GET /url & POST /google)
+  // ----------------------------------------------------
+  console.log('👉 [8/8] Testing authApi.getGoogleAuthUrl & authApi.loginWithGoogle...');
+  let capturedGoogleUrlQuery = '';
+  let capturedGoogleLoginBody = null;
+
+  const mockGoogleServer = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      res.setHeader('Content-Type', 'application/json');
+
+      if (req.url?.startsWith('/api/auth/google/url') && req.method === 'GET') {
+        capturedGoogleUrlQuery = req.url;
+        if (req.url.includes('state=trigger-501')) {
+          res.writeHead(501);
+          res.end(
+            JSON.stringify({
+              code: 'FEATURE_NOT_IMPLEMENTED',
+              message: 'Google OAuth not configured',
+              requestId: 'req-google-501',
+            })
+          );
+          return;
+        }
+        res.writeHead(200);
+        res.end(
+          JSON.stringify({
+            url: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=test&state=abc',
+          })
+        );
+        return;
+      }
+
+      if (req.url === '/api/auth/google' && req.method === 'POST') {
+        capturedGoogleLoginBody = JSON.parse(body || '{}');
+        res.writeHead(200);
+        res.end(
+          JSON.stringify({
+            accessToken: 'google-access-token',
+            refreshToken: 'google-refresh-token',
+          })
+        );
+        return;
+      }
+
+      res.writeHead(404);
+      res.end(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found', requestId: 'req-404' }));
+    });
+  });
+
+  await new Promise((resolve) => mockGoogleServer.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const addr = mockGoogleServer.address();
+    const { apiClient } = await import('../src/api/client.ts');
+    const { authApi } = await import('../src/api/auth.api.ts');
+    apiClient.defaults.baseURL = `http://127.0.0.1:${addr.port}`;
+
+    const urlRes = await authApi.getGoogleAuthUrl({
+      redirectUri: 'http://localhost:5173/auth/google/callback',
+      state: 'csrf-xyz',
+    });
+    assert.ok(urlRes.url.startsWith('https://accounts.google.com/'));
+    assert.ok(capturedGoogleUrlQuery.includes('redirectUri='));
+    assert.ok(capturedGoogleUrlQuery.includes('state=csrf-xyz'));
+
+    let err501 = null;
+    try {
+      await authApi.getGoogleAuthUrl({
+        redirectUri: 'http://localhost:5173/auth/google/callback',
+        state: 'trigger-501',
+      });
+    } catch (e) {
+      err501 = e;
+    }
+    assert.strictEqual(err501?.statusCode, 501);
+    assert.strictEqual(err501?.code, 'FEATURE_NOT_IMPLEMENTED');
+
+    const tokens = await authApi.loginWithGoogle({
+      code: 'auth-code-123',
+      redirectUri: 'http://localhost:5173/auth/google/callback',
+    });
+    assert.strictEqual(tokens.accessToken, 'google-access-token');
+    assert.strictEqual(tokens.refreshToken, 'google-refresh-token');
+    assert.deepStrictEqual(capturedGoogleLoginBody, {
+      code: 'auth-code-123',
+      redirectUri: 'http://localhost:5173/auth/google/callback',
+    });
+    assert.strictEqual('idToken' in capturedGoogleLoginBody, false);
+
+    console.log('  ✅ Google OAuth API client tests passed!\n');
+  } finally {
+    mockGoogleServer.close();
   }
 
   console.log('====================================================');

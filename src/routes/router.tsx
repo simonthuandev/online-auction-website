@@ -14,6 +14,7 @@ import { AuctionListPage } from '@/features/auctions/AuctionListPage';
 import { AuctionDetailPage } from '@/features/auctions/AuctionDetailPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
+import { GoogleCallbackPage } from '@/features/auth/GoogleCallbackPage';
 import { ProfilePage } from '@/features/auth/ProfilePage';
 import { OrderListPage } from '@/features/orders/OrderListPage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
@@ -50,6 +51,10 @@ export const router = createBrowserRouter([
                 <RegisterPage />
               </AnonymousRoute>
             ),
+          },
+          {
+            path: 'auth/google/callback',
+            element: <GoogleCallbackPage />,
           },
         ],
       },
