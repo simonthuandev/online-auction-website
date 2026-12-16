@@ -18,7 +18,7 @@ async function testAll() {
   // ----------------------------------------------------
   // Test 1: Money Utilities (src/lib/money.ts)
   // ----------------------------------------------------
-  console.log('👉 [1/5] Testing Money Utilities (BigInt VND)...');
+  console.log('👉 [1/7] Testing Money Utilities (BigInt VND)...');
   const { formatVnd, compareVnd, addVnd, subtractVnd, multiplyVnd, isValidVnd, isPositiveVnd } =
     await import('../src/lib/money.ts');
 
@@ -48,7 +48,7 @@ async function testAll() {
   // ----------------------------------------------------
   // Test 2: Time Utilities (src/lib/time.ts)
   // ----------------------------------------------------
-  console.log('👉 [2/5] Testing Time Utilities (UTC <-> GMT+7)...');
+  console.log('👉 [2/7] Testing Time Utilities (UTC <-> GMT+7)...');
   const { toUtcIso, formatLocalTime, getRemainingMs, formatCountdown, isPast, isFuture } =
     await import('../src/lib/time.ts');
 
@@ -79,7 +79,7 @@ async function testAll() {
   // ----------------------------------------------------
   // Test 3: Idempotency Key (src/lib/idempotency.ts)
   // ----------------------------------------------------
-  console.log('👉 [3/5] Testing Idempotency Key (UUID v4)...');
+  console.log('👉 [3/7] Testing Idempotency Key (UUID v4)...');
   const { generateIdempotencyKey } = await import('../src/lib/idempotency.ts');
 
   const uuid1 = generateIdempotencyKey();
@@ -94,7 +94,7 @@ async function testAll() {
   // ----------------------------------------------------
   // Test 4: Socket Singletons (src/lib/socket.ts)
   // ----------------------------------------------------
-  console.log('👉 [4/5] Testing Socket Singletons & Config...');
+  console.log('👉 [4/7] Testing Socket Singletons & Config...');
   const { getAuctionSocket, getNotifSocket, SOCKET_AUCTION_URL, SOCKET_NOTIF_URL } =
     await import('../src/lib/socket.ts');
 
@@ -113,7 +113,7 @@ async function testAll() {
   // ----------------------------------------------------
   // Test 5: Single-Flight Refresh Token Mutex (src/api/client.ts)
   // ----------------------------------------------------
-  console.log('👉 [5/5] Testing Single-Flight Refresh Token Mutex with concurrent 401s...');
+  console.log('👉 [5/7] Testing Single-Flight Refresh Token Mutex with concurrent 401s...');
   let refreshCalls = 0;
   let serverRequestsWithExpired = 0;
   let serverRequestsWithNew = 0;
@@ -199,7 +199,7 @@ async function testAll() {
   // ----------------------------------------------------
   // Test 6: normalizeError (Empty-body 401/403 & ERR_NETWORK)
   // ----------------------------------------------------
-  console.log('👉 [6/6] Testing normalizeError for empty-body 401/403 and ERR_NETWORK...');
+  console.log('👉 [6/7] Testing normalizeError for empty-body 401/403 and ERR_NETWORK...');
   const emptyBodyServer = http.createServer((req, res) => {
     if (req.url === '/api/auth/logout' && req.method === 'POST') {
       res.writeHead(401);
@@ -263,6 +263,170 @@ async function testAll() {
     console.log('  ✅ normalizeError tests passed!\n');
   } finally {
     emptyBodyServer.close();
+  }
+
+  // ----------------------------------------------------
+  // Test 7: Public Auth 401 Bypass & 501 Fallback
+  // ----------------------------------------------------
+  console.log('👉 [7/7] Testing public auth 401 bypass & 501 FEATURE_NOT_IMPLEMENTED fallback...');
+  let authBypassRefreshCalls = 0;
+
+  const authAnd501Server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      res.setHeader('Content-Type', 'application/json');
+
+      if (req.url === '/api/auth/refresh' && req.method === 'POST') {
+        authBypassRefreshCalls++;
+        res.writeHead(200);
+        res.end(JSON.stringify({ accessToken: 'unexpected-refresh', refreshToken: 'unexpected-rt' }));
+        return;
+      }
+
+      if (req.url === '/api/auth/login' && req.method === 'POST') {
+        res.writeHead(401);
+        res.end(JSON.stringify({
+          code: 'UNAUTHORIZED',
+          message: 'This account uses Google Sign-In. Please continue with Google.',
+          requestId: 'req-login-401',
+        }));
+        return;
+      }
+
+      if (req.url === '/api/auth/register' && req.method === 'POST') {
+        res.writeHead(401);
+        res.end(JSON.stringify({
+          code: 'UNAUTHORIZED',
+          message: 'Registration auth error',
+          requestId: 'req-reg-401',
+        }));
+        return;
+      }
+
+      if (req.url === '/api/auth/google' && req.method === 'POST') {
+        res.writeHead(401);
+        res.end(JSON.stringify({
+          code: 'UNAUTHORIZED',
+          message: 'Invalid or expired Google authorization code',
+          requestId: 'req-google-401',
+        }));
+        return;
+      }
+
+      if (req.url?.startsWith('/api/auth/google/url') && req.method === 'GET') {
+        res.writeHead(501);
+        res.end('');
+        return;
+      }
+
+      if (req.url === '/api/uploads/cloudinary-signature' && req.method === 'POST') {
+        res.writeHead(501);
+        res.end(JSON.stringify({
+          code: 'FEATURE_NOT_IMPLEMENTED',
+          message: 'Cloudinary is not configured',
+          requestId: 'req-501',
+        }));
+        return;
+      }
+
+      res.writeHead(404);
+      res.end('');
+    });
+  });
+
+  await new Promise((resolve) => authAnd501Server.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const addr = authAnd501Server.address();
+    const { apiClient, ApiError, setAuthCallbacks } = await import('../src/api/client.ts');
+    const { tokenStorage } = await import('../src/lib/tokenStorage.ts');
+    apiClient.defaults.baseURL = `http://127.0.0.1:${addr.port}`;
+
+    let authFailureCalls = 0;
+    setAuthCallbacks({
+      onAuthFailure: () => {
+        authFailureCalls++;
+      },
+    });
+
+    const authCases = [
+      {
+        label: 'login',
+        call: () => apiClient.post('/api/auth/login', { email: 'a@b.com', password: 'secret' }),
+        expectedMessage: 'This account uses Google Sign-In. Please continue with Google.',
+      },
+      {
+        label: 'register',
+        call: () => apiClient.post('/api/auth/register', { email: 'a@b.com', password: 'secret', name: 'A' }),
+        expectedMessage: 'Registration auth error',
+      },
+      {
+        label: 'google',
+        call: () => apiClient.post('/api/auth/google', { code: 'bad-code', redirectUri: 'http://localhost:5173/auth/google/callback' }),
+        expectedMessage: 'Invalid or expired Google authorization code',
+      },
+    ];
+
+    // Verify both with empty storage and with a seeded refresh token
+    for (const hasSeededToken of [false, true]) {
+      if (hasSeededToken) {
+        tokenStorage.setTokens({
+          accessToken: 'existing-access-token',
+          refreshToken: 'existing-refresh-token',
+        });
+      } else {
+        tokenStorage.clear();
+      }
+
+      for (const testCase of authCases) {
+        let caught = null;
+        try {
+          await testCase.call();
+        } catch (err) {
+          caught = err;
+        }
+        assert.ok(caught instanceof ApiError, `${testCase.label} 401 must reject with ApiError`);
+        assert.strictEqual(caught.statusCode, 401, `${testCase.label} must preserve statusCode 401`);
+        assert.strictEqual(
+          caught.message,
+          testCase.expectedMessage,
+          `${testCase.label} must preserve backend message (hasSeededToken=${hasSeededToken})`
+        );
+      }
+    }
+
+    assert.strictEqual(authBypassRefreshCalls, 0, 'Public auth 401s must NEVER trigger /api/auth/refresh');
+    assert.strictEqual(authFailureCalls, 0, 'Public auth 401s must NEVER trigger onAuthFailure');
+
+    // Empty-body 501 fallback
+    let err501Empty = null;
+    try {
+      await apiClient.get('/api/auth/google/url');
+    } catch (err) {
+      err501Empty = err;
+    }
+    assert.ok(err501Empty instanceof ApiError, '501 empty body must reject with ApiError');
+    assert.strictEqual(err501Empty.statusCode, 501);
+    assert.strictEqual(err501Empty.code, 'FEATURE_NOT_IMPLEMENTED');
+    assert.strictEqual(err501Empty.message, 'Tính năng này chưa được cấu hình trên máy chủ.');
+
+    // JSON-body 501 preserves backend message
+    let err501Json = null;
+    try {
+      await apiClient.post('/api/uploads/cloudinary-signature', { purpose: 'avatar' });
+    } catch (err) {
+      err501Json = err;
+    }
+    assert.ok(err501Json instanceof ApiError, '501 JSON body must reject with ApiError');
+    assert.strictEqual(err501Json.statusCode, 501);
+    assert.strictEqual(err501Json.code, 'FEATURE_NOT_IMPLEMENTED');
+    assert.strictEqual(err501Json.message, 'Cloudinary is not configured');
+
+    tokenStorage.clear();
+    console.log('  ✅ Public auth 401 bypass & 501 fallback tests passed!\n');
+  } finally {
+    authAnd501Server.close();
   }
 
   console.log('====================================================');

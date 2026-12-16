@@ -17,6 +17,7 @@ async function testAuctionBidModule() {
   const {
     calculateMinimumBid,
     calculateQuickSteps,
+    parseAuctionBidUpdatedPayload,
   } = await import('../src/features/auctions/utils/auctionHelpers.ts');
 
   const { generateIdempotencyKey } = await import('../src/lib/idempotency.ts');
@@ -27,7 +28,7 @@ async function testAuctionBidModule() {
   // ----------------------------------------------------
   // Test 1: Minimum Bid Calculation (0 bids vs >=1 bids)
   // ----------------------------------------------------
-  console.log('👉 [1/6] Testing Minimum Bid Calculation...');
+  console.log('👉 [1/7] Testing Minimum Bid Calculation...');
 
   const startingPrice = '20000000'; // 20.000.000 ₫
   const currentPrice = '23500000'; // 23.500.000 ₫
@@ -58,7 +59,7 @@ async function testAuctionBidModule() {
   // ----------------------------------------------------
   // Test 2: Quick Steps Calculation (+1, +2, +5 steps)
   // ----------------------------------------------------
-  console.log('👉 [2/6] Testing Quick Steps Calculation (+1, +2, +5)...');
+  console.log('👉 [2/7] Testing Quick Steps Calculation (+1, +2, +5)...');
 
   // When bids exist
   const stepsWithBids = calculateQuickSteps(startingPrice, currentPrice, bidIncrement, true);
@@ -76,7 +77,7 @@ async function testAuctionBidModule() {
   // ----------------------------------------------------
   // Test 3: Idempotency Key Generator & Constraints
   // ----------------------------------------------------
-  console.log('👉 [3/6] Testing Idempotency Key Properties...');
+  console.log('👉 [3/7] Testing Idempotency Key Properties...');
   const key1 = generateIdempotencyKey();
   const key2 = generateIdempotencyKey();
   assert(typeof key1 === 'string', 'Key must be a string');
@@ -87,7 +88,7 @@ async function testAuctionBidModule() {
   // ----------------------------------------------------
   // Test 4: UI Guard & Role Lock Rules
   // ----------------------------------------------------
-  console.log('👉 [4/6] Testing UI Guard & Lock Constraints...');
+  console.log('👉 [4/7] Testing UI Guard & Lock Constraints...');
 
   const auctionMock = {
     id: 'auc-001',
@@ -149,7 +150,7 @@ async function testAuctionBidModule() {
   // ----------------------------------------------------
   // Test 5: Realtime Socket Version Filtering Logic
   // ----------------------------------------------------
-  console.log('👉 [5/6] Testing Socket Version Filtering (payload.version > current.version)...');
+  console.log('👉 [5/7] Testing Socket Version Filtering (payload.version > current.version)...');
 
   let currentVersion = 5;
   const processIncomingEvent = (payload) => {
@@ -178,7 +179,7 @@ async function testAuctionBidModule() {
   // ----------------------------------------------------
   // Test 6: API Client placeBid with Mock HTTP Server
   // ----------------------------------------------------
-  console.log('👉 [6/6] Testing placeBid API Client & Idempotency Header...');
+  console.log('👉 [6/7] Testing placeBid API Client & Idempotency Header...');
 
   let receivedHeaders = {};
   let receivedBody = {};
@@ -238,6 +239,84 @@ async function testAuctionBidModule() {
   } finally {
     server.close();
   }
+
+  // ----------------------------------------------------
+  // Test 7: Parse auction:bid_updated Payload (newBidderId / currentPrice)
+  // ----------------------------------------------------
+  console.log('👉 [7/7] Testing auction:bid_updated Payload Parsing & Cache Leading Bidder Update...');
+
+  const canonicalPayload = {
+    auctionId: 'auc-001',
+    bidId: 'bid-99',
+    newBidderId: 'user-lead-99',
+    previousBidderId: 'user-prev-1',
+    currentPrice: '25000000',
+    currency: 'VND',
+    bidTime: '2026-12-01T10:00:00.000Z',
+    version: 9,
+  };
+  const parsedCanonical = parseAuctionBidUpdatedPayload(canonicalPayload);
+  assert.strictEqual(parsedCanonical.auctionId, 'auc-001');
+  assert.strictEqual(parsedCanonical.bidderId, 'user-lead-99');
+  assert.strictEqual(parsedCanonical.currentPrice, '25000000');
+  assert.strictEqual(parsedCanonical.previousBidderId, 'user-prev-1');
+  assert.strictEqual(parsedCanonical.bidTime, '2026-12-01T10:00:00.000Z');
+  assert.strictEqual(parsedCanonical.version, 9);
+
+  // Backward compatibility with legacy bidderId/amount fields
+  const legacyPayload = {
+    auctionId: 'auc-001',
+    bidderId: 'user-legacy',
+    amount: '24000000',
+    version: 8,
+  };
+  const parsedLegacy = parseAuctionBidUpdatedPayload(legacyPayload);
+  assert.strictEqual(parsedLegacy.bidderId, 'user-legacy');
+  assert.strictEqual(parsedLegacy.currentPrice, '24000000');
+  assert.strictEqual(parsedLegacy.version, 8);
+
+  // Precedence: newBidderId & currentPrice must win over bidderId & amount
+  const mixedPayload = {
+    auctionId: 'auc-001',
+    newBidderId: 'user-new',
+    bidderId: 'user-old',
+    currentPrice: '26000000',
+    amount: '25000000',
+    version: 10,
+  };
+  const parsedMixed = parseAuctionBidUpdatedPayload(mixedPayload);
+  assert.strictEqual(parsedMixed.bidderId, 'user-new');
+  assert.strictEqual(parsedMixed.currentPrice, '26000000');
+
+  // Cache updater simulation matching useAuctionSocket handleBidUpdated
+  const applyBidToAuctionCache = (oldAuction, payload) => {
+    if (!oldAuction || (typeof payload.version === 'number' && payload.version <= oldAuction.version)) {
+      return oldAuction;
+    }
+    const normalized = parseAuctionBidUpdatedPayload(payload);
+    return {
+      ...oldAuction,
+      currentPrice: normalized.currentPrice ?? oldAuction.currentPrice,
+      leadingBidderId: normalized.bidderId ?? oldAuction.leadingBidderId,
+      version: payload.version ?? oldAuction.version,
+    };
+  };
+
+  const initialCachedAuction = {
+    id: 'auc-001',
+    currentPrice: '23500000',
+    leadingBidderId: 'user-prev-1',
+    version: 8,
+  };
+  const staleApplied = applyBidToAuctionCache(initialCachedAuction, legacyPayload);
+  assert.strictEqual(staleApplied, initialCachedAuction, 'Stale version must not mutate cached auction');
+
+  const updatedAuction = applyBidToAuctionCache(initialCachedAuction, canonicalPayload);
+  assert.strictEqual(updatedAuction.currentPrice, '25000000');
+  assert.strictEqual(updatedAuction.leadingBidderId, 'user-lead-99');
+  assert.strictEqual(updatedAuction.version, 9);
+
+  console.log('  ✅ auction:bid_updated payload parsing & cache update verified!\n');
 
   console.log('====================================================');
   console.log('🎉 ALL BID & REALTIME SOCKET TESTS PASSED! [WEB-AUC-02]');
