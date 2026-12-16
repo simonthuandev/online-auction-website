@@ -5,6 +5,7 @@ import type { NotificationListParams } from '../../../api/notification.api.ts';
 import type { Notification, NotificationPage } from '../../../contracts/api.generated.ts';
 import { NOTIFICATION_QUERY_KEYS } from './useNotifications.ts';
 import {
+  isValidEntityId,
   parseIncomingNotification,
   prependNotificationUnique,
   shouldPrependToFilter,
@@ -63,6 +64,30 @@ export function applyIncomingNotificationToCache(
         total: pageData.total + 1,
       });
     }
+  }
+
+  // Keep order/payment/auction caches fresh when order- or auction-level notifications arrive
+  if (incoming.type === 'PAYMENT_SUCCESS') {
+    void queryClient.invalidateQueries({ queryKey: ['orders'] });
+    const rawOrderId =
+      incoming.metadata && typeof incoming.metadata === 'object'
+        ? (incoming.metadata as Record<string, unknown>).orderId
+        : undefined;
+    if (isValidEntityId(rawOrderId)) {
+      const orderId = rawOrderId.trim();
+      void queryClient.invalidateQueries({
+        queryKey: ['orders', 'detail', orderId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['payments', 'order', orderId],
+      });
+    }
+  } else if (
+    incoming.type === 'AUCTION_WON' ||
+    incoming.type === 'AUCTION_ENDED'
+  ) {
+    void queryClient.invalidateQueries({ queryKey: ['orders'] });
+    void queryClient.invalidateQueries({ queryKey: ['auctions'] });
   }
 
   return true;

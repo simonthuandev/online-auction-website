@@ -1,7 +1,6 @@
 import { apiClient } from './client.ts';
 import type {
   Product,
-  Category,
   ProductPage,
   CategoryPage,
   ProductStatus,
@@ -57,15 +56,6 @@ export const productApi = {
     const res = await apiClient.get<CategoryPage>('/api/categories', {
       params,
     });
-    return res.data;
-  },
-
-  /**
-   * Fetch single category by ID.
-   * Calls GET /api/categories/{id}.
-   */
-  async getCategory(id: string): Promise<Category> {
-    const res = await apiClient.get<Category>(`/api/categories/${id}`);
     return res.data;
   },
 
