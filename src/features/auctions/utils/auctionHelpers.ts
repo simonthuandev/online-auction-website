@@ -1,5 +1,34 @@
-import type { AuctionStatus } from '../../../contracts/api.generated.ts';
+import type {
+  AuctionBidUpdatedPayload,
+  AuctionStatus,
+} from '../../../contracts/api.generated.ts';
 import { addVnd, multiplyVnd, isPositiveVnd, isValidVnd } from '../../../lib/money.ts';
+
+export interface NormalizedBidUpdate {
+  auctionId: string;
+  bidderId: string | null;
+  currentPrice: string | null;
+  previousBidderId: string | null;
+  bidTime: string | null;
+  version: number | undefined;
+}
+
+/**
+ * Normalizes incoming auction:bid_updated payloads from backend
+ * (newBidderId/currentPrice) with optional legacy fallbacks (bidderId/amount).
+ */
+export function parseAuctionBidUpdatedPayload(
+  payload: AuctionBidUpdatedPayload
+): NormalizedBidUpdate {
+  return {
+    auctionId: payload.auctionId,
+    bidderId: payload.newBidderId ?? payload.bidderId ?? null,
+    currentPrice: payload.currentPrice ?? payload.amount ?? null,
+    previousBidderId: payload.previousBidderId ?? null,
+    bidTime: payload.bidTime ?? payload.placedAt ?? payload.createdAt ?? null,
+    version: typeof payload.version === 'number' ? payload.version : undefined,
+  };
+}
 
 export const PUBLIC_AUCTION_STATUSES = ['ACTIVE', 'PENDING', 'ENDED'] as const;
 export type PublicAuctionStatus = (typeof PUBLIC_AUCTION_STATUSES)[number];

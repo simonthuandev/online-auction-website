@@ -10,8 +10,76 @@ const TARGET_DIR = path.resolve(ROOT_DIR, 'src/contracts');
 const TARGET_OPENAPI_DIR = path.resolve(TARGET_DIR, 'openapi');
 const OUTPUT_TYPES_FILE = path.resolve(TARGET_DIR, 'api.generated.ts');
 
+function resolveBackendContractsDir(argv, env) {
+  const fromBackendIndex = argv.findIndex(
+    (arg) => arg === '--from-backend' || arg.startsWith('--from-backend=')
+  );
+
+  if (fromBackendIndex !== -1) {
+    const arg = argv[fromBackendIndex];
+    if (arg.startsWith('--from-backend=')) {
+      const explicitDir = arg.slice('--from-backend='.length).trim();
+      if (!explicitDir) {
+        throw new Error('Option --from-backend=<path> requires a non-empty path.');
+      }
+      return path.resolve(ROOT_DIR, explicitDir);
+    }
+
+    const nextArg = argv[fromBackendIndex + 1];
+    if (nextArg && !nextArg.startsWith('-')) {
+      return path.resolve(ROOT_DIR, nextArg);
+    }
+
+    const envDir = env.BACKEND_CONTRACTS_DIR?.trim();
+    return envDir
+      ? path.resolve(ROOT_DIR, envDir)
+      : path.resolve(ROOT_DIR, '../online-auction-backend/contracts');
+  }
+
+  const envDir = env.BACKEND_CONTRACTS_DIR?.trim();
+  return envDir ? path.resolve(ROOT_DIR, envDir) : null;
+}
+
+function pullContractsFromBackend(backendContractsDir) {
+  const backendOpenapiDir = path.resolve(backendContractsDir, 'openapi');
+  if (!fs.existsSync(backendOpenapiDir)) {
+    throw new Error(
+      `Backend OpenAPI contracts directory not found: ${backendOpenapiDir}`
+    );
+  }
+
+  fs.mkdirSync(CONTRACTS_OPENAPI_SRC_DIR, { recursive: true });
+
+  const backendOpenapiFiles = fs
+    .readdirSync(backendOpenapiDir)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
+
+  for (const file of backendOpenapiFiles) {
+    const srcPath = path.resolve(backendOpenapiDir, file);
+    const destPath = path.resolve(CONTRACTS_OPENAPI_SRC_DIR, file);
+    fs.copyFileSync(srcPath, destPath);
+    console.log(`  ✓ Pulled ${file} -> contracts/openapi/${file}`);
+  }
+
+  const backendSocketPath = path.resolve(backendContractsDir, 'socket.json');
+  if (fs.existsSync(backendSocketPath)) {
+    fs.copyFileSync(backendSocketPath, path.resolve(CONTRACTS_SRC_DIR, 'socket.json'));
+    console.log('  ✓ Pulled socket.json -> contracts/socket.json');
+  }
+}
+
 async function syncContracts() {
   console.log('🔄 Starting contracts sync...');
+
+  const backendContractsDir = resolveBackendContractsDir(
+    process.argv.slice(2),
+    process.env
+  );
+  if (backendContractsDir) {
+    console.log(`📥 Pulling contracts from backend: ${backendContractsDir}`);
+    pullContractsFromBackend(backendContractsDir);
+  }
 
   // 1. Ensure target directories exist
   if (!fs.existsSync(TARGET_OPENAPI_DIR)) {
@@ -19,7 +87,10 @@ async function syncContracts() {
   }
 
   // 2. Copy openapi JSON files to src/contracts/openapi/
-  const openapiFiles = fs.readdirSync(CONTRACTS_OPENAPI_SRC_DIR).filter(f => f.endsWith('.json'));
+  const openapiFiles = fs
+    .readdirSync(CONTRACTS_OPENAPI_SRC_DIR)
+    .filter((f) => f.endsWith('.json'))
+    .sort();
   for (const file of openapiFiles) {
     const srcPath = path.resolve(CONTRACTS_OPENAPI_SRC_DIR, file);
     const destPath = path.resolve(TARGET_OPENAPI_DIR, file);
@@ -119,6 +190,7 @@ export type Payment = components['schemas']['Payment'];
 export type Notification = components['schemas']['Notification'];
 export type ApiErrorEnvelope = components['schemas']['Error'];
 export type HealthStatus = components['schemas']['Health'];
+export type CloudinarySignature = components['schemas']['CloudinarySignature'];
 
 // Page Envelopes
 export type AuctionPage = components['schemas']['AuctionPage'];
@@ -143,9 +215,15 @@ export type NotificationFilterStatus = 'UNREAD' | 'READ';
 export interface AuctionBidUpdatedPayload {
   auctionId: string;
   bidId?: string;
-  bidderId: string;
-  amount: string;
+  newBidderId: string;
+  previousBidderId?: string | null;
+  currentPrice: string;
+  currency?: 'VND';
+  bidTime?: string;
   version: number;
+  // Backward-compat optional fields
+  bidderId?: string;
+  amount?: string;
   placedAt?: string;
   createdAt?: string;
   [key: string]: unknown;

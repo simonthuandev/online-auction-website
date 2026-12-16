@@ -8,6 +8,7 @@ import {
   type AuctionStatusChangedPayload,
 } from '@/lib/socket';
 import { AUCTION_QUERY_KEYS } from './useAuctions';
+import { parseAuctionBidUpdatedPayload } from '../utils/auctionHelpers';
 import type { Auction } from '@/contracts/api.generated';
 
 export interface UseAuctionSocketOptions {
@@ -135,8 +136,12 @@ export function useAuctionSocket({
         versionRef.current = payload.version;
       }
 
-      setLatestBidderId(payload.bidderId);
-      setLatestBidAmount(payload.amount);
+      const normalized = parseAuctionBidUpdatedPayload(payload);
+      const nextBidderId = normalized.bidderId;
+      const nextPrice = normalized.currentPrice;
+
+      setLatestBidderId(nextBidderId);
+      setLatestBidAmount(nextPrice);
 
       // Trigger visual highlight for 2.5 seconds
       setIsPriceUpdated(true);
@@ -147,14 +152,15 @@ export function useAuctionSocket({
         setIsPriceUpdated(false);
       }, 2500);
 
-      // Update TanStack Query detail cache with new price and version
+      // Update TanStack Query detail cache with new price, leadingBidderId and version
       queryClient.setQueryData<Auction>(
         AUCTION_QUERY_KEYS.detail(auctionId),
         (old) => {
           if (!old) return old;
           return {
             ...old,
-            currentPrice: payload.amount,
+            currentPrice: nextPrice ?? old.currentPrice,
+            leadingBidderId: nextBidderId ?? old.leadingBidderId,
             version: payload.version ?? old.version,
           };
         }
