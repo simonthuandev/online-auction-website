@@ -17,9 +17,11 @@ import {
 import {
   PRODUCT_CONDITION_OPTIONS,
   buildCreateProductPayload,
+  buildProductPatchPayload,
   buildUpdateProductPayload,
   canTransitionToReady,
   getErrorStatusCode,
+  hasProductFormChanges,
   isProductEditable,
   productFormSchema,
   type ProductFormValues,
@@ -106,9 +108,9 @@ export const ProductFormPage: React.FC = () => {
     refetch: refetchProduct,
   } = useProduct(isEditMode ? id : undefined);
 
-  const createMutation = useCreateProduct(user?.id);
+  const createMutation = useCreateProduct();
   const updateMutation = useUpdateProduct();
-  const deleteMutation = useDeleteProduct(user?.id);
+  const deleteMutation = useDeleteProduct();
 
   const {
     register,
@@ -129,6 +131,7 @@ export const ProductFormPage: React.FC = () => {
     mode: 'onBlur',
   });
 
+  const watchedValues = useWatch({ control });
   const watchedImages = useWatch({ control, name: 'images' }) ?? [];
   const [prevProduct, setPrevProduct] = useState(product);
 
@@ -151,26 +154,6 @@ export const ProductFormPage: React.FC = () => {
       });
     }
   }, [isEditMode, product, reset]);
-
-  const shouldBlockNavigation =
-    isDirty && !createMutation.isSuccess && !deleteMutation.isSuccess;
-
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (shouldBlockNavigation) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [shouldBlockNavigation]);
-
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      shouldBlockNavigation &&
-      currentLocation.pathname !== nextLocation.pathname
-  );
 
   const categories = useMemo(
     () => categoriesPage?.items ?? [],
@@ -201,6 +184,32 @@ export const ProductFormPage: React.FC = () => {
 
   const effectiveTargetStatus: 'DRAFT' | 'READY' =
     targetStatus === 'READY' && readyCheck.allowed ? 'READY' : 'DRAFT';
+
+  const hasEditChanges = isEditMode
+    ? hasProductFormChanges(product, watchedValues, effectiveTargetStatus)
+    : true;
+
+  const shouldBlockNavigation =
+    (isEditMode ? hasEditChanges : isDirty) &&
+    !createMutation.isSuccess &&
+    !deleteMutation.isSuccess;
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (shouldBlockNavigation) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [shouldBlockNavigation]);
+
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      shouldBlockNavigation &&
+      currentLocation.pathname !== nextLocation.pathname
+  );
 
   const applyServerFieldErrors = (err: ApiError) => {
     const resp = err.response as { details?: unknown } | undefined;
@@ -261,7 +270,15 @@ export const ProductFormPage: React.FC = () => {
 
       if (!id || isReadOnly) return;
 
-      const payload = buildUpdateProductPayload(values, effectiveTargetStatus);
+      const payload = product
+        ? buildProductPatchPayload(product, values, effectiveTargetStatus)
+        : buildUpdateProductPayload(values, effectiveTargetStatus);
+
+      if (Object.keys(payload).length === 0) {
+        toast.info('Chưa có thay đổi nào để lưu.');
+        return;
+      }
+
       const updated = await updateMutation.mutateAsync({ id, input: payload });
       reset({
         categoryId: updated.categoryId ?? values.categoryId,
@@ -812,7 +829,7 @@ export const ProductFormPage: React.FC = () => {
           {!isReadOnly && (
             <button
               type="submit"
-              disabled={isMutating}
+              disabled={isMutating || (isEditMode && !hasEditChanges)}
               className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isEditMode ? (

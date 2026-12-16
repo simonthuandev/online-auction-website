@@ -22,6 +22,7 @@ import { NotificationPage } from '@/features/notifications/NotificationPage';
 import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage';
 import { SellerProductsPage } from '@/features/products/seller/SellerProductsPage';
 import { ProductFormPage } from '@/features/products/seller/ProductFormPage';
+import { SellerAuctionsPage } from '@/features/auctions/seller/SellerAuctionsPage';
 import { CreateAuctionPage } from '@/features/auctions/seller/CreateAuctionPage';
 import { registerLogoutNavigate } from '@/features/auth/services/performLogout';
 
@@ -163,9 +164,17 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'seller/auctions',
+            element: (
+              <RoleRoute allowedRoles={['SELLER']}>
+                <SellerAuctionsPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: 'seller/auctions/new',
             element: (
-              <RoleRoute allowedRoles={['SELLER', 'ADMIN']}>
+              <RoleRoute allowedRoles={['SELLER']}>
                 <CreateAuctionPage />
               </RoleRoute>
             ),

@@ -1,11 +1,16 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ApiError } from '@/api/client';
 import { productApi } from '@/api/product.api';
 import { auctionApi } from '@/api/auction.api';
 import type { Product } from '@/contracts/api.generated';
+import {
+  PRODUCT_QUERY_KEYS,
+  useSellerProducts,
+} from '@/features/products/hooks/useProducts';
+import { AUCTION_QUERY_KEYS } from '../hooks/useAuctions';
 import { formatVnd } from '@/lib/money';
 import { toUtcIso } from '@/lib/time';
 import { generateIdempotencyKey } from '@/lib/idempotency';
@@ -54,14 +59,11 @@ function getCreateAuctionErrorInfo(err: unknown): {
 export const CreateAuctionPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const productIdFromUrl = searchParams.get('productId');
 
   const { data: readyProductsPage, isLoading: isLoadingReadyProducts } =
-    useQuery({
-      queryKey: ['seller', 'products', 'ready-list'],
-      queryFn: () => productApi.getProducts({ status: 'READY', pageSize: 50 }),
-      staleTime: 1000 * 30,
-    });
+    useSellerProducts({ status: 'READY', pageSize: 50 });
 
   const { data: initialProduct, isLoading: isLoadingInitialProduct } =
     useQuery({
@@ -192,6 +194,16 @@ export const CreateAuctionPage: React.FC = () => {
           idempotencyKey
         );
 
+        void queryClient.invalidateQueries({
+          queryKey: AUCTION_QUERY_KEYS.sellerAll,
+        });
+        void queryClient.invalidateQueries({
+          queryKey: AUCTION_QUERY_KEYS.lists(),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: PRODUCT_QUERY_KEYS.sellerAll,
+        });
+
         toast.success('Đã gửi yêu cầu khởi tạo phiên đấu giá!');
         navigate(`/auctions/${createdAuction.id}`);
       } catch (err: unknown) {
@@ -231,6 +243,7 @@ export const CreateAuctionPage: React.FC = () => {
       endTime,
       idempotencyKey,
       navigate,
+      queryClient,
     ]
   );
 

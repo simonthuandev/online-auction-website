@@ -20,9 +20,17 @@ async function testSellerProductModule() {
     isProductEditable,
     buildCreateProductPayload,
     buildUpdateProductPayload,
+    buildProductPatchPayload,
+    hasProductFormChanges,
     productFormSchema,
     getErrorStatusCode,
   } = await import('../src/features/products/seller/utils/productFormHelpers.ts');
+
+  const {
+    parseSellerProductFilters,
+    buildSellerProductFilterParams,
+    SELLER_PRODUCT_STATUSES,
+  } = await import('../src/features/products/utils/filterHelpers.ts');
 
   const {
     getRecentDraftIds,
@@ -34,7 +42,7 @@ async function testSellerProductModule() {
   // ----------------------------------------------------
   // Test 1: Radio-like Primary Image Selection
   // ----------------------------------------------------
-  console.log('👉 [1/7] Testing Primary Image Radio Behavior (max 1 primary)...');
+  console.log('👉 [1/10] Testing Primary Image Radio Behavior (max 1 primary)...');
   const initialImages = [
     { url: 'https://example.com/1.jpg', isPrimary: true },
     { url: 'https://example.com/2.jpg', isPrimary: false },
@@ -67,7 +75,7 @@ async function testSellerProductModule() {
   // ----------------------------------------------------
   // Test 2: READY Transition Rules
   // ----------------------------------------------------
-  console.log('👉 [2/7] Testing READY Transition Rules (require >=1 image & 1 primary)...');
+  console.log('👉 [2/10] Testing READY Transition Rules (require >=1 image & 1 primary)...');
   assert.strictEqual(canTransitionToReady([]).allowed, false, 'Empty images must block READY');
   assert.strictEqual(
     canTransitionToReady([{ url: 'https://example.com/1.jpg', isPrimary: false }]).allowed,
@@ -92,7 +100,7 @@ async function testSellerProductModule() {
   // ----------------------------------------------------
   // Test 3: Payload Construction (No sellerId, No status on create, Full images on PATCH)
   // ----------------------------------------------------
-  console.log('👉 [3/7] Testing Create & Update Payloads...');
+  console.log('👉 [3/10] Testing Create & Update Payloads...');
   const formValues = {
     categoryId: 'c8994781-a792-4f3e-9dc4-1b702ec4058d',
     title: '  Đồng hồ Seiko  ',
@@ -119,7 +127,7 @@ async function testSellerProductModule() {
   // ----------------------------------------------------
   // Test 4: Edit/Delete Lock on RESERVED / IN_AUCTION / SOLD
   // ----------------------------------------------------
-  console.log('👉 [4/7] Testing Edit/Delete Lock Rules...');
+  console.log('👉 [4/10] Testing Edit/Delete Lock Rules...');
   assert.strictEqual(isProductEditable('DRAFT').editable, true);
   assert.strictEqual(isProductEditable('READY').editable, true);
   assert.strictEqual(isProductEditable('RESERVED').editable, false);
@@ -131,7 +139,7 @@ async function testSellerProductModule() {
   // ----------------------------------------------------
   // Test 5: Resilient localStorage for Recent Draft IDs
   // ----------------------------------------------------
-  console.log('👉 [5/7] Testing Recent Draft IDs with Broken / Unavailable localStorage...');
+  console.log('👉 [5/10] Testing Recent Draft IDs with Broken / Unavailable localStorage...');
   // 5.1 Null storage
   assert.deepStrictEqual(getRecentDraftIds('seller-1', null), []);
   assert.deepStrictEqual(addRecentDraftId('seller-1', 'prod-1', null), ['prod-1']);
@@ -175,7 +183,7 @@ async function testSellerProductModule() {
   // ----------------------------------------------------
   // Test 6 & 7: API Integration (POST, PATCH full images, DELETE, 403, 404, 409)
   // ----------------------------------------------------
-  console.log('👉 [6/7] Testing API Client Create/Update/Delete & Error Handling (403/404/409)...');
+  console.log('👉 [6/10] Testing API Client Create/Update/Delete & Error Handling (403/404/409)...');
   let lastPatchBody = null;
   let lastPostBody = null;
 
@@ -326,8 +334,202 @@ async function testSellerProductModule() {
     mockServer.close();
   }
 
-  console.log('👉 [7/7] Verifying Redirect Target & Route Consistency...');
+  console.log('👉 [7/10] Verifying Redirect Target & Route Consistency...');
   console.log('  ✅ Create success targets /products/:id and Edit targets /seller/products/:id/edit!\n');
+
+  // ----------------------------------------------------
+  // Test 8: Seller Product Filter Parsing (Includes DRAFT)
+  // ----------------------------------------------------
+  console.log('👉 [8/10] Testing Seller Product URL Filter Parsing (includes DRAFT)...');
+  assert.deepStrictEqual(
+    [...SELLER_PRODUCT_STATUSES],
+    ['DRAFT', 'READY', 'RESERVED', 'IN_AUCTION', 'SOLD']
+  );
+
+  const sellerValidParams = parseSellerProductFilters(
+    new URLSearchParams('page=2&pageSize=20&categoryId=cat-9&status=DRAFT&search=  Seiko  ')
+  );
+  assert.strictEqual(sellerValidParams.page, 2);
+  assert.strictEqual(sellerValidParams.pageSize, 20);
+  assert.strictEqual(sellerValidParams.categoryId, 'cat-9');
+  assert.strictEqual(sellerValidParams.status, 'DRAFT');
+  assert.strictEqual(sellerValidParams.search, 'Seiko');
+
+  const sellerMalformedParams = parseSellerProductFilters(
+    new URLSearchParams('page=-1&pageSize=999&status=INVALID_STATUS&search=%20%20')
+  );
+  assert.strictEqual(sellerMalformedParams.page, 1);
+  assert.strictEqual(sellerMalformedParams.pageSize, 12);
+  assert.strictEqual(sellerMalformedParams.status, undefined);
+  assert.strictEqual(sellerMalformedParams.search, undefined);
+
+  const builtSellerQuery = buildSellerProductFilterParams({
+    page: 2,
+    pageSize: 12,
+    status: 'DRAFT',
+    categoryId: 'cat-9',
+    search: 'Seiko',
+  });
+  assert.strictEqual(builtSellerQuery.get('page'), '2');
+  assert.strictEqual(builtSellerQuery.get('pageSize'), null);
+  assert.strictEqual(builtSellerQuery.get('status'), 'DRAFT');
+  assert.strictEqual(builtSellerQuery.get('categoryId'), 'cat-9');
+  assert.strictEqual(builtSellerQuery.get('search'), 'Seiko');
+  console.log('  ✅ Seller product filter parsing passed!\n');
+
+  // ----------------------------------------------------
+  // Test 9: [P2-04] Trim Validation & Non-Empty PATCH Payload
+  // ----------------------------------------------------
+  console.log('👉 [9/10] Testing [P2-04] Trim Validation & Diff-Only PATCH Payload...');
+
+  const whitespaceTitleRes = productFormSchema.safeParse({
+    categoryId: 'c8994781-a792-4f3e-9dc4-1b702ec4058d',
+    title: '   ',
+    description: 'Valid description',
+    condition: 'NEW',
+    images: [],
+  });
+  assert.strictEqual(whitespaceTitleRes.success, false, 'Schema must reject whitespace-only title');
+
+  const whitespaceDescRes = productFormSchema.safeParse({
+    categoryId: 'c8994781-a792-4f3e-9dc4-1b702ec4058d',
+    title: 'Valid title',
+    description: '  \n\t  ',
+    condition: 'NEW',
+    images: [],
+  });
+  assert.strictEqual(whitespaceDescRes.success, false, 'Schema must reject whitespace-only description');
+
+  const originalServerProduct = {
+    id: 'prod-100',
+    sellerId: 'seller-1',
+    categoryId: 'c8994781-a792-4f3e-9dc4-1b702ec4058d',
+    title: 'Đồng hồ Seiko',
+    description: 'Mô tả ban đầu',
+    status: 'DRAFT',
+    condition: 'NEW',
+    images: [{ url: 'https://example.com/1.jpg', isPrimary: true }],
+  };
+
+  // Whitespace-only diffs produce {} and hasProductFormChanges === false
+  const unchangedValues = {
+    categoryId: 'c8994781-a792-4f3e-9dc4-1b702ec4058d',
+    title: '  Đồng hồ Seiko  ',
+    description: '  Mô tả ban đầu  ',
+    condition: 'NEW',
+    images: [{ url: '  https://example.com/1.jpg  ', isPrimary: true }],
+  };
+  assert.deepStrictEqual(
+    buildProductPatchPayload(originalServerProduct, unchangedValues, 'DRAFT'),
+    {},
+    'Unchanged values (including whitespace padding) must yield empty PATCH {}'
+  );
+  assert.strictEqual(
+    hasProductFormChanges(originalServerProduct, unchangedValues, 'DRAFT'),
+    false,
+    'hasProductFormChanges must return false when nothing actually changed'
+  );
+
+  // Title-only edit yields trimmed title only
+  const titleEditValues = {
+    ...unchangedValues,
+    title: '  Đồng hồ Seiko Presage  ',
+  };
+  assert.deepStrictEqual(
+    buildProductPatchPayload(originalServerProduct, titleEditValues, 'DRAFT'),
+    { title: 'Đồng hồ Seiko Presage' },
+    'Title-only edit must produce only trimmed title field'
+  );
+  assert.strictEqual(
+    hasProductFormChanges(originalServerProduct, titleEditValues, 'DRAFT'),
+    true
+  );
+
+  // Image + status transition yields full images array & new status
+  const statusAndImageValues = {
+    ...unchangedValues,
+    images: [
+      { url: 'https://example.com/1.jpg', isPrimary: false },
+      { url: 'https://example.com/2.jpg', isPrimary: true },
+    ],
+  };
+  assert.deepStrictEqual(
+    buildProductPatchPayload(originalServerProduct, statusAndImageValues, 'READY'),
+    {
+      images: [
+        { url: 'https://example.com/1.jpg', isPrimary: false },
+        { url: 'https://example.com/2.jpg', isPrimary: true },
+      ],
+      status: 'READY',
+    }
+  );
+  console.log('  ✅ [P2-04] Trim validation & diff-only PATCH payload passed!\n');
+
+  // ----------------------------------------------------
+  // Test 10: [P2-05] productApi.getSellerProducts (GET /api/seller/products)
+  // ----------------------------------------------------
+  console.log('👉 [10/10] Testing [P2-05] productApi.getSellerProducts (includes DRAFT)...');
+  let capturedSellerProductsUrl = '';
+
+  const sellerProductsServer = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url?.startsWith('/api/seller/products') && req.method === 'GET') {
+      capturedSellerProductsUrl = req.url;
+      res.statusCode = 200;
+      res.end(
+        JSON.stringify({
+          items: [
+            {
+              id: 'prod-draft-1',
+              sellerId: 'seller-1',
+              categoryId: 'cat-1',
+              title: 'Sản phẩm nháp từ BE',
+              description: 'Mô tả',
+              status: 'DRAFT',
+              condition: 'NEW',
+              images: [],
+            },
+          ],
+          page: 1,
+          pageSize: 12,
+          total: 1,
+        })
+      );
+      return;
+    }
+
+    res.statusCode = 404;
+    res.end(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found', requestId: 'req-404' }));
+  });
+
+  await new Promise((resolve) => sellerProductsServer.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const addr = sellerProductsServer.address();
+    const { apiClient } = await import('../src/api/client.ts');
+    const { productApi } = await import('../src/api/product.api.ts');
+    apiClient.defaults.baseURL = `http://127.0.0.1:${addr.port}`;
+
+    const sellerPage = await productApi.getSellerProducts({
+      page: 1,
+      pageSize: 12,
+      categoryId: 'cat-1',
+      status: 'DRAFT',
+      search: 'nháp',
+    });
+
+    assert.strictEqual(sellerPage.total, 1);
+    assert.strictEqual(sellerPage.items.length, 1);
+    assert.strictEqual(sellerPage.items[0].status, 'DRAFT');
+    assert.ok(capturedSellerProductsUrl.startsWith('/api/seller/products?'));
+    assert.ok(capturedSellerProductsUrl.includes('status=DRAFT'));
+    assert.ok(capturedSellerProductsUrl.includes('categoryId=cat-1'));
+    assert.ok(capturedSellerProductsUrl.includes('page=1'));
+    assert.ok(capturedSellerProductsUrl.includes('pageSize=12'));
+    console.log('  ✅ productApi.getSellerProducts verified!\n');
+  } finally {
+    sellerProductsServer.close();
+  }
 
   console.log('====================================================');
   console.log('🎉 ALL SELLER PRODUCT TESTS PASSED SUCCESSFULLY!');

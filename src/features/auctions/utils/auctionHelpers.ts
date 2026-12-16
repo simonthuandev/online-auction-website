@@ -33,6 +33,15 @@ export function parseAuctionBidUpdatedPayload(
 export const PUBLIC_AUCTION_STATUSES = ['ACTIVE', 'PENDING', 'ENDED'] as const;
 export type PublicAuctionStatus = (typeof PUBLIC_AUCTION_STATUSES)[number];
 
+export const SELLER_AUCTION_STATUSES = [
+  'INITIALIZING',
+  'PENDING',
+  'ACTIVE',
+  'ENDED',
+  'CANCELLED',
+] as const;
+export type SellerAuctionStatus = (typeof SELLER_AUCTION_STATUSES)[number];
+
 export interface AuctionFilterState {
   page: number;
   pageSize: number;
@@ -40,29 +49,65 @@ export interface AuctionFilterState {
   search?: string;
 }
 
+export interface SellerAuctionFilterState {
+  page: number;
+  pageSize: number;
+  status?: SellerAuctionStatus;
+  search?: string;
+}
+
+function parseAuctionFilterCommon(searchParams: URLSearchParams): {
+  page: number;
+  pageSize: number;
+  rawStatus?: string;
+  search?: string;
+} {
+  const rawPage = parseInt(searchParams.get('page') || '1', 10);
+  const page = !isNaN(rawPage) && rawPage > 0 ? rawPage : 1;
+
+  const rawPageSize = parseInt(searchParams.get('pageSize') || '12', 10);
+  const pageSize =
+    !isNaN(rawPageSize) && rawPageSize > 0 && rawPageSize <= 100 ? rawPageSize : 12;
+
+  const rawStatus = searchParams.get('status')?.trim().toUpperCase();
+
+  const rawSearch = searchParams.get('search')?.trim();
+  const search = rawSearch && rawSearch.length > 0 ? rawSearch : undefined;
+
+  return { page, pageSize, rawStatus, search };
+}
+
 /**
  * Parse and sanitize URL search parameters into valid AuctionFilterState.
  * Prevents invalid/negative page numbers, out-of-range page sizes, and malformed statuses.
  */
 export function parseAuctionFilters(searchParams: URLSearchParams): AuctionFilterState {
-  // 1. Page parsing (1..1,000,000, fallback 1)
-  const rawPage = parseInt(searchParams.get('page') || '1', 10);
-  const page = !isNaN(rawPage) && rawPage > 0 ? rawPage : 1;
-
-  // 2. PageSize parsing (1..100, default 12)
-  const rawPageSize = parseInt(searchParams.get('pageSize') || '12', 10);
-  const pageSize = !isNaN(rawPageSize) && rawPageSize > 0 && rawPageSize <= 100 ? rawPageSize : 12;
-
-  // 3. Status parsing (strictly filter to ACTIVE, PENDING, ENDED)
-  const rawStatus = searchParams.get('status')?.trim().toUpperCase();
+  const { page, pageSize, rawStatus, search } = parseAuctionFilterCommon(searchParams);
   const status =
     rawStatus && (PUBLIC_AUCTION_STATUSES as readonly string[]).includes(rawStatus)
       ? (rawStatus as PublicAuctionStatus)
       : undefined;
 
-  // 4. Search query parsing (trimmed string, undefined if empty)
-  const rawSearch = searchParams.get('search')?.trim();
-  const search = rawSearch && rawSearch.length > 0 ? rawSearch : undefined;
+  return {
+    page,
+    pageSize,
+    status,
+    search,
+  };
+}
+
+/**
+ * Parse and sanitize URL search parameters into valid SellerAuctionFilterState.
+ * Accepts all 5 seller statuses including INITIALIZING and CANCELLED.
+ */
+export function parseSellerAuctionFilters(
+  searchParams: URLSearchParams
+): SellerAuctionFilterState {
+  const { page, pageSize, rawStatus, search } = parseAuctionFilterCommon(searchParams);
+  const status =
+    rawStatus && (SELLER_AUCTION_STATUSES as readonly string[]).includes(rawStatus)
+      ? (rawStatus as SellerAuctionStatus)
+      : undefined;
 
   return {
     page,
@@ -75,7 +120,9 @@ export function parseAuctionFilters(searchParams: URLSearchParams): AuctionFilte
 /**
  * Convert AuctionFilterState into a URLSearchParams instance, omitting defaults to keep URLs clean.
  */
-export function buildAuctionFilterParams(filters: AuctionFilterState): URLSearchParams {
+export function buildAuctionFilterParams(
+  filters: AuctionFilterState | SellerAuctionFilterState
+): URLSearchParams {
   const params = new URLSearchParams();
 
   if (filters.page > 1) {
@@ -95,6 +142,15 @@ export function buildAuctionFilterParams(filters: AuctionFilterState): URLSearch
   }
 
   return params;
+}
+
+/**
+ * Convert SellerAuctionFilterState into URLSearchParams.
+ */
+export function buildSellerAuctionFilterParams(
+  filters: SellerAuctionFilterState
+): URLSearchParams {
+  return buildAuctionFilterParams(filters);
 }
 
 export interface AuctionStatusMeta {
@@ -167,6 +223,23 @@ export function maskBidderId(
   const prefix = bidderId.slice(0, 4);
   const suffix = bidderId.slice(-4);
   return `${prefix}...${suffix}`;
+}
+
+/**
+ * Resolves the effective leading bidder ID with strict priority:
+ * realtime socket leader > REST auction.leadingBidderId > latest bid fallback.
+ */
+export function resolveLeadingBidderId(params: {
+  socketLatestBidderId?: string | null;
+  auctionLeadingBidderId?: string | null;
+  latestBidBidderId?: string | null;
+}): string | null {
+  return (
+    params.socketLatestBidderId ??
+    params.auctionLeadingBidderId ??
+    params.latestBidBidderId ??
+    null
+  );
 }
 
 /**

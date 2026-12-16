@@ -27,6 +27,13 @@ export interface AuctionListParams {
   search?: string;
 }
 
+export interface SellerAuctionListParams {
+  page?: number;
+  pageSize?: number;
+  status?: AuctionStatus | string;
+  search?: string;
+}
+
 export interface BidListParams {
   page?: number;
   pageSize?: number;
@@ -42,6 +49,19 @@ export const auctionApi = {
    */
   async getAuctions(params?: AuctionListParams): Promise<AuctionPage> {
     const res = await apiClient.get<AuctionPage>('/api/auctions', {
+      params,
+    });
+    return res.data;
+  },
+
+  /**
+   * Fetch paginated list of auctions owned by the authenticated seller (includes INITIALIZING & CANCELLED).
+   * Calls GET /api/seller/auctions.
+   */
+  async getSellerAuctions(
+    params?: SellerAuctionListParams
+  ): Promise<AuctionPage> {
+    const res = await apiClient.get<AuctionPage>('/api/seller/auctions', {
       params,
     });
     return res.data;
