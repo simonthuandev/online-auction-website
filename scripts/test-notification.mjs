@@ -33,7 +33,7 @@ async function testNotificationModule() {
   // ----------------------------------------------------
   // Test 1: Navigation Target Resolution for all 4 types & Edge Cases
   // ----------------------------------------------------
-  console.log('👉 [1/7] Testing getNotificationTarget for 4 Types & Missing Metadata...');
+  console.log('👉 [1/8] Testing getNotificationTarget for 4 Types & Missing Metadata...');
   assert.strictEqual(
     getNotificationTarget('OUTBID', { auctionId: 'auc-1234-5678' }),
     '/auctions/auc-1234-5678'
@@ -62,7 +62,7 @@ async function testNotificationModule() {
   // ----------------------------------------------------
   // Test 2: Badge Formatting (99+) & URL Filter Sync
   // ----------------------------------------------------
-  console.log('👉 [2/7] Testing Badge Formatting (99+) & URL Filter Sync...');
+  console.log('👉 [2/8] Testing Badge Formatting (99+) & URL Filter Sync...');
   assert.strictEqual(formatUnreadBadge(0), null);
   assert.strictEqual(formatUnreadBadge(7), '7');
   assert.strictEqual(formatUnreadBadge(99), '99');
@@ -81,7 +81,7 @@ async function testNotificationModule() {
   // ----------------------------------------------------
   // Test 3: Dedupe, Filter-Aware Prepend & Malformed Payload Safety
   // ----------------------------------------------------
-  console.log('👉 [3/7] Testing Dedupe, Filter-Aware Prepend & Malformed Payload Safety...');
+  console.log('👉 [3/8] Testing Dedupe, Filter-Aware Prepend & Malformed Payload Safety...');
   assert.strictEqual(parseIncomingNotification(null), null);
   assert.strictEqual(parseIncomingNotification({ title: 'missing id' }), null);
 
@@ -154,7 +154,7 @@ async function testNotificationModule() {
   // ----------------------------------------------------
   // Test 4: Socket Singleton & Listener Cleanup (No Duplicate Listeners)
   // ----------------------------------------------------
-  console.log('👉 [4/7] Testing Socket Singleton & Listener Cleanup...');
+  console.log('👉 [4/8] Testing Socket Singleton & Listener Cleanup...');
   const sock1 = getNotifSocket('token-abc');
   const sock2 = getNotifSocket();
   assert.strictEqual(sock1, sock2, 'getNotifSocket must return the same singleton');
@@ -169,7 +169,7 @@ async function testNotificationModule() {
   // ----------------------------------------------------
   // Test 5, 6, 7: REST Integration (total from pageSize=1, markRead, 404 & rollback)
   // ----------------------------------------------------
-  console.log('👉 [5/7] Testing Notification REST API: Unread Count via pageSize=1 & total...');
+  console.log('👉 [5/8] Testing Notification REST API: Unread Count via pageSize=1 & total...');
   let capturedUnreadQuery = '';
   let capturedListQuery = '';
 
@@ -253,7 +253,7 @@ async function testNotificationModule() {
     console.log('  ✅ Unread count via total & REST list passed!\n');
 
     // 6. Mark Read & Optimistic Rollback simulation
-    console.log('👉 [6/7] Testing Mark Read & Optimistic Rollback...');
+    console.log('👉 [6/8] Testing Mark Read & Optimistic Rollback...');
     const readRes = await notificationApi.markNotificationRead('n1');
     assert.strictEqual(readRes.isRead, true);
 
@@ -267,7 +267,7 @@ async function testNotificationModule() {
     console.log('  ✅ Mark read & error propagation for rollback passed!\n');
 
     // 7. Reconnect invalidation check
-    console.log('👉 [7/7] Testing Reconnect Query Invalidation...');
+    console.log('👉 [7/8] Testing Reconnect Query Invalidation...');
     const { setQueryClientForSockets } = await import('../src/lib/socket.ts');
     let invalidatedNotifications = false;
     const mockQc = {
@@ -286,6 +286,136 @@ async function testNotificationModule() {
   } finally {
     mockServer.close();
   }
+
+  // ----------------------------------------------------
+  // Test 8: Order/Payment/Auction Cache Invalidation on Notification Events
+  // ----------------------------------------------------
+  console.log('👉 [8/8] Testing Order/Payment/Auction Cache Invalidation on PAYMENT_SUCCESS / AUCTION_WON / AUCTION_ENDED...');
+  const invQc = new QueryClient();
+  const invalidatedKeys = [];
+  const origInvalidateQueries = invQc.invalidateQueries.bind(invQc);
+  invQc.invalidateQueries = (filters, ...rest) => {
+    if (filters?.queryKey) {
+      invalidatedKeys.push(filters.queryKey);
+    }
+    return origInvalidateQueries(filters, ...rest);
+  };
+  const invSeen = new Set();
+
+  // 8.1 PAYMENT_SUCCESS with valid orderId invalidates orders, detail, and payment
+  applyIncomingNotificationToCache(
+    invQc,
+    {
+      id: 'notif-pay-1',
+      userId: 'user-1',
+      title: 'Thanh toán thành công',
+      message: 'Đơn hàng ord-7777 đã thanh toán',
+      type: 'PAYMENT_SUCCESS',
+      isRead: false,
+      metadata: { orderId: 'ord-7777' },
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+    invSeen
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['orders'])),
+    'PAYMENT_SUCCESS must invalidate ["orders"]'
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['orders', 'detail', 'ord-7777'])),
+    'PAYMENT_SUCCESS must invalidate ["orders", "detail", "ord-7777"]'
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['payments', 'order', 'ord-7777'])),
+    'PAYMENT_SUCCESS must invalidate ["payments", "order", "ord-7777"]'
+  );
+
+  // Duplicate PAYMENT_SUCCESS must NOT trigger extra invalidations
+  const prevLen = invalidatedKeys.length;
+  applyIncomingNotificationToCache(
+    invQc,
+    {
+      id: 'notif-pay-1',
+      userId: 'user-1',
+      title: 'Thanh toán thành công',
+      message: 'Đơn hàng ord-7777 đã thanh toán',
+      type: 'PAYMENT_SUCCESS',
+      isRead: false,
+      metadata: { orderId: 'ord-7777' },
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+    invSeen
+  );
+  assert.strictEqual(invalidatedKeys.length, prevLen, 'Duplicate notification must not re-invalidate');
+
+  // 8.2 PAYMENT_SUCCESS with malformed orderId only invalidates ['orders']
+  invalidatedKeys.length = 0;
+  applyIncomingNotificationToCache(
+    invQc,
+    {
+      id: 'notif-pay-bad',
+      userId: 'user-1',
+      title: 'Thanh toán thành công',
+      message: 'Malformed orderId',
+      type: 'PAYMENT_SUCCESS',
+      isRead: false,
+      metadata: { orderId: '../bad' },
+      createdAt: '2026-12-01T10:01:00.000Z',
+    },
+    invSeen
+  );
+  assert.deepStrictEqual(invalidatedKeys, [['orders']], 'Malformed orderId must only invalidate ["orders"]');
+
+  // 8.3 AUCTION_WON invalidates ['orders'] and ['auctions']
+  invalidatedKeys.length = 0;
+  applyIncomingNotificationToCache(
+    invQc,
+    {
+      id: 'notif-won-1',
+      userId: 'user-1',
+      title: 'Chúc mừng thắng đấu giá',
+      message: 'Bạn đã thắng phiên auc-1234',
+      type: 'AUCTION_WON',
+      isRead: false,
+      metadata: { auctionId: 'auc-1234' },
+      createdAt: '2026-12-01T10:02:00.000Z',
+    },
+    invSeen
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['orders'])),
+    'AUCTION_WON must invalidate ["orders"]'
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['auctions'])),
+    'AUCTION_WON must invalidate ["auctions"]'
+  );
+
+  // 8.4 AUCTION_ENDED invalidates ['orders'] and ['auctions']
+  invalidatedKeys.length = 0;
+  applyIncomingNotificationToCache(
+    invQc,
+    {
+      id: 'notif-end-1',
+      userId: 'user-1',
+      title: 'Phiên đấu giá đã kết thúc',
+      message: 'Phiên auc-1234 đã kết thúc',
+      type: 'AUCTION_ENDED',
+      isRead: false,
+      metadata: { auctionId: 'auc-1234' },
+      createdAt: '2026-12-01T10:03:00.000Z',
+    },
+    invSeen
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['orders'])),
+    'AUCTION_ENDED must invalidate ["orders"]'
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['auctions'])),
+    'AUCTION_ENDED must invalidate ["auctions"]'
+  );
+  console.log('  ✅ Order/Payment/Auction cache invalidation verified!\n');
 
   console.log('====================================================');
   console.log('🎉 ALL NOTIFICATION MODULE TESTS PASSED SUCCESSFULLY!');

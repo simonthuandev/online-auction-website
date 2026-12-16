@@ -82,9 +82,14 @@ apiClient.interceptors.response.use(
 
     // Check if error is 401 Unauthorized
     if (error.response?.status === 401 && originalRequest) {
-      // 1. If this was a logout call, reject immediately to avoid refresh loops
-      const isLogoutRequest = originalRequest.url?.includes('/api/auth/logout');
-      if (isLogoutRequest) {
+      // 1. Skip auto-refresh for logout and public auth endpoints so backend 401 errors pass through
+      const requestUrl = originalRequest.url || '';
+      const isPublicAuthRequest =
+        requestUrl.includes('/api/auth/logout') ||
+        requestUrl.includes('/api/auth/login') ||
+        requestUrl.includes('/api/auth/register') ||
+        requestUrl.includes('/api/auth/google');
+      if (isPublicAuthRequest) {
         return Promise.reject(normalizeError(error));
       }
 
@@ -209,6 +214,11 @@ function getDefaultStatusFallback(status: number): { code: string; message: stri
       return {
         code: 'TOO_MANY_REQUESTS',
         message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.',
+      };
+    case 501:
+      return {
+        code: 'FEATURE_NOT_IMPLEMENTED',
+        message: 'Tính năng này chưa được cấu hình trên máy chủ.',
       };
     default:
       if (status >= 500) {
