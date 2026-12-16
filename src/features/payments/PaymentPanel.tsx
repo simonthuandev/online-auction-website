@@ -18,6 +18,7 @@ import {
   getPaymentStatusMeta,
   isSafePaymentRedirectUrl,
   isVnpayEnabled,
+  saveVnpayPendingOrderId,
   type IdempotencyKeyState,
 } from './utils/paymentHelpers';
 import {
@@ -114,6 +115,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
         selectedMethod === 'VNPAY' &&
         isSafePaymentRedirectUrl(created.paymentUrl)
       ) {
+        saveVnpayPendingOrderId(order.id);
         window.location.assign(created.paymentUrl as string);
         return;
       }
@@ -137,7 +139,8 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       }
 
       if (status === 501) {
-        const msg = 'Cổng thanh toán VNPay chưa được cấu hình.';
+        const msg =
+          'Cổng thanh toán VNPay chưa được cấu hình trên máy chủ. Vui lòng chọn thanh toán COD.';
         setSubmitError(msg);
         toast.error(msg);
         setKeyState(getOrCreatePaymentKey(null, order.id, selectedMethod));
@@ -268,8 +271,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
           </div>
 
           <p className="text-xs sm:text-sm text-ink/85 leading-relaxed">
-            {payment.status === 'PENDING' && !hasVnpayPendingUrl
-              ? 'Yêu cầu thanh toán COD (100% giá trị đơn hàng) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận sau khi thu tiền mặt.'
+            {payment.status === 'PENDING'
+              ? hasVnpayPendingUrl
+                ? 'Yêu cầu thanh toán VNPay đang chờ hoàn tất. Nếu bạn vừa thanh toán xong, hệ thống sẽ cập nhật sau khi nhận IPN.'
+                : 'Yêu cầu thanh toán COD (100% giá trị đơn hàng) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận sau khi thu tiền mặt.'
               : statusMeta.description}
           </p>
 
@@ -286,7 +291,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             <div className="pt-1">
               <button
                 type="button"
-                onClick={() => window.location.assign(payment.paymentUrl as string)}
+                onClick={() => {
+                  saveVnpayPendingOrderId(order.id);
+                  window.location.assign(payment.paymentUrl as string);
+                }}
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs sm:text-sm font-semibold transition-colors"
               >
                 <span>Tiếp tục thanh toán VNPay</span>
