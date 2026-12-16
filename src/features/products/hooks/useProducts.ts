@@ -10,6 +10,9 @@ import type { Product, ProductPage, CategoryPage } from '@/contracts/api.generat
 export const PRODUCT_QUERY_KEYS = {
   all: ['products'] as const,
   list: (params?: ProductListParams) => ['products', 'list', params] as const,
+  sellerAll: ['seller', 'products'] as const,
+  sellerList: (params?: ProductListParams) =>
+    ['seller', 'products', params] as const,
   detail: (id: string) => ['products', 'detail', id] as const,
   categories: (params?: CategoryListParams) => ['categories', 'list', params] as const,
 };
@@ -24,6 +27,18 @@ export function useProducts(filters: ProductListParams) {
     queryFn: () => productApi.getProducts(filters),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 30, // 30s
+  });
+}
+
+/**
+ * Hook to retrieve paginated products owned by the authenticated seller (includes DRAFT).
+ */
+export function useSellerProducts(filters: ProductListParams) {
+  return useQuery<ProductPage, Error>({
+    queryKey: PRODUCT_QUERY_KEYS.sellerList(filters),
+    queryFn: () => productApi.getSellerProducts(filters),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 15, // 15s
   });
 }
 

@@ -71,6 +71,17 @@ export const productApi = {
   },
 
   /**
+   * Fetch paginated list of products owned by the authenticated seller (includes DRAFT).
+   * Calls GET /api/seller/products.
+   */
+  async getSellerProducts(params?: ProductListParams): Promise<ProductPage> {
+    const res = await apiClient.get<ProductPage>('/api/seller/products', {
+      params,
+    });
+    return res.data;
+  },
+
+  /**
    * Fetch detailed information of a single product.
    * Calls GET /api/products/{id}.
    */

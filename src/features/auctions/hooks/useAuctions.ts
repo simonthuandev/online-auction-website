@@ -7,9 +7,11 @@ import {
 import {
   auctionApi,
   type AuctionListParams,
+  type SellerAuctionListParams,
   type BidListParams,
   type CreateAuctionInput,
 } from '@/api/auction.api';
+import { PRODUCT_QUERY_KEYS } from '@/features/products/hooks/useProducts';
 import type { Auction, AuctionPage, BidPage } from '@/contracts/api.generated';
 
 export const AUCTION_QUERY_KEYS = {
@@ -17,6 +19,9 @@ export const AUCTION_QUERY_KEYS = {
   lists: () => [...AUCTION_QUERY_KEYS.all, 'list'] as const,
   list: (params?: AuctionListParams) =>
     [...AUCTION_QUERY_KEYS.lists(), params] as const,
+  sellerAll: ['seller', 'auctions'] as const,
+  sellerList: (params?: SellerAuctionListParams) =>
+    ['seller', 'auctions', params] as const,
   details: () => [...AUCTION_QUERY_KEYS.all, 'detail'] as const,
   detail: (id?: string) => [...AUCTION_QUERY_KEYS.details(), id] as const,
   bids: (id?: string, params?: BidListParams) =>
@@ -31,6 +36,20 @@ export function useAuctions(params?: AuctionListParams) {
     queryKey: AUCTION_QUERY_KEYS.list(params),
     queryFn: async () => {
       return await auctionApi.getAuctions(params);
+    },
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 10, // 10 seconds
+  });
+}
+
+/**
+ * Hook to fetch paginated list of auctions owned by the authenticated seller.
+ */
+export function useSellerAuctions(params?: SellerAuctionListParams) {
+  return useQuery<AuctionPage, Error>({
+    queryKey: AUCTION_QUERY_KEYS.sellerList(params),
+    queryFn: async () => {
+      return await auctionApi.getSellerAuctions(params);
     },
     placeholderData: keepPreviousData,
     staleTime: 1000 * 10, // 10 seconds
@@ -99,6 +118,12 @@ export function useCreateAuction() {
       );
       void queryClient.invalidateQueries({
         queryKey: AUCTION_QUERY_KEYS.lists(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: AUCTION_QUERY_KEYS.sellerAll,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: PRODUCT_QUERY_KEYS.sellerAll,
       });
     },
   });

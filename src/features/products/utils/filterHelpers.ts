@@ -7,6 +7,16 @@ export const PUBLIC_PRODUCT_STATUSES = [
 
 export type PublicProductStatus = (typeof PUBLIC_PRODUCT_STATUSES)[number];
 
+export const SELLER_PRODUCT_STATUSES = [
+  'DRAFT',
+  'READY',
+  'RESERVED',
+  'IN_AUCTION',
+  'SOLD',
+] as const;
+
+export type SellerProductStatus = (typeof SELLER_PRODUCT_STATUSES)[number];
+
 export interface ParsedProductFilters {
   page: number;
   pageSize: number;
@@ -15,7 +25,45 @@ export interface ParsedProductFilters {
   search?: string;
 }
 
+export interface ParsedSellerProductFilters {
+  page: number;
+  pageSize: number;
+  categoryId?: string;
+  status?: SellerProductStatus;
+  search?: string;
+}
+
 export const DEFAULT_PAGE_SIZE = 12;
+
+function parseProductFilterCommon(searchParams: URLSearchParams): {
+  page: number;
+  pageSize: number;
+  categoryId?: string;
+  rawStatus?: string;
+  search?: string;
+} {
+  const rawPage = searchParams.get('page');
+  const parsedPage = rawPage ? parseInt(rawPage, 10) : 1;
+  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+  const rawPageSize = searchParams.get('pageSize');
+  const parsedPageSize = rawPageSize ? parseInt(rawPageSize, 10) : DEFAULT_PAGE_SIZE;
+  const pageSize =
+    Number.isFinite(parsedPageSize) && parsedPageSize >= 1 && parsedPageSize <= 100
+      ? parsedPageSize
+      : DEFAULT_PAGE_SIZE;
+
+  const rawCategoryId = searchParams.get('categoryId');
+  const categoryId =
+    rawCategoryId && rawCategoryId.trim() ? rawCategoryId.trim() : undefined;
+
+  const rawStatus = searchParams.get('status')?.trim().toUpperCase();
+
+  const rawSearch = searchParams.get('search');
+  const search = rawSearch && rawSearch.trim() ? rawSearch.trim() : undefined;
+
+  return { page, pageSize, categoryId, rawStatus, search };
+}
 
 /**
  * Parses and sanitizes product list filters from URL query parameters.
@@ -24,34 +72,35 @@ export const DEFAULT_PAGE_SIZE = 12;
 export function parseProductFilters(
   searchParams: URLSearchParams
 ): ParsedProductFilters {
-  // 1. Sanitize page: must be integer >= 1
-  const rawPage = searchParams.get('page');
-  const parsedPage = rawPage ? parseInt(rawPage, 10) : 1;
-  const page = Number.isFinite(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
-
-  // 2. Sanitize pageSize: must be integer 1..100
-  const rawPageSize = searchParams.get('pageSize');
-  const parsedPageSize = rawPageSize ? parseInt(rawPageSize, 10) : DEFAULT_PAGE_SIZE;
-  const pageSize =
-    Number.isFinite(parsedPageSize) && parsedPageSize >= 1 && parsedPageSize <= 100
-      ? parsedPageSize
-      : DEFAULT_PAGE_SIZE;
-
-  // 3. Sanitize categoryId
-  const rawCategoryId = searchParams.get('categoryId');
-  const categoryId =
-    rawCategoryId && rawCategoryId.trim() ? rawCategoryId.trim() : undefined;
-
-  // 4. Sanitize status: strictly allow only public statuses (no DRAFT)
-  const rawStatus = searchParams.get('status')?.trim().toUpperCase();
+  const { page, pageSize, categoryId, rawStatus, search } =
+    parseProductFilterCommon(searchParams);
   const status =
     rawStatus && (PUBLIC_PRODUCT_STATUSES as readonly string[]).includes(rawStatus)
       ? (rawStatus as PublicProductStatus)
       : undefined;
 
-  // 5. Sanitize search keyword
-  const rawSearch = searchParams.get('search');
-  const search = rawSearch && rawSearch.trim() ? rawSearch.trim() : undefined;
+  return {
+    page,
+    pageSize,
+    categoryId,
+    status,
+    search,
+  };
+}
+
+/**
+ * Parses and sanitizes seller product list filters from URL query parameters.
+ * Accepts all 5 seller statuses including DRAFT.
+ */
+export function parseSellerProductFilters(
+  searchParams: URLSearchParams
+): ParsedSellerProductFilters {
+  const { page, pageSize, categoryId, rawStatus, search } =
+    parseProductFilterCommon(searchParams);
+  const status =
+    rawStatus && (SELLER_PRODUCT_STATUSES as readonly string[]).includes(rawStatus)
+      ? (rawStatus as SellerProductStatus)
+      : undefined;
 
   return {
     page,
@@ -67,7 +116,7 @@ export function parseProductFilters(
  * Omits undefined/empty values.
  */
 export function buildProductFilterParams(
-  filters: Partial<ParsedProductFilters>
+  filters: Partial<ParsedProductFilters | ParsedSellerProductFilters>
 ): URLSearchParams {
   const params = new URLSearchParams();
 
@@ -88,4 +137,13 @@ export function buildProductFilterParams(
   }
 
   return params;
+}
+
+/**
+ * Builds clean URLSearchParams for seller product filters.
+ */
+export function buildSellerProductFilterParams(
+  filters: Partial<ParsedSellerProductFilters>
+): URLSearchParams {
+  return buildProductFilterParams(filters);
 }
