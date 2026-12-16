@@ -21,6 +21,15 @@ async function testPaymentModule() {
     shouldPollPayment,
     buildCreatePaymentBody,
     getPaymentStatusMeta,
+    VNPAY_PENDING_ORDER_STORAGE_KEY,
+    saveVnpayPendingOrderId,
+    getVnpayPendingOrderId,
+    clearVnpayPendingOrderId,
+    extractOrderIdFromVnpayQuery,
+    extractVnpayQueryParams,
+    isOrderSettledStatus,
+    shouldContinueReturnOrderPoll,
+    classifyVnpayReturnResponse,
   } = await import('../src/features/payments/utils/paymentHelpers.ts');
 
   const { getOrderErrorStatusCode } = await import(
@@ -30,7 +39,7 @@ async function testPaymentModule() {
   // ----------------------------------------------------
   // Test 1: Feature Flag VITE_ENABLE_VNPAY & Safe Redirect URL
   // ----------------------------------------------------
-  console.log('👉 [1/6] Testing VITE_ENABLE_VNPAY Flag & Safe Redirect URL...');
+  console.log('👉 [1/9] Testing VITE_ENABLE_VNPAY Flag & Safe Redirect URL...');
   assert.strictEqual(isVnpayEnabled(undefined), false, 'Unset flag must disable VNPay');
   assert.strictEqual(isVnpayEnabled('false'), false, 'false flag must disable VNPay');
   assert.strictEqual(isVnpayEnabled('TRUE'), false, 'Only exact "true" enables VNPay');
@@ -47,7 +56,7 @@ async function testPaymentModule() {
   // ----------------------------------------------------
   // Test 2: Idempotency-Key Reuse on Retry & Rotation on Method Switch
   // ----------------------------------------------------
-  console.log('👉 [2/6] Testing Idempotency-Key Persistence & Rotation...');
+  console.log('👉 [2/9] Testing Idempotency-Key Persistence & Rotation...');
   const k1 = getOrCreatePaymentKey(null, 'ord-1', 'COD');
   assert.ok(k1.key.length >= 8 && k1.key.length <= 128);
 
@@ -67,7 +76,7 @@ async function testPaymentModule() {
   // ----------------------------------------------------
   // Test 3: Strict POST Body (No amount) & Polling Stop Rules
   // ----------------------------------------------------
-  console.log('👉 [3/6] Testing Strict Request Body & Polling Rules...');
+  console.log('👉 [3/9] Testing Strict Request Body & Polling Rules...');
   const body = buildCreatePaymentBody('  ord-123  ', 'COD');
   assert.deepStrictEqual(body, { orderId: 'ord-123', paymentMethod: 'COD' });
   assert.strictEqual('amount' in body, false, 'POST body must NEVER contain amount');
@@ -84,7 +93,7 @@ async function testPaymentModule() {
   // ----------------------------------------------------
   // Test 4, 5, 6: API Integration (404 -> create COD -> reload PENDING -> 409 -> 501 -> confirmCod)
   // ----------------------------------------------------
-  console.log('👉 [4/6] Testing Payment API: 404 Initial State, POST COD (Idempotency-Key), & Reload...');
+  console.log('👉 [4/9] Testing Payment API: 404 Initial State, POST COD (Idempotency-Key), & Reload...');
   let paymentCreated = false;
   let capturedPostBody = null;
   let capturedIdempotencyKey = null;
@@ -208,7 +217,7 @@ async function testPaymentModule() {
     console.log('  ✅ 404 initial state, POST COD & F5 reload persistence passed!\n');
 
     // 5. VNPay redirect URL & 501 + 409 handling
-    console.log('👉 [5/6] Testing VNPay Redirect URL, 501, and 409 Conflict...');
+    console.log('👉 [5/9] Testing VNPay Redirect URL, 501, and 409 Conflict...');
     const createdVnpay = await paymentApi.createPayment(
       buildCreatePaymentBody('ord-vnp', 'VNPAY'),
       k2Switch.key
@@ -233,13 +242,253 @@ async function testPaymentModule() {
     console.log('  ✅ VNPay URL, 501, and 409 handling passed!\n');
 
     // 6. confirmCod API method
-    console.log('👉 [6/6] Testing confirmCod API Method...');
+    console.log('👉 [6/9] Testing confirmCod API Method...');
     const confirmed = await paymentApi.confirmCod('pay-cod-1');
     assert.strictEqual(confirmed.status, 'SUCCESS');
     assert.strictEqual(shouldPollPayment(confirmed.status), false);
     console.log('  ✅ confirmCod API method passed!\n');
   } finally {
     mockServer.close();
+  }
+
+  // ----------------------------------------------------
+  // Test 7: VNPay Return orderId Extraction & Session Storage Fallback
+  // ----------------------------------------------------
+  console.log('👉 [7/9] Testing VNPay orderId Extraction & Session Storage Fallback...');
+  const sessionMap = new Map();
+  const mockSessionStorage = {
+    getItem: (k) => sessionMap.get(k) ?? null,
+    setItem: (k, v) => sessionMap.set(k, String(v)),
+    removeItem: (k) => sessionMap.delete(k),
+  };
+
+  const uuidA = '11111111-1111-4111-8111-111111111111';
+  const uuidB = '22222222-2222-4222-8222-222222222222';
+  const uuidC = '33333333-3333-4333-8333-333333333333';
+
+  saveVnpayPendingOrderId(uuidC, mockSessionStorage);
+  assert.strictEqual(sessionMap.get(VNPAY_PENDING_ORDER_STORAGE_KEY), uuidC);
+  assert.strictEqual(getVnpayPendingOrderId(mockSessionStorage), uuidC);
+
+  // 1) Explicit orderId query wins
+  assert.strictEqual(
+    extractOrderIdFromVnpayQuery(
+      new URLSearchParams({
+        orderId: uuidA,
+        vnp_OrderInfo: `Thanh toan don hang ${uuidB}`,
+      }),
+      mockSessionStorage
+    ),
+    uuidA
+  );
+
+  // 2) Embedded UUID inside vnp_OrderInfo ("Thanh toan don hang <uuid>")
+  assert.strictEqual(
+    extractOrderIdFromVnpayQuery(
+      new URLSearchParams({
+        vnp_OrderInfo: `Thanh toan don hang ${uuidB}`,
+        vnp_ResponseCode: '00',
+      }),
+      mockSessionStorage
+    ),
+    uuidB
+  );
+
+  // 3) Invalid orderId falls back to vnp_OrderInfo, then sessionStorage
+  assert.strictEqual(
+    extractOrderIdFromVnpayQuery(
+      new URLSearchParams({ orderId: 'not-a-uuid', vnp_ResponseCode: '00' }),
+      mockSessionStorage
+    ),
+    uuidC
+  );
+
+  clearVnpayPendingOrderId(mockSessionStorage);
+  assert.strictEqual(getVnpayPendingOrderId(mockSessionStorage), undefined);
+
+  // extractVnpayQueryParams filters only vnp_* keys
+  const filteredVnp = extractVnpayQueryParams(
+    new URLSearchParams({
+      vnp_ResponseCode: '00',
+      vnp_TxnRef: 'ref123',
+      vnp_SecureHash: 'hash999',
+      extra: 'ignore-me',
+    })
+  );
+  assert.deepStrictEqual(filteredVnp, {
+    vnp_ResponseCode: '00',
+    vnp_TxnRef: 'ref123',
+    vnp_SecureHash: 'hash999',
+  });
+  console.log('  ✅ VNPay orderId extraction & session fallback passed!\n');
+
+  // ----------------------------------------------------
+  // Test 8: VNPay Return Classification & Order Poll Stop Rules
+  // ----------------------------------------------------
+  console.log('👉 [8/9] Testing VNPay Return Classification & Order Poll Rules...');
+  assert.strictEqual(
+    classifyVnpayReturnResponse({ RspCode: '00', Message: 'Payment verified' }).kind,
+    'verified_signature'
+  );
+  assert.strictEqual(
+    classifyVnpayReturnResponse({ RspCode: '97', Message: 'Invalid checksum' }).kind,
+    'invalid_signature'
+  );
+  assert.strictEqual(
+    classifyVnpayReturnResponse({ RspCode: '99', Message: 'VNPay is not configured' }).kind,
+    'not_configured'
+  );
+  const cancelledClass = classifyVnpayReturnResponse({ RspCode: '24', Message: 'Payment failed' });
+  assert.strictEqual(cancelledClass.kind, 'failed');
+  assert.strictEqual(cancelledClass.rspCode, '24');
+  assert.ok(cancelledClass.message.includes('hủy'));
+
+  assert.strictEqual(isOrderSettledStatus('PAID'), true);
+  assert.strictEqual(isOrderSettledStatus('COMPLETED'), true);
+  assert.strictEqual(isOrderSettledStatus('PENDING_PAYMENT'), false);
+
+  assert.strictEqual(
+    shouldContinueReturnOrderPoll({
+      isSignatureVerified: true,
+      orderStatus: 'PENDING_PAYMENT',
+      pollCount: 0,
+      maxPolls: 10,
+    }),
+    true
+  );
+  assert.strictEqual(
+    shouldContinueReturnOrderPoll({
+      isSignatureVerified: true,
+      orderStatus: 'PENDING_PAYMENT',
+      pollCount: 10,
+      maxPolls: 10,
+    }),
+    false,
+    'Polling must stop after 10 attempts'
+  );
+  assert.strictEqual(
+    shouldContinueReturnOrderPoll({
+      isSignatureVerified: true,
+      orderStatus: 'PAID',
+      pollCount: 1,
+      maxPolls: 10,
+    }),
+    false,
+    'Polling must stop once order is PAID'
+  );
+  assert.strictEqual(
+    shouldContinueReturnOrderPoll({
+      isSignatureVerified: false,
+      orderStatus: 'PENDING_PAYMENT',
+      pollCount: 0,
+      maxPolls: 10,
+    }),
+    false
+  );
+  console.log('  ✅ VNPay return classification & poll rules passed!\n');
+
+  // ----------------------------------------------------
+  // Test 9: paymentApi.verifyVnpayReturn & Read-Only Order Guarantee
+  // ----------------------------------------------------
+  console.log('👉 [9/9] Testing paymentApi.verifyVnpayReturn (00 / 97 / 99 / 24 & Read-Only Order)...');
+  let orderStatusOnServer = 'PENDING_PAYMENT';
+
+  const vnpayReturnServer = http.createServer((req, res) => {
+    const reqUrl = new URL(req.url, `http://${req.headers.host}`);
+    res.setHeader('Content-Type', 'application/json');
+
+    if (reqUrl.pathname === '/api/payments/vnpay/return' && req.method === 'GET') {
+      const code = reqUrl.searchParams.get('vnp_ResponseCode');
+      const hash = reqUrl.searchParams.get('vnp_SecureHash');
+
+      if (hash === 'bad-hash') {
+        res.writeHead(200);
+        res.end(JSON.stringify({ RspCode: '97', Message: 'Invalid checksum' }));
+        return;
+      }
+      if (hash === 'no-config') {
+        res.writeHead(200);
+        res.end(JSON.stringify({ RspCode: '99', Message: 'VNPay is not configured' }));
+        return;
+      }
+      if (code === '00') {
+        res.writeHead(200);
+        res.end(JSON.stringify({ RspCode: '00', Message: 'Payment verified' }));
+        return;
+      }
+      res.writeHead(200);
+      res.end(JSON.stringify({ RspCode: code || '99', Message: 'Payment failed' }));
+      return;
+    }
+
+    if (reqUrl.pathname === `/api/orders/${uuidB}` && req.method === 'GET') {
+      res.writeHead(200);
+      res.end(
+        JSON.stringify({
+          id: uuidB,
+          auctionId: uuidA,
+          productId: uuidC,
+          buyerId: 'buyer-1',
+          sellerId: 'seller-1',
+          totalAmount: '5000000',
+          currency: 'VND',
+          status: orderStatusOnServer,
+          productTitle: 'Đồng hồ cơ',
+          productThumbnail: null,
+        })
+      );
+      return;
+    }
+
+    res.writeHead(404);
+    res.end(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found', requestId: 'r404' }));
+  });
+
+  await new Promise((resolve) => vnpayReturnServer.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = vnpayReturnServer.address().port;
+    const { apiClient } = await import('../src/api/client.ts');
+    const { paymentApi } = await import('../src/api/payment.api.ts');
+    const { orderApi } = await import('../src/api/order.api.ts');
+    apiClient.defaults.baseURL = `http://127.0.0.1:${port}`;
+
+    const res00 = await paymentApi.verifyVnpayReturn({
+      vnp_ResponseCode: '00',
+      vnp_OrderInfo: `Thanh toan don hang ${uuidB}`,
+      vnp_SecureHash: 'valid-hash',
+    });
+    assert.deepStrictEqual(res00, { RspCode: '00', Message: 'Payment verified' });
+
+    // Confirm Return endpoint NEVER mutates order status to PAID without IPN
+    const orderAfterReturn = await orderApi.getOrder(uuidB);
+    assert.strictEqual(
+      orderAfterReturn.status,
+      'PENDING_PAYMENT',
+      'Return URL alone MUST NOT mark order PAID before IPN'
+    );
+
+    const res97 = await paymentApi.verifyVnpayReturn({
+      vnp_ResponseCode: '00',
+      vnp_SecureHash: 'bad-hash',
+    });
+    assert.strictEqual(res97.RspCode, '97');
+
+    const res99 = await paymentApi.verifyVnpayReturn({
+      vnp_ResponseCode: '00',
+      vnp_SecureHash: 'no-config',
+    });
+    assert.strictEqual(res99.RspCode, '99');
+
+    const res24 = await paymentApi.verifyVnpayReturn({
+      vnp_ResponseCode: '24',
+      vnp_SecureHash: 'valid-hash',
+    });
+    assert.strictEqual(res24.RspCode, '24');
+
+    console.log('  ✅ paymentApi.verifyVnpayReturn & read-only order check passed!\n');
+  } finally {
+    vnpayReturnServer.close();
   }
 
   console.log('====================================================');
