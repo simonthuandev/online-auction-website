@@ -4,7 +4,7 @@ import type {
   ProductImageInput,
   UpdateProductInput,
 } from '../../../../api/product.api.ts';
-import type { ProductCondition, ProductStatus } from '../../../../contracts/api.generated.ts';
+import type { Product, ProductCondition, ProductStatus } from '../../../../contracts/api.generated.ts';
 
 export const PRODUCT_CONDITION_OPTIONS: ReadonlyArray<{
   value: ProductCondition;
@@ -213,6 +213,112 @@ export function buildUpdateProductPayload(
   }
 
   return payload;
+}
+
+function areImageListsEqual(
+  left: ProductImageInput[],
+  right: ProductImageInput[]
+): boolean {
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    if (
+      left[i].url.trim() !== right[i].url.trim() ||
+      Boolean(left[i].isPrimary) !== Boolean(right[i].isPrimary)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Builds a minimal PATCH /api/products/{id} payload containing only changed fields ([P2-04]).
+ * Returns {} when nothing has actually changed so the caller can prevent empty PATCH requests.
+ */
+export function buildProductPatchPayload(
+  original: Product,
+  values: ProductFormValues,
+  targetStatus?: 'DRAFT' | 'READY'
+): UpdateProductInput {
+  const payload: UpdateProductInput = {};
+
+  const nextCategoryId = values.categoryId.trim();
+  if (nextCategoryId && nextCategoryId !== (original.categoryId ?? '').trim()) {
+    payload.categoryId = nextCategoryId;
+  }
+
+  const nextTitle = values.title.trim();
+  if (nextTitle !== (original.title ?? '').trim()) {
+    payload.title = nextTitle;
+  }
+
+  const nextDescription = values.description.trim();
+  if (nextDescription !== (original.description ?? '').trim()) {
+    payload.description = nextDescription;
+  }
+
+  if (values.condition !== original.condition) {
+    payload.condition = values.condition;
+  }
+
+  const nextImages = normalizeImagesForSubmit(values.images ?? []);
+  const originalImages = normalizeImagesForSubmit(
+    (original.images ?? []).map((img) => ({
+      url: img.url,
+      isPrimary: Boolean(img.isPrimary),
+    }))
+  );
+  if (!areImageListsEqual(nextImages, originalImages)) {
+    payload.images = nextImages;
+  }
+
+  if (
+    (targetStatus === 'DRAFT' || targetStatus === 'READY') &&
+    targetStatus !== original.status
+  ) {
+    payload.status = targetStatus;
+  }
+
+  return payload;
+}
+
+export interface ProductFormDraftValues {
+  categoryId?: string;
+  title?: string;
+  description?: string;
+  condition?: ProductCondition;
+  images?: Array<Partial<ProductImageInput> | undefined>;
+}
+
+/**
+ * Checks whether the product edit form has real, non-whitespace changes compared to the server record.
+ */
+export function hasProductFormChanges(
+  original: Product | undefined,
+  values: ProductFormDraftValues,
+  targetStatus?: 'DRAFT' | 'READY'
+): boolean {
+  if (!original) return false;
+
+  const normalizedValues: ProductFormValues = {
+    categoryId: typeof values.categoryId === 'string' ? values.categoryId : '',
+    title: typeof values.title === 'string' ? values.title : '',
+    description: typeof values.description === 'string' ? values.description : '',
+    condition: values.condition ?? original.condition,
+    images: Array.isArray(values.images)
+      ? values.images.map((img) => ({
+          url: typeof img?.url === 'string' ? img.url : '',
+          isPrimary: Boolean(img?.isPrimary),
+        }))
+      : [],
+  };
+
+  const patch = buildProductPatchPayload(
+    original,
+    normalizedValues,
+    targetStatus
+  );
+  return Object.keys(patch).length > 0;
 }
 
 function normalizeImagesForSubmit(images: ProductImageInput[]): ProductImageInput[] {

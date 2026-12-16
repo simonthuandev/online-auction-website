@@ -9,7 +9,11 @@ import { formatLocalTime } from '@/lib/time';
 import { AuctionStatusBadge } from './components/AuctionStatusBadge';
 import { CountdownTimer } from './components/CountdownTimer';
 import { BidHistoryList } from './components/BidHistoryList';
-import { isUserLeadingBidder, maskBidderId } from './utils/auctionHelpers';
+import {
+  isUserLeadingBidder,
+  maskBidderId,
+  resolveLeadingBidderId,
+} from './utils/auctionHelpers';
 import { AppImage, ErrorState, Skeleton } from '@/components/common';
 import {
   AlertTriangle,
@@ -104,8 +108,11 @@ export const AuctionDetailPage: React.FC = () => {
   }
 
   const latestBid = bidsPage?.items?.[0];
-  const effectiveLeadingBidderId =
-    socketLatestBidderId || latestBid?.bidderId || null;
+  const effectiveLeadingBidderId = resolveLeadingBidderId({
+    socketLatestBidderId,
+    auctionLeadingBidderId: auction.leadingBidderId,
+    latestBidBidderId: latestBid?.bidderId,
+  });
   const isLeading = isUserLeadingBidder(
     effectiveLeadingBidderId,
     currentUser?.id

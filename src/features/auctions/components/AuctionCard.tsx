@@ -2,10 +2,11 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Auction } from '@/contracts/api.generated';
 import { AppImage } from '@/components/common';
+import { useAppSelector } from '@/store';
 import { AuctionStatusBadge } from './AuctionStatusBadge';
 import { CountdownTimer } from './CountdownTimer';
 import { formatVnd } from '@/lib/money';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, ShieldCheck, UserCheck } from 'lucide-react';
 
 export interface AuctionCardProps {
   auction: Auction;
@@ -15,11 +16,15 @@ export const DEFAULT_AUCTION_PLACEHOLDER =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 24 24" fill="none" stroke="%235C5C58" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
 
 export const AuctionCard: React.FC<AuctionCardProps> = ({ auction }) => {
+  const currentUser = useAppSelector((state) => state.auth.user);
   const isPending = auction.status === 'PENDING';
   const isActive = auction.status === 'ACTIVE';
   const isEnded = auction.status === 'ENDED';
   const isCancelled = auction.status === 'CANCELLED';
   const isInitializing = auction.status === 'INITIALIZING';
+  const isLeading =
+    isActive &&
+    Boolean(currentUser?.id && auction.leadingBidderId === currentUser.id);
 
   const displayPrice = isEnded
     ? auction.finalPrice ?? auction.currentPrice ?? '0'
@@ -101,6 +106,13 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ auction }) => {
               {auction.productTitle ?? 'Chưa có tiêu đề'}
             </Link>
           </h2>
+
+          {isLeading && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald/10 text-emerald border border-emerald/25 text-[11px] font-semibold">
+              <UserCheck className="h-3 w-3 stroke-[1.75]" />
+              <span>Bạn đang dẫn đầu</span>
+            </span>
+          )}
         </div>
 
         {/* Pricing & Action */}

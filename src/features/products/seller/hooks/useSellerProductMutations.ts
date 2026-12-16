@@ -6,9 +6,8 @@ import {
 } from '@/api/product.api';
 import type { Product } from '@/contracts/api.generated';
 import { PRODUCT_QUERY_KEYS } from '../../hooks/useProducts';
-import { addRecentDraftId, removeRecentDraftId } from '../utils/recentDrafts';
 
-export function useCreateProduct(sellerId?: string) {
+export function useCreateProduct() {
   const queryClient = useQueryClient();
 
   return useMutation<Product, Error, CreateProductInput>({
@@ -19,7 +18,9 @@ export function useCreateProduct(sellerId?: string) {
         createdProduct
       );
       void queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
-      addRecentDraftId(sellerId || createdProduct.sellerId, createdProduct.id);
+      void queryClient.invalidateQueries({
+        queryKey: PRODUCT_QUERY_KEYS.sellerAll,
+      });
     },
   });
 }
@@ -39,11 +40,14 @@ export function useUpdateProduct() {
         updatedProduct
       );
       void queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
+      void queryClient.invalidateQueries({
+        queryKey: PRODUCT_QUERY_KEYS.sellerAll,
+      });
     },
   });
 }
 
-export function useDeleteProduct(sellerId?: string) {
+export function useDeleteProduct() {
   const queryClient = useQueryClient();
 
   return useMutation<{ deleted: boolean }, Error, string>({
@@ -53,7 +57,9 @@ export function useDeleteProduct(sellerId?: string) {
         queryKey: PRODUCT_QUERY_KEYS.detail(deletedId),
       });
       void queryClient.invalidateQueries({ queryKey: PRODUCT_QUERY_KEYS.all });
-      removeRecentDraftId(sellerId, deletedId);
+      void queryClient.invalidateQueries({
+        queryKey: PRODUCT_QUERY_KEYS.sellerAll,
+      });
     },
   });
 }
