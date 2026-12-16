@@ -197,7 +197,7 @@ export const AuctionDetailPage: React.FC = () => {
                 <strong className="num">
                   {formatVnd(auction.finalPrice ?? auction.currentPrice ?? '0')}
                 </strong>
-                . Vui lòng kiểm tra mục Đơn hàng để thanh toán COD.
+                . Vui lòng kiểm tra mục Đơn hàng để hoàn tất thanh toán.
               </p>
             </div>
           </div>

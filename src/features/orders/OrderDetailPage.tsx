@@ -391,7 +391,7 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
                 <div className="space-y-1 text-xs sm:text-sm">
                   <p className="font-semibold">Đang chờ người mua thanh toán</p>
                   <p className="text-ink/80">
-                    Người mua chưa hoàn tất xác nhận thanh toán COD. Hệ thống sẽ cập
+                    Người mua chưa hoàn tất thanh toán. Hệ thống sẽ cập
                     nhật trạng thái đơn hàng ngay khi giao dịch được xác nhận.
                   </p>
                 </div>
