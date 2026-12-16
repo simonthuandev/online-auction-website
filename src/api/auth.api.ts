@@ -17,6 +17,21 @@ export type LogoutInput =
 export type UpdateProfileInput =
   operations['auth_patch__api_auth_me']['requestBody']['content']['application/json'];
 
+export interface GoogleAuthUrlParams {
+  redirectUri?: string;
+  state?: string;
+}
+
+export interface GoogleAuthUrlResponse {
+  url: string;
+}
+
+export interface GoogleLoginInput {
+  code?: string;
+  redirectUri?: string;
+  idToken?: string;
+}
+
 export const authApi = {
   /**
    * Log in with email and password.
@@ -60,6 +75,33 @@ export const authApi = {
    */
   async logout(data: LogoutInput): Promise<{ revoked: boolean }> {
     const res = await apiClient.post<{ revoked: boolean }>('/api/auth/logout', data);
+    return res.data;
+  },
+
+  /**
+   * Fetch Google OAuth authorization URL.
+   * Calls GET /api/auth/google/url.
+   */
+  async getGoogleAuthUrl(
+    params?: GoogleAuthUrlParams
+  ): Promise<GoogleAuthUrlResponse> {
+    const res = await apiClient.get<GoogleAuthUrlResponse>(
+      '/api/auth/google/url',
+      { params }
+    );
+    return res.data;
+  },
+
+  /**
+   * Exchange Google authorization code (or ID token) for session tokens.
+   * Calls POST /api/auth/google with strict schema properties.
+   */
+  async loginWithGoogle(data: GoogleLoginInput): Promise<Tokens> {
+    const payload: GoogleLoginInput = {};
+    if (data.code !== undefined) payload.code = data.code;
+    if (data.redirectUri !== undefined) payload.redirectUri = data.redirectUri;
+    if (data.idToken !== undefined) payload.idToken = data.idToken;
+    const res = await apiClient.post<Tokens>('/api/auth/google', payload);
     return res.data;
   },
 };
