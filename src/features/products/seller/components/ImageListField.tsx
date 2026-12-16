@@ -1,5 +1,12 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { ApiError } from '@/api/client';
 import type { ProductImageInput } from '@/api/product.api';
+import {
+  mapUploadErrorMessage,
+  uploadImageToCloudinary,
+  validateImageFile,
+} from '@/api/upload.api';
 import { AppImage } from '@/components/common';
 import {
   setPrimaryImageAt,
@@ -13,6 +20,7 @@ import {
   Plus,
   Star,
   Trash2,
+  Upload,
 } from 'lucide-react';
 
 interface ImagePreviewThumbProps {
@@ -54,14 +62,88 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
   itemErrors = [],
   rootError,
 }) => {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    current: number;
+    total: number;
+  } | null>(null);
+
+  const isLocked = disabled || isUploading;
+
   const handleAddRow = () => {
-    if (disabled || images.length >= 20) return;
+    if (isLocked || images.length >= 20) return;
     const isFirst = images.length === 0;
     onChange([...images, { url: '', isPrimary: isFirst }]);
   };
 
+  const handleFilesSelected = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const selectedFiles = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (isLocked || selectedFiles.length === 0) return;
+
+    const remainingSlots = Math.max(0, 20 - images.length);
+    if (remainingSlots === 0) {
+      toast.error('Đã đạt giới hạn tối đa 20 ảnh cho mỗi sản phẩm.');
+      return;
+    }
+
+    const filesToUpload = selectedFiles.slice(0, remainingSlots);
+    if (selectedFiles.length > remainingSlots) {
+      toast.warning(
+        `Chỉ có thể tải thêm tối đa ${remainingSlots} ảnh (giới hạn 20 ảnh/sản phẩm).`
+      );
+    }
+
+    setIsUploading(true);
+    const uploadedUrls: string[] = [];
+
+    try {
+      for (let i = 0; i < filesToUpload.length; i += 1) {
+        const file = filesToUpload[i];
+        const validation = validateImageFile(file);
+        if (!validation.valid) {
+          toast.error(`${file.name}: ${validation.error ?? 'Tệp ảnh không hợp lệ.'}`);
+          continue;
+        }
+
+        setUploadProgress({ current: i + 1, total: filesToUpload.length });
+
+        try {
+          const secureUrl = await uploadImageToCloudinary('product', file);
+          uploadedUrls.push(secureUrl);
+        } catch (err: unknown) {
+          toast.error(mapUploadErrorMessage(err));
+          if (
+            err instanceof ApiError &&
+            (err.statusCode === 501 ||
+              err.statusCode === 403 ||
+              err.statusCode === 401)
+          ) {
+            break;
+          }
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        const shouldSetFirstPrimary = images.length === 0;
+        const appended: ProductImageInput[] = uploadedUrls.map((url, idx) => ({
+          url,
+          isPrimary: shouldSetFirstPrimary && idx === 0,
+        }));
+        onChange([...images, ...appended]);
+        toast.success(`Đã tải lên ${uploadedUrls.length} ảnh sản phẩm.`);
+      }
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(null);
+    }
+  };
+
   const handleUrlChange = (index: number, nextUrl: string) => {
-    if (disabled) return;
+    if (isLocked) return;
     const next = images.map((img, i) =>
       i === index ? { ...img, url: nextUrl } : img
     );
@@ -69,7 +151,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
   };
 
   const handleTogglePrimary = (index: number) => {
-    if (disabled) return;
+    if (isLocked) return;
     const target = images[index];
     if (target?.isPrimary) {
       onChange(
@@ -83,7 +165,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
   };
 
   const handleMove = (index: number, direction: -1 | 1) => {
-    if (disabled) return;
+    if (isLocked) return;
     const targetIndex = index + direction;
     if (targetIndex < 0 || targetIndex >= images.length) return;
     const next = [...images];
@@ -93,7 +175,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
   };
 
   const handleRemove = (index: number) => {
-    if (disabled) return;
+    if (isLocked) return;
     const next = images.filter((_, i) => i !== index);
     onChange(next);
   };
@@ -102,6 +184,15 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
 
   return (
     <div className="space-y-3">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        className="hidden"
+        onChange={(e) => void handleFilesSelected(e)}
+      />
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <label className="block text-sm font-semibold text-ink">
@@ -111,20 +202,45 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
             </span>
           </label>
           <p className="text-xs text-muted mt-0.5">
-            Nhập URL ảnh công khai (http/https). Chọn tối đa 1 ảnh chính làm ảnh
-            đại diện.
+            Tải ảnh trực tiếp (JPG, PNG, WEBP ≤ 5MB) hoặc dán URL ảnh công khai.
+            Chọn tối đa 1 ảnh chính làm ảnh đại diện.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={handleAddRow}
-          disabled={disabled || images.length >= 20}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-hairline hover:border-ink text-xs font-semibold text-ink disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          <Plus className="h-3.5 w-3.5 stroke-[1.5]" />
-          <span>Thêm ảnh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isLocked || images.length >= 20}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {isUploading ? (
+              <>
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <span>
+                  {uploadProgress
+                    ? `Đang tải (${uploadProgress.current}/${uploadProgress.total})...`
+                    : 'Đang tải...'}
+                </span>
+              </>
+            ) : (
+              <>
+                <Upload className="h-3.5 w-3.5 stroke-[1.5]" />
+                <span>Tải ảnh lên</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleAddRow}
+            disabled={isLocked || images.length >= 20}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface border border-hairline hover:border-ink text-xs font-semibold text-ink disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5 stroke-[1.5]" />
+            <span>Thêm URL ảnh</span>
+          </button>
+        </div>
       </div>
 
       {images.length === 1 && images[0]?.isPrimary && (
@@ -151,14 +267,26 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
             ngay.
           </p>
           {!disabled && (
-            <button
-              type="button"
-              onClick={handleAddRow}
-              className="mt-3 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-surface border border-hairline hover:border-ink text-xs font-semibold text-ink transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5 stroke-[1.5]" />
-              <span>Thêm URL ảnh đầu tiên</span>
-            </button>
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+              >
+                <Upload className="h-3.5 w-3.5 stroke-[1.5]" />
+                <span>Tải ảnh lên</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleAddRow}
+                disabled={isUploading}
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-surface border border-hairline hover:border-ink text-xs font-semibold text-ink disabled:opacity-50 transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5 stroke-[1.5]" />
+                <span>Thêm URL ảnh đầu tiên</span>
+              </button>
+            </div>
           )}
         </div>
       ) : (
@@ -190,7 +318,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                         type="url"
                         value={img.url}
                         onChange={(e) => handleUrlChange(index, e.target.value)}
-                        disabled={disabled}
+                        disabled={isLocked}
                         placeholder="https://example.com/product-image.jpg"
                         aria-invalid={Boolean(errorMsg)}
                         className={`block w-full h-9 px-3 text-sm rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
@@ -206,7 +334,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                     <button
                       type="button"
                       onClick={() => handleTogglePrimary(index)}
-                      disabled={disabled}
+                      disabled={isLocked}
                       aria-pressed={img.isPrimary}
                       className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors ${
                         img.isPrimary
@@ -226,7 +354,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                     <button
                       type="button"
                       onClick={() => handleMove(index, -1)}
-                      disabled={disabled || index === 0}
+                      disabled={isLocked || index === 0}
                       aria-label={`Di chuyển ảnh ${index + 1} lên`}
                       className="w-8 h-8 flex items-center justify-center rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
@@ -236,7 +364,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                     <button
                       type="button"
                       onClick={() => handleMove(index, 1)}
-                      disabled={disabled || index === images.length - 1}
+                      disabled={isLocked || index === images.length - 1}
                       aria-label={`Di chuyển ảnh ${index + 1} xuống`}
                       className="w-8 h-8 flex items-center justify-center rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
@@ -246,7 +374,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemove(index)}
-                      disabled={disabled}
+                      disabled={isLocked}
                       aria-label={`Xóa ảnh ${index + 1}`}
                       className="w-8 h-8 flex items-center justify-center rounded-lg border border-hairline bg-surface text-vermilion hover:border-vermilion disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >

@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useMe, useUpdateProfile } from './hooks/useAuth';
 import { performLogout } from './services/performLogout';
 import { ApiError } from '@/api/client';
+import {
+  mapUploadErrorMessage,
+  uploadImageToCloudinary,
+  validateImageFile,
+} from '@/api/upload.api';
 import {
   AppImage,
   ErrorState,
@@ -18,6 +23,7 @@ import {
   Info,
   LogOut,
   Save,
+  Upload,
 } from 'lucide-react';
 import type { UpdateProfileInput } from '@/api/auth.api';
 
@@ -31,13 +37,16 @@ export const ProfilePage: React.FC = () => {
   const updateMutation = useUpdateProfile();
 
   const [copiedId, setCopiedId] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     control,
     formState: { errors },
   } = useForm<ProfileFormValues>({
@@ -77,7 +86,44 @@ export const ProfilePage: React.FC = () => {
     isValidName && isValidAvatarUrl && !errors.name && !errors.avatarUrl;
 
   const isSaveDisabled =
-    !isFormChanged || !isFormValid || updateMutation.isPending || isLoading;
+    !isFormChanged ||
+    !isFormValid ||
+    updateMutation.isPending ||
+    isUploadingAvatar ||
+    isLoading;
+
+  const handleAvatarFileChange = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const check = validateImageFile(file);
+    if (!check.valid) {
+      toast.error(check.error || 'Tệp ảnh không hợp lệ.');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    setServerError(null);
+    setSuccessMessage(null);
+
+    try {
+      const secureUrl = await uploadImageToCloudinary('avatar', file);
+      setValue('avatarUrl', secureUrl, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      toast.success(
+        'Đã tải ảnh đại diện lên. Bấm "Lưu thay đổi" để cập nhật hồ sơ.'
+      );
+    } catch (err: unknown) {
+      toast.error(mapUploadErrorMessage(err));
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   const handleCopyUserId = async () => {
     if (!user?.id) return;
@@ -317,29 +363,58 @@ export const ProfilePage: React.FC = () => {
               </label>
               <span className="text-xs text-muted">Để trống để xóa avatar</span>
             </div>
-            <input
-              id="avatarUrl"
-              type="url"
-              placeholder="https://example.com/avatar.jpg"
-              disabled={updateMutation.isPending}
-              className={`w-full h-11 px-3.5 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted outline-none transition-colors ${
-                errors.avatarUrl
-                  ? 'border-vermilion focus:border-vermilion'
-                  : 'border-hairline focus:border-ink'
-              } disabled:bg-stone disabled:cursor-not-allowed`}
-              {...register('avatarUrl', {
-                validate: (val) => {
-                  const trimmed = val.trim();
-                  if (!trimmed) return true;
-                  if (trimmed.length > 2048)
-                    return 'Độ dài URL tối đa 2048 ký tự';
-                  if (!/^https?:\/\/.+/i.test(trimmed)) {
-                    return 'URL phải bắt đầu bằng http:// hoặc https://';
-                  }
-                  return true;
-                },
-              })}
-            />
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                id="avatarUrl"
+                type="url"
+                placeholder="https://example.com/avatar.jpg"
+                disabled={updateMutation.isPending || isUploadingAvatar}
+                className={`flex-1 h-11 px-3.5 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted outline-none transition-colors ${
+                  errors.avatarUrl
+                    ? 'border-vermilion focus:border-vermilion'
+                    : 'border-hairline focus:border-ink'
+                } disabled:bg-stone disabled:cursor-not-allowed`}
+                {...register('avatarUrl', {
+                  validate: (val) => {
+                    const trimmed = val.trim();
+                    if (!trimmed) return true;
+                    if (trimmed.length > 2048)
+                      return 'Độ dài URL tối đa 2048 ký tự';
+                    if (!/^https?:\/\/.+/i.test(trimmed)) {
+                      return 'URL phải bắt đầu bằng http:// hoặc https://';
+                    }
+                    return true;
+                  },
+                })}
+              />
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => void handleAvatarFileChange(e)}
+              />
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={updateMutation.isPending || isUploadingAvatar}
+                className="h-11 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs sm:text-sm font-semibold text-ink inline-flex items-center justify-center gap-2 transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isUploadingAvatar ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+                    <span>Đang tải...</span>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="h-4 w-4 stroke-[1.5]" />
+                    <span>Tải ảnh từ máy</span>
+                  </>
+                )}
+              </button>
+            </div>
             {errors.avatarUrl ? (
               <p className="text-xs text-vermilion flex items-center gap-1">
                 <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
