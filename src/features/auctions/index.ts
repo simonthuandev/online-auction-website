@@ -1,5 +1,7 @@
 export * from './AuctionListPage';
 export * from './AuctionDetailPage';
+export * from './seller/SellerAuctionsPage';
+export * from './seller/CreateAuctionPage';
 export * from './components/CountdownTimer';
 export * from './components/BidHistoryList';
 export * from './components/AuctionStatusBadge';

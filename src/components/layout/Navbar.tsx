@@ -6,8 +6,10 @@ import { NotificationBell } from '@/features/notifications/components/Notificati
 import { AppImage, getRoleLabel } from '@/components/common';
 import {
   ChevronDown,
+  Gavel,
   LogOut,
   Menu,
+  Package,
   Receipt,
   Search,
   Store,
@@ -22,8 +24,10 @@ export const Navbar: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [sellerMenuOpen, setSellerMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const sellerMenuRef = useRef<HTMLDivElement>(null);
 
   const isSeller = user?.role === 'SELLER';
   const isAdmin = user?.role === 'ADMIN';
@@ -31,20 +35,22 @@ export const Navbar: React.FC = () => {
   const roleLabel = getRoleLabel(user?.role);
 
   useEffect(() => {
-    if (!userMenuOpen) return;
+    if (!userMenuOpen && !sellerMenuOpen) return;
 
     const handleMouseDown = (e: MouseEvent) => {
-      if (
-        userMenuRef.current &&
-        !userMenuRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
+      }
+      if (sellerMenuRef.current && !sellerMenuRef.current.contains(target)) {
+        setSellerMenuOpen(false);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setUserMenuOpen(false);
+        setSellerMenuOpen(false);
       }
     };
 
@@ -54,7 +60,7 @@ export const Navbar: React.FC = () => {
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [userMenuOpen]);
+  }, [userMenuOpen, sellerMenuOpen]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,12 +142,54 @@ export const Navbar: React.FC = () => {
               Đơn hàng
             </Link>
             {isSeller && (
-              <Link
-                to="/seller/products"
-                className={navLinkClass(location.pathname.startsWith('/seller'))}
-              >
-                Kênh người bán
-              </Link>
+              <div ref={sellerMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSellerMenuOpen((prev) => !prev)}
+                  aria-expanded={sellerMenuOpen}
+                  aria-haspopup="menu"
+                  className={`inline-flex items-center gap-1 ${navLinkClass(
+                    location.pathname.startsWith('/seller')
+                  )}`}
+                >
+                  <span>Kênh người bán</span>
+                  <ChevronDown className="w-3.5 h-3.5 stroke-[1.5]" />
+                </button>
+
+                {sellerMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 mt-2 w-52 bg-surface border border-hairline rounded-lg py-1 text-sm z-50"
+                  >
+                    <Link
+                      to="/seller/products"
+                      role="menuitem"
+                      onClick={() => setSellerMenuOpen(false)}
+                      className={`flex items-center gap-2.5 px-3.5 py-2 hover:bg-canvas transition-colors ${
+                        location.pathname.startsWith('/seller/products')
+                          ? 'text-vermilion font-semibold'
+                          : 'text-ink'
+                      }`}
+                    >
+                      <Package className="w-4 h-4 text-muted stroke-[1.5]" />
+                      <span>Sản phẩm của tôi</span>
+                    </Link>
+                    <Link
+                      to="/seller/auctions"
+                      role="menuitem"
+                      onClick={() => setSellerMenuOpen(false)}
+                      className={`flex items-center gap-2.5 px-3.5 py-2 hover:bg-canvas transition-colors ${
+                        location.pathname.startsWith('/seller/auctions')
+                          ? 'text-vermilion font-semibold'
+                          : 'text-ink'
+                      }`}
+                    >
+                      <Gavel className="w-4 h-4 text-muted stroke-[1.5]" />
+                      <span>Phiên đấu giá của tôi</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
             )}
             {isAdmin && (
               <Link
@@ -316,13 +364,25 @@ export const Navbar: React.FC = () => {
               Đơn hàng
             </Link>
             {isSeller && (
-              <Link
-                to="/seller/products"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
-              >
-                Kênh người bán
-              </Link>
+              <div className="pt-1 border-t border-hairline mt-1 space-y-1">
+                <p className="px-3 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Kênh người bán
+                </p>
+                <Link
+                  to="/seller/products"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md block"
+                >
+                  Sản phẩm của tôi
+                </Link>
+                <Link
+                  to="/seller/auctions"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md block"
+                >
+                  Phiên đấu giá của tôi
+                </Link>
+              </div>
             )}
             {isAdmin && (
               <Link
