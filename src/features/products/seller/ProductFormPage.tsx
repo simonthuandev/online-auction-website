@@ -639,6 +639,9 @@ export const ProductFormPage: React.FC = () => {
               {errors.categoryId.message}
             </p>
           )}
+          <p className="text-xs text-muted">
+            Danh mục sản phẩm do Quản trị viên quản lý để đảm bảo đồng nhất toàn sàn.
+          </p>
         </div>
 
         {/* Title */}
