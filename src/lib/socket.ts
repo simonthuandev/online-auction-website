@@ -18,6 +18,14 @@ export const SOCKET_NOTIF_URL: string =
 let auctionSocket: Socket | null = null;
 let notifSocket: Socket | null = null;
 let queryClientRef: QueryClient | null = null;
+let socketRefreshHandler: (() => Promise<string>) | null = null;
+let socketAuthRecoveryPromise: Promise<void> | null = null;
+
+let auctionSocketDesired = false;
+let auctionTokenOverride: string | null | undefined = undefined;
+let notifTokenOverride: string | null | undefined = undefined;
+let auctionConnectedOnce = false;
+let notifConnectedOnce = false;
 
 /**
  * Configure TanStack QueryClient instance for cache invalidation on socket reconnect.
@@ -27,14 +35,44 @@ export function setQueryClientForSockets(queryClient: QueryClient): void {
 }
 
 /**
+ * Registers the single-flight token refresh handler shared with the HTTP client.
+ */
+export function setSocketRefreshHandler(
+  handler: (() => Promise<string>) | null
+): void {
+  socketRefreshHandler = handler;
+}
+
+function buildDynamicAuthCallback(
+  getOverride: () => string | null | undefined
+): (cb: (data: Record<string, string>) => void) => void {
+  return (cb) => {
+    const resolveAuth = () => {
+      const override = getOverride();
+      const stored = tokenStorage.getAccessToken();
+      const effectiveToken =
+        override === null ? null : (stored ?? override ?? null);
+      cb(effectiveToken ? { token: effectiveToken } : {});
+    };
+
+    if (socketAuthRecoveryPromise) {
+      void socketAuthRecoveryPromise.finally(resolveAuth);
+    } else {
+      resolveAuth();
+    }
+  };
+}
+
+/**
  * Common socket connection options based on contracts/socket.json.
  */
-function createSocketOptions(token?: string | null) {
-  const authToken = token ?? tokenStorage.getAccessToken();
+function createSocketOptions(
+  getOverride: () => string | null | undefined
+) {
   return {
     transports: ['websocket'],
     autoConnect: false,
-    auth: authToken ? { token: authToken } : {},
+    auth: buildDynamicAuthCallback(getOverride),
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
@@ -42,19 +80,95 @@ function createSocketOptions(token?: string | null) {
   };
 }
 
+function triggerSocketAuthRecovery(
+  source: 'auction' | 'notification'
+): Promise<void> {
+  if (socketAuthRecoveryPromise) {
+    return socketAuthRecoveryPromise;
+  }
+
+  socketAuthRecoveryPromise = (async () => {
+    const hasRefresh = Boolean(tokenStorage.getRefreshToken());
+
+    if (hasRefresh && socketRefreshHandler) {
+      try {
+        const newToken = await socketRefreshHandler();
+        auctionTokenOverride = newToken;
+        notifTokenOverride = newToken;
+
+        if (auctionSocket && !auctionSocket.connected && auctionSocketDesired) {
+          auctionSocket.connect();
+        }
+        if (notifSocket && !notifSocket.connected && tokenStorage.getAccessToken()) {
+          notifSocket.connect();
+        }
+        return;
+      } catch {
+        // Refresh failed; tokenStorage was cleared by refreshAccessToken.
+        if (source === 'auction' && auctionSocket && auctionSocketDesired) {
+          auctionTokenOverride = null;
+          if (!auctionSocket.connected) {
+            auctionSocket.connect();
+          }
+        }
+        return;
+      }
+    }
+
+    // No refresh token available (e.g. guest with stale accessToken in storage)
+    if (tokenStorage.getAccessToken()) {
+      tokenStorage.clear();
+    }
+
+    if (source === 'auction' && auctionSocket && auctionSocketDesired) {
+      auctionTokenOverride = null;
+      if (!auctionSocket.connected) {
+        auctionSocket.connect();
+      }
+    } else if (notifSocket) {
+      notifTokenOverride = null;
+      notifSocket.disconnect();
+    }
+  })().finally(() => {
+    socketAuthRecoveryPromise = null;
+  });
+
+  return socketAuthRecoveryPromise;
+}
+
 /**
  * Get or create the singleton Socket instance for the /auctions namespace.
  */
 export function getAuctionSocket(token?: string | null): Socket {
+  if (token !== undefined) {
+    auctionTokenOverride = token;
+  }
+
   if (!auctionSocket) {
-    auctionSocket = io(SOCKET_AUCTION_URL, createSocketOptions(token));
+    auctionSocket = io(
+      SOCKET_AUCTION_URL,
+      createSocketOptions(() => auctionTokenOverride)
+    );
 
     auctionSocket.on('connect', () => {
       console.log('⚡ Connected to Auction Socket:', SOCKET_AUCTION_URL);
+      if (auctionConnectedOnce) {
+        queryClientRef?.invalidateQueries({ queryKey: ['auctions'] });
+      }
+      auctionConnectedOnce = true;
     });
 
     auctionSocket.on('connect_error', (err) => {
       console.warn('⚠️ Auction Socket connection error:', err.message);
+      if (err.message === 'UNAUTHORIZED') {
+        void triggerSocketAuthRecovery('auction');
+      }
+    });
+
+    auctionSocket.on('disconnect', (reason) => {
+      if (reason === 'io server disconnect') {
+        void triggerSocketAuthRecovery('auction');
+      }
     });
 
     // On reconnect: invalidate auction queries so REST data re-syncs
@@ -63,7 +177,7 @@ export function getAuctionSocket(token?: string | null): Socket {
       queryClientRef?.invalidateQueries({ queryKey: ['auctions'] });
     });
   } else if (token !== undefined) {
-    auctionSocket.auth = token ? { token } : {};
+    auctionSocket.auth = buildDynamicAuthCallback(() => auctionTokenOverride);
   }
 
   return auctionSocket;
@@ -73,15 +187,35 @@ export function getAuctionSocket(token?: string | null): Socket {
  * Get or create the singleton Socket instance for the /notifications namespace.
  */
 export function getNotifSocket(token?: string | null): Socket {
+  if (token !== undefined) {
+    notifTokenOverride = token;
+  }
+
   if (!notifSocket) {
-    notifSocket = io(SOCKET_NOTIF_URL, createSocketOptions(token));
+    notifSocket = io(
+      SOCKET_NOTIF_URL,
+      createSocketOptions(() => notifTokenOverride)
+    );
 
     notifSocket.on('connect', () => {
       console.log('🔔 Connected to Notification Socket:', SOCKET_NOTIF_URL);
+      if (notifConnectedOnce) {
+        queryClientRef?.invalidateQueries({ queryKey: ['notifications'] });
+      }
+      notifConnectedOnce = true;
     });
 
     notifSocket.on('connect_error', (err) => {
       console.warn('⚠️ Notification Socket connection error:', err.message);
+      if (err.message === 'UNAUTHORIZED') {
+        void triggerSocketAuthRecovery('notification');
+      }
+    });
+
+    notifSocket.on('disconnect', (reason) => {
+      if (reason === 'io server disconnect') {
+        void triggerSocketAuthRecovery('notification');
+      }
     });
 
     // On reconnect: invalidate notification queries
@@ -90,10 +224,24 @@ export function getNotifSocket(token?: string | null): Socket {
       queryClientRef?.invalidateQueries({ queryKey: ['notifications'] });
     });
   } else if (token !== undefined) {
-    notifSocket.auth = token ? { token } : {};
+    notifSocket.auth = buildDynamicAuthCallback(() => notifTokenOverride);
   }
 
   return notifSocket;
+}
+
+/**
+ * Ensure the /auctions socket singleton is marked desired and connecting.
+ */
+export function connectAuctionSocket(token?: string | null): Socket {
+  auctionSocketDesired = true;
+  const effectiveToken =
+    token !== undefined ? token : tokenStorage.getAccessToken();
+  const aSock = getAuctionSocket(effectiveToken);
+  if (!aSock.connected) {
+    aSock.connect();
+  }
+  return aSock;
 }
 
 /**
@@ -101,10 +249,13 @@ export function getNotifSocket(token?: string | null): Socket {
  */
 export function connectSockets(token?: string | null): void {
   const effectiveToken = token ?? tokenStorage.getAccessToken();
+  auctionSocketDesired = true;
 
   const aSock = getAuctionSocket(effectiveToken);
   if (!aSock.connected) {
     aSock.connect();
+  } else if (token !== undefined) {
+    aSock.disconnect().connect();
   }
 
   // Only connect notification socket if user is authenticated (authenticated room user:{sub})
@@ -112,6 +263,8 @@ export function connectSockets(token?: string | null): void {
     const nSock = getNotifSocket(effectiveToken);
     if (!nSock.connected) {
       nSock.connect();
+    } else if (token !== undefined) {
+      nSock.disconnect().connect();
     }
   }
 }
@@ -120,16 +273,22 @@ export function connectSockets(token?: string | null): void {
  * Update the auth token on existing sockets and reconnect if necessary.
  */
 export function updateSocketAuthToken(token: string | null): void {
+  auctionTokenOverride = token;
+  notifTokenOverride = token;
+
   if (auctionSocket) {
-    auctionSocket.auth = token ? { token } : {};
+    auctionSocket.auth = buildDynamicAuthCallback(() => auctionTokenOverride);
     if (auctionSocket.connected) {
       // Re-establish connection with new auth credentials
       auctionSocket.disconnect().connect();
+    } else if (auctionSocketDesired) {
+      // Also recover when auctionSocket was previously disconnected / rejected by UNAUTHORIZED
+      auctionSocket.connect();
     }
   }
 
   if (notifSocket) {
-    notifSocket.auth = token ? { token } : {};
+    notifSocket.auth = buildDynamicAuthCallback(() => notifTokenOverride);
     if (token) {
       if (!notifSocket.connected) {
         notifSocket.connect();
@@ -143,9 +302,15 @@ export function updateSocketAuthToken(token: string | null): void {
 }
 
 /**
- * Disconnect both socket singletons and remove listeners.
+ * Disconnect both socket singletons cleanly.
  */
 export function disconnectSockets(): void {
+  auctionSocketDesired = false;
+  auctionTokenOverride = null;
+  notifTokenOverride = null;
+  auctionConnectedOnce = false;
+  notifConnectedOnce = false;
+
   if (auctionSocket) {
     auctionSocket.disconnect();
   }
@@ -155,23 +320,30 @@ export function disconnectSockets(): void {
 }
 
 /**
- * Helper to subscribe to an auction room with server acknowledgement.
+ * Helper to subscribe to an auction room with server acknowledgement and timeout.
  */
 export function subscribeAuctionRoom(
   auctionId: string
 ): Promise<AuctionSubscribeAck> {
-  const socket = getAuctionSocket();
+  const socket = connectAuctionSocket();
   return new Promise((resolve, reject) => {
-    if (!socket.connected) {
-      socket.connect();
-    }
-    socket.emit('auction:subscribe', { auctionId }, (ack: AuctionSubscribeAck) => {
-      if (ack?.ok) {
-        resolve(ack);
-      } else {
-        reject(new Error(ack?.code || 'SUBSCRIBE_FAILED'));
-      }
-    });
+    socket
+      .timeout(5000)
+      .emit(
+        'auction:subscribe',
+        { auctionId },
+        (err: Error | null, ack?: AuctionSubscribeAck) => {
+          if (err) {
+            reject(err);
+            return;
+          }
+          if (ack?.ok) {
+            resolve(ack);
+          } else {
+            reject(new Error(ack?.code || 'SUBSCRIBE_FAILED'));
+          }
+        }
+      );
   });
 }
 

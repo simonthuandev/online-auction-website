@@ -92,11 +92,19 @@ async function testAll() {
   console.log('  ✅ Idempotency key tests passed!\n');
 
   // ----------------------------------------------------
-  // Test 4: Socket Singletons (src/lib/socket.ts)
+  // Test 4: Socket Singletons, Dynamic Auth & Reconnect Recovery
   // ----------------------------------------------------
-  console.log('👉 [4/7] Testing Socket Singletons & Config...');
-  const { getAuctionSocket, getNotifSocket, SOCKET_AUCTION_URL, SOCKET_NOTIF_URL } =
-    await import('../src/lib/socket.ts');
+  console.log('👉 [4/7] Testing Socket Singletons, Dynamic Auth & Reconnect Recovery...');
+  const {
+    getAuctionSocket,
+    getNotifSocket,
+    connectAuctionSocket,
+    updateSocketAuthToken,
+    disconnectSockets,
+    SOCKET_AUCTION_URL,
+    SOCKET_NOTIF_URL,
+  } = await import('../src/lib/socket.ts');
+  const { tokenStorage: sockTokenStorage } = await import('../src/lib/tokenStorage.ts');
 
   assert.strictEqual(SOCKET_AUCTION_URL, 'http://localhost:3003/auctions');
   assert.strictEqual(SOCKET_NOTIF_URL, 'http://localhost:3006/notifications');
@@ -108,7 +116,41 @@ async function testAll() {
   const sockN1 = getNotifSocket();
   const sockN2 = getNotifSocket();
   assert.strictEqual(sockN1, sockN2, 'getNotifSocket must return singleton');
-  console.log('  ✅ Socket singletons tests passed!\n');
+
+  // Dynamic auth callback must always read latest token from tokenStorage
+  assert.strictEqual(typeof sockA1.auth, 'function', 'auctionSocket.auth must be dynamic callback');
+  sockTokenStorage.setTokens({ accessToken: 'dynamic-tok-1', refreshToken: 'rt-1' });
+  const authPayload1 = await new Promise((resolve) => sockA1.auth(resolve));
+  assert.deepStrictEqual(authPayload1, { token: 'dynamic-tok-1' });
+
+  // Verify updateSocketAuthToken recovers a disconnected-but-desired auctionSocket
+  let auctionConnectCalls = 0;
+  const origAuctionConnect = sockA1.connect.bind(sockA1);
+  sockA1.connect = () => {
+    auctionConnectCalls++;
+    return sockA1;
+  };
+  const origNotifConnect = sockN1.connect.bind(sockN1);
+  sockN1.connect = () => sockN1;
+  try {
+    connectAuctionSocket('dynamic-tok-1');
+    assert.strictEqual(auctionConnectCalls, 1, 'connectAuctionSocket must initiate connection');
+    sockTokenStorage.setTokens({ accessToken: 'dynamic-tok-2', refreshToken: 'rt-2' });
+    updateSocketAuthToken('dynamic-tok-2');
+    assert.strictEqual(
+      auctionConnectCalls,
+      2,
+      'updateSocketAuthToken must reconnect auctionSocket even when disconnected'
+    );
+    const authPayload2 = await new Promise((resolve) => sockA1.auth(resolve));
+    assert.deepStrictEqual(authPayload2, { token: 'dynamic-tok-2' });
+    disconnectSockets();
+    sockTokenStorage.clear();
+  } finally {
+    sockA1.connect = origAuctionConnect;
+    sockN1.connect = origNotifConnect;
+  }
+  console.log('  ✅ Socket singletons, dynamic auth & recovery tests passed!\n');
 
   // ----------------------------------------------------
   // Test 5: Single-Flight Refresh Token Mutex (src/api/client.ts)
@@ -158,7 +200,7 @@ async function testAll() {
   await new Promise((resolve) => server.listen(9877, resolve));
 
   try {
-    const { apiClient, setAuthCallbacks } = await import('../src/api/client.ts');
+    const { apiClient, refreshAccessToken, setAuthCallbacks } = await import('../src/api/client.ts');
     const { tokenStorage } = await import('../src/lib/tokenStorage.ts');
 
     apiClient.defaults.baseURL = 'http://localhost:9877';
@@ -173,14 +215,16 @@ async function testAll() {
       refreshToken: 'valid-refresh-token',
     });
 
-    // Fire 3 simultaneous requests
-    const [res1, res2, res3] = await Promise.all([
+    // Fire 3 simultaneous API requests + 1 direct socket refresh call
+    const [res1, res2, res3, directRefreshed] = await Promise.all([
       apiClient.get('/api/auction-bid/1'),
       apiClient.get('/api/auction-bid/2'),
       apiClient.get('/api/auction-bid/3'),
+      refreshAccessToken({ notifyOnFailure: false }),
     ]);
 
-    assert.strictEqual(refreshCalls, 1, 'Single-flight mutex must issue EXACTLY ONE refresh call');
+    assert.strictEqual(refreshCalls, 1, 'Single-flight mutex must issue EXACTLY ONE refresh call across Axios and Socket');
+    assert.strictEqual(directRefreshed, 'token-after-refresh');
     assert.strictEqual(serverRequestsWithExpired, 3, 'All 3 requests initially faced 401');
     assert.strictEqual(serverRequestsWithNew, 3, 'All 3 requests replayed with new token');
 

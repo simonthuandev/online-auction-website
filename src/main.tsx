@@ -5,10 +5,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
 import { store } from '@/store';
 import { setTokens } from '@/store/authSlice';
-import { setAuthCallbacks } from '@/api/client';
+import { refreshAccessToken, setAuthCallbacks } from '@/api/client';
 import { performLogout } from '@/features/auth/services/performLogout';
 import {
   setQueryClientForSockets,
+  setSocketRefreshHandler,
   updateSocketAuthToken,
   connectSockets,
 } from '@/lib/socket';
@@ -32,6 +33,8 @@ setAuthCallbacks({
     });
   },
 });
+
+setSocketRefreshHandler(() => refreshAccessToken({ notifyOnFailure: true }));
 
 // 4. Auto-connect sockets if an existing session token is stored
 const existingToken = tokenStorage.getAccessToken();

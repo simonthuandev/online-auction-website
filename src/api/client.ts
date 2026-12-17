@@ -53,6 +53,90 @@ export function setAuthCallbacks(callbacks: {
  * POST /api/auth/refresh is triggered. The remaining requests await the single promise.
  */
 let refreshPromise: Promise<string> | null = null;
+let failureNotifiedForCurrentRefresh = false;
+
+export interface RefreshAccessTokenOptions {
+  notifyOnFailure?: boolean;
+}
+
+function getRefreshFailureReason(refreshErr: unknown): string {
+  let reason = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  if (axios.isAxiosError(refreshErr)) {
+    const rawRfData = refreshErr.response?.data;
+    const rfData =
+      rawRfData && typeof rawRfData === 'object'
+        ? (rawRfData as Partial<ApiErrorEnvelope>)
+        : undefined;
+    const rfMsg = (typeof rfData?.message === 'string' ? rfData.message : '').toLowerCase();
+    if (rfMsg.includes('inactive') || rfMsg.includes('bị khóa')) {
+      reason = 'Tài khoản của bạn đã bị khóa hoặc không còn hoạt động';
+    }
+  }
+  return reason;
+}
+
+function emitAuthFailureOnce(reason: string): void {
+  if (failureNotifiedForCurrentRefresh) {
+    return;
+  }
+  failureNotifiedForCurrentRefresh = true;
+  authFailureCallback?.(reason);
+}
+
+/**
+ * Performs a single-flight access token refresh using the stored refresh token.
+ * Shared across Axios 401 interceptor and Socket.IO auth recovery.
+ */
+export async function refreshAccessToken(
+  options?: RefreshAccessTokenOptions
+): Promise<string> {
+  try {
+    if (!refreshPromise) {
+      failureNotifiedForCurrentRefresh = false;
+      refreshPromise = (async () => {
+        const currentRefreshToken = tokenStorage.getRefreshToken();
+        if (!currentRefreshToken) {
+          throw new Error('No refresh token available');
+        }
+
+        // Raw call via un-intercepted axios instance to avoid loops
+        const refreshBaseUrl = apiClient.defaults.baseURL || API_BASE_URL;
+        const { data } = await axios.post<{ accessToken: string; refreshToken?: string }>(
+          `${refreshBaseUrl}/api/auth/refresh`,
+          { refreshToken: currentRefreshToken },
+          { headers: { 'Content-Type': 'application/json' } }
+        );
+
+        if (!data?.accessToken) {
+          throw new Error('No access token returned from refresh');
+        }
+
+        const nextRefreshToken = data.refreshToken || currentRefreshToken;
+
+        // Update local storage
+        tokenStorage.setTokens({
+          accessToken: data.accessToken,
+          refreshToken: nextRefreshToken,
+        });
+
+        // Trigger subscribers (e.g. Redux store, sockets)
+        tokenRefreshedCallback?.(data.accessToken, nextRefreshToken);
+
+        return data.accessToken;
+      })().finally(() => {
+        refreshPromise = null;
+      });
+    }
+
+    return await refreshPromise;
+  } catch (refreshErr) {
+    tokenStorage.clear();
+    if (options?.notifyOnFailure) {
+      emitAuthFailureOnce(getRefreshFailureReason(refreshErr));
+    }
+    throw refreshErr;
+  }
+}
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -124,62 +208,14 @@ apiClient.interceptors.response.use(
       originalRequest._retry = true;
 
       try {
-        // If no refresh is in progress, initiate one
-        if (!refreshPromise) {
-          refreshPromise = (async () => {
-            const currentRefreshToken = tokenStorage.getRefreshToken();
-            if (!currentRefreshToken) {
-              throw new Error('No refresh token available');
-            }
-
-            // Raw call via un-intercepted axios instance to avoid loops
-            const refreshBaseUrl = apiClient.defaults.baseURL || API_BASE_URL;
-            const { data } = await axios.post<{ accessToken: string; refreshToken?: string }>(
-              `${refreshBaseUrl}/api/auth/refresh`,
-              { refreshToken: currentRefreshToken },
-              { headers: { 'Content-Type': 'application/json' } }
-            );
-
-            if (!data?.accessToken) {
-              throw new Error('No access token returned from refresh');
-            }
-
-            // Update local storage
-            tokenStorage.setTokens({
-              accessToken: data.accessToken,
-              refreshToken: data.refreshToken || currentRefreshToken,
-            });
-
-            // Trigger subscribers (e.g. Redux store, sockets)
-            tokenRefreshedCallback?.(data.accessToken, data.refreshToken || currentRefreshToken);
-
-            return data.accessToken;
-          })().finally(() => {
-            refreshPromise = null;
-          });
-        }
-
-        // Wait for the single in-flight refresh promise to resolve
-        const newAccessToken = await refreshPromise;
+        // Wait for the shared single-flight refresh promise to resolve
+        const newAccessToken = await refreshAccessToken({ notifyOnFailure: false });
 
         // Replay original request with new token
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshErr) {
-        tokenStorage.clear();
-        let reason = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-        if (axios.isAxiosError(refreshErr)) {
-          const rawRfData = refreshErr.response?.data;
-          const rfData =
-            rawRfData && typeof rawRfData === 'object'
-              ? (rawRfData as Partial<ApiErrorEnvelope>)
-              : undefined;
-          const rfMsg = (typeof rfData?.message === 'string' ? rfData.message : '').toLowerCase();
-          if (rfMsg.includes('inactive') || rfMsg.includes('bị khóa')) {
-            reason = 'Tài khoản của bạn đã bị khóa hoặc không còn hoạt động';
-          }
-        }
-        authFailureCallback?.(reason);
+        emitAuthFailureOnce(getRefreshFailureReason(refreshErr));
         return Promise.reject(normalizeError(refreshErr));
       }
     }

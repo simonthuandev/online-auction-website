@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  connectAuctionSocket,
   getAuctionSocket,
   subscribeAuctionRoom,
   unsubscribeAuctionRoom,
@@ -42,15 +43,43 @@ export function useAuctionSocket({
   const queryClient = useQueryClient();
   const socket = getAuctionSocket();
 
-  const [isConnected, setIsConnected] = useState<boolean>(() => socket.connected);
-  const [isSubscribed, setIsSubscribed] = useState<boolean>(false);
+  const subscribeSocketConnection = useCallback(
+    (onStoreChange: () => void) => {
+      socket.on('connect', onStoreChange);
+      socket.on('disconnect', onStoreChange);
+      return () => {
+        socket.off('connect', onStoreChange);
+        socket.off('disconnect', onStoreChange);
+      };
+    },
+    [socket]
+  );
+
+  const isConnected = useSyncExternalStore(
+    subscribeSocketConnection,
+    () => socket.connected,
+    () => false
+  );
+
+  const [subscribedAuctionId, setSubscribedAuctionId] = useState<string | null>(null);
   const [isPriceUpdated, setIsPriceUpdated] = useState<boolean>(false);
   const [latestBidderId, setLatestBidderId] = useState<string | null>(null);
   const [latestBidAmount, setLatestBidAmount] = useState<string | null>(null);
 
+  const isSubscribed = Boolean(
+    auctionId && enabled && isConnected && subscribedAuctionId === auctionId
+  );
+
   // Keep track of latest known version to prevent stale out-of-order socket packets
   const versionRef = useRef<number>(currentVersion);
   const highlightTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onBidUpdatedRef = useRef(onBidUpdated);
+  const onStatusChangedRef = useRef(onStatusChanged);
+
+  useEffect(() => {
+    onBidUpdatedRef.current = onBidUpdated;
+    onStatusChangedRef.current = onStatusChanged;
+  }, [onBidUpdated, onStatusChanged]);
 
   // Synchronize version when prop changes
   useEffect(() => {
@@ -63,10 +92,10 @@ export function useAuctionSocket({
     if (!auctionId || !enabled) return;
     try {
       const ack = await subscribeAuctionRoom(auctionId);
-      setIsSubscribed(Boolean(ack?.ok));
+      setSubscribedAuctionId(ack?.ok ? auctionId : null);
     } catch (err) {
       console.warn(`Failed to subscribe to auction:${auctionId}:`, err);
-      setIsSubscribed(false);
+      setSubscribedAuctionId((prev) => (prev === auctionId ? null : prev));
     }
   }, [auctionId, enabled]);
 
@@ -74,53 +103,43 @@ export function useAuctionSocket({
     if (!auctionId || !enabled) return;
 
     let isMounted = true;
+    let hasSeenConnectInEffect = socket.connected;
 
     const joinRoom = () => {
       subscribeAuctionRoom(auctionId)
         .then((ack) => {
           if (isMounted && ack?.ok) {
-            setIsSubscribed(true);
+            setSubscribedAuctionId(auctionId);
           }
         })
         .catch((err) => {
           if (isMounted) {
             console.warn(`Failed to subscribe to auction:${auctionId}:`, err);
-            setIsSubscribed(false);
+            setSubscribedAuctionId((prev) => (prev === auctionId ? null : prev));
           }
         });
     };
 
-    // 1. Initial subscribe asynchronously
-    joinRoom();
-
-    // 2. Track connection state
+    // 1. Track connection state & re-sync REST after any reconnect (auto or manual refresh)
     const handleConnect = () => {
-      setIsConnected(true);
+      if (hasSeenConnectInEffect) {
+        console.log(`⚡ Reconnected socket for auction:${auctionId}. Re-subscribing and invalidating...`);
+        void queryClient.invalidateQueries({
+          queryKey: AUCTION_QUERY_KEYS.detail(auctionId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
+        });
+      }
+      hasSeenConnectInEffect = true;
       joinRoom();
     };
 
     const handleDisconnect = () => {
-      setIsConnected(false);
-      setIsSubscribed(false);
+      setSubscribedAuctionId((prev) => (prev === auctionId ? null : prev));
     };
 
-    // On reconnect: invalidate queries and re-subscribe
-    const handleReconnect = () => {
-      console.log(`⚡ Reconnected socket for auction:${auctionId}. Re-subscribing and invalidating...`);
-      void queryClient.invalidateQueries({
-        queryKey: AUCTION_QUERY_KEYS.detail(auctionId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
-      });
-      joinRoom();
-    };
-
-    socket.on('connect', handleConnect);
-    socket.on('disconnect', handleDisconnect);
-    socket.io.on('reconnect', handleReconnect);
-
-    // 3. Handle auction:bid_updated (new bid placed)
+    // 2. Handle auction:bid_updated (new bid placed)
     const handleBidUpdated = (payload: AuctionBidUpdatedPayload) => {
       if (!payload || payload.auctionId !== auctionId) return;
 
@@ -171,10 +190,10 @@ export function useAuctionSocket({
         queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
       });
 
-      onBidUpdated?.(payload);
+      onBidUpdatedRef.current?.(payload);
     };
 
-    // 4. Handle auction:status_changed (PENDING -> ACTIVE or ACTIVE -> ENDED)
+    // 3. Handle auction:status_changed (PENDING -> ACTIVE or ACTIVE -> ENDED)
     const handleStatusChanged = (payload: AuctionStatusChangedPayload) => {
       if (!payload || payload.auctionId !== auctionId) return;
 
@@ -213,18 +232,26 @@ export function useAuctionSocket({
         queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
       });
 
-      onStatusChanged?.(payload);
+      onStatusChangedRef.current?.(payload);
     };
 
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
     socket.on('auction:bid_updated', handleBidUpdated);
     socket.on('auction:status_changed', handleStatusChanged);
+
+    // 4. Subscribe immediately if connected, otherwise initiate connection and subscribe on connect
+    if (socket.connected) {
+      joinRoom();
+    } else {
+      connectAuctionSocket();
+    }
 
     // 5. Cleanup on unmount or when auctionId changes
     return () => {
       isMounted = false;
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
-      socket.io.off('reconnect', handleReconnect);
       socket.off('auction:bid_updated', handleBidUpdated);
       socket.off('auction:status_changed', handleStatusChanged);
       unsubscribeAuctionRoom(auctionId);
@@ -232,7 +259,7 @@ export function useAuctionSocket({
         clearTimeout(highlightTimeoutRef.current);
       }
     };
-  }, [auctionId, enabled, queryClient, socket, subscribe, onBidUpdated, onStatusChanged]);
+  }, [auctionId, enabled, queryClient, socket]);
 
   return {
     isConnected,
