@@ -840,6 +840,8 @@ export interface components {
             /** @enum {unknown} */
             status: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
             paymentUrl?: string | null;
+            paymentMethod?: ("COD" | "VNPAY") | null;
+            expiresAt?: string | null;
         };
         Category: {
             /** Format: uuid */
