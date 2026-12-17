@@ -1,4 +1,8 @@
-import type { PaymentMethod, PaymentStatus } from '../../../contracts/api.generated.ts';
+import type {
+  Payment,
+  PaymentMethod,
+  PaymentStatus,
+} from '../../../contracts/api.generated.ts';
 import { generateIdempotencyKey } from '../../../lib/idempotency.ts';
 
 /**
@@ -313,6 +317,39 @@ export function classifyVnpayReturnResponse(
       VNPAY_FAILURE_MESSAGES[rspCode] ??
       `Giao dịch VNPay chưa hoàn tất (mã phản hồi ${rspCode}). Bạn có thể quay lại đơn hàng để thanh toán lại.`,
   };
+}
+
+/**
+ * Resolves the payment method from backend metadata without guessing COD when
+ * paymentMethod is missing or a VNPay attempt has expired/failed (paymentUrl === null).
+ */
+export function resolvePaymentMethod(
+  payment?: Pick<Payment, 'paymentMethod' | 'paymentUrl'> | null
+): PaymentMethod | null {
+  if (!payment) return null;
+  if (payment.paymentMethod === 'COD' || payment.paymentMethod === 'VNPAY') {
+    return payment.paymentMethod;
+  }
+  if (isSafePaymentRedirectUrl(payment.paymentUrl)) {
+    return 'VNPAY';
+  }
+  return null;
+}
+
+/**
+ * Determines whether the buyer can create a new payment attempt.
+ * Allowed when no payment exists yet (404) or when the latest attempt is EXPIRED / FAILED.
+ */
+export function canRetryPayment(
+  payment: Pick<Payment, 'status'> | undefined,
+  isNoPaymentYet: boolean
+): boolean {
+  return (
+    isNoPaymentYet ||
+    !payment ||
+    payment.status === 'FAILED' ||
+    payment.status === 'EXPIRED'
+  );
 }
 
 /**

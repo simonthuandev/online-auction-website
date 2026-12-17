@@ -19,6 +19,8 @@ async function testPaymentModule() {
     isSafePaymentRedirectUrl,
     getOrCreatePaymentKey,
     shouldPollPayment,
+    resolvePaymentMethod,
+    canRetryPayment,
     buildCreatePaymentBody,
     getPaymentStatusMeta,
     VNPAY_PENDING_ORDER_STORAGE_KEY,
@@ -88,7 +90,33 @@ async function testPaymentModule() {
 
   assert.strictEqual(getPaymentStatusMeta('PENDING').label, 'Đang chờ xác nhận');
   assert.strictEqual(getPaymentStatusMeta('SUCCESS').label, 'Thanh toán thành công');
-  console.log('  ✅ Strict body & polling rules passed!\n');
+
+  // Disambiguate VNPay EXPIRED / FAILED vs COD PENDING (never guess COD when URL is null)
+  assert.strictEqual(
+    resolvePaymentMethod({ paymentMethod: 'VNPAY', paymentUrl: null }),
+    'VNPAY',
+    'Expired/failed VNPay attempt with paymentUrl=null must still resolve to VNPAY'
+  );
+  assert.strictEqual(
+    resolvePaymentMethod({ paymentMethod: 'COD', paymentUrl: null }),
+    'COD'
+  );
+  assert.strictEqual(
+    resolvePaymentMethod({ paymentUrl: 'https://sandbox.vnpayment.vn/pay' }),
+    'VNPAY'
+  );
+  assert.strictEqual(
+    resolvePaymentMethod({ paymentMethod: null, paymentUrl: null }),
+    null,
+    'Missing paymentMethod with paymentUrl=null must return null, never guess COD'
+  );
+
+  assert.strictEqual(canRetryPayment(undefined, true), true);
+  assert.strictEqual(canRetryPayment({ status: 'EXPIRED' }, false), true);
+  assert.strictEqual(canRetryPayment({ status: 'FAILED' }, false), true);
+  assert.strictEqual(canRetryPayment({ status: 'PENDING' }, false), false);
+  assert.strictEqual(canRetryPayment({ status: 'SUCCESS' }, false), false);
+  console.log('  ✅ Strict body, method disambiguation & retry rules passed!\n');
 
   // ----------------------------------------------------
   // Test 4, 5, 6: API Integration (404 -> create COD -> reload PENDING -> 409 -> 501 -> confirmCod)
@@ -105,6 +133,24 @@ async function testPaymentModule() {
     });
     req.on('end', () => {
       res.setHeader('Content-Type', 'application/json');
+
+      if (req.url === '/api/payments/order/ord-vnp-expired' && req.method === 'GET') {
+        res.statusCode = 200;
+        res.end(
+          JSON.stringify({
+            id: 'pay-vnp-exp',
+            orderId: 'ord-vnp-expired',
+            userId: 'buyer-1',
+            amount: '1500000',
+            currency: 'VND',
+            status: 'EXPIRED',
+            paymentUrl: null,
+            paymentMethod: 'VNPAY',
+            expiresAt: '2026-12-17T11:30:00.000Z',
+          })
+        );
+        return;
+      }
 
       if (req.url === '/api/payments/order/ord-1' && req.method === 'GET') {
         if (!paymentCreated) {
@@ -239,7 +285,14 @@ async function testPaymentModule() {
       err409 = e;
     }
     assert.strictEqual(getOrderErrorStatusCode(err409), 409);
-    console.log('  ✅ VNPay URL, 501, and 409 handling passed!\n');
+
+    // Expired VNPay attempt lookup must keep VNPAY method & allow retry
+    const expiredVnpayLookup = await paymentApi.getPaymentByOrderId('ord-vnp-expired');
+    assert.strictEqual(expiredVnpayLookup.status, 'EXPIRED');
+    assert.strictEqual(expiredVnpayLookup.paymentUrl, null);
+    assert.strictEqual(resolvePaymentMethod(expiredVnpayLookup), 'VNPAY');
+    assert.strictEqual(canRetryPayment(expiredVnpayLookup, false), true);
+    console.log('  ✅ VNPay URL, expired retry lookup, 501, and 409 handling passed!\n');
 
     // 6. confirmCod API method
     console.log('👉 [6/9] Testing confirmCod API Method...');

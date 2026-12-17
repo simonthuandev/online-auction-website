@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { Order, Payment, PaymentMethod } from '@/contracts/api.generated';
+import type { Order, PaymentMethod } from '@/contracts/api.generated';
 import { ApiError } from '@/api/client';
 import { formatLocalTime } from '@/lib/time';
-import { ErrorState, Skeleton } from '@/components/common';
+import { ErrorState, Skeleton, StatusBadge } from '@/components/common';
 import {
   formatOrderAmount,
   getOrderErrorStatusCode,
@@ -14,10 +14,12 @@ import { invalidateOrderQueries } from '@/features/orders/hooks/useOrders';
 import { useCreatePayment, usePaymentByOrder } from './hooks/usePayments';
 import {
   buildCreatePaymentBody,
+  canRetryPayment,
   getOrCreatePaymentKey,
   getPaymentStatusMeta,
   isSafePaymentRedirectUrl,
   isVnpayEnabled,
+  resolvePaymentMethod,
   saveVnpayPendingOrderId,
   type IdempotencyKeyState,
 } from './utils/paymentHelpers';
@@ -200,20 +202,41 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
   }
 
   const hasExistingPayment = Boolean(payment && !isNoPaymentYet);
-  const canCreateNewPayment =
-    isNoPaymentYet ||
-    !payment ||
-    payment.status === 'FAILED' ||
-    payment.status === 'EXPIRED';
+  const canCreateNewPayment = canRetryPayment(
+    isNoPaymentYet ? undefined : payment,
+    isNoPaymentYet
+  );
 
   const statusMeta = payment ? getPaymentStatusMeta(payment.status) : null;
-  // Defensive optional read: OpenAPI Payment schema does not declare expiresAt
-  const expiresAt = payment
-    ? (payment as Payment & { expiresAt?: string }).expiresAt
-    : undefined;
+  const resolvedMethod = resolvePaymentMethod(payment);
+  const expiresAt = payment?.expiresAt ?? undefined;
   const hasVnpayPendingUrl =
     payment?.status === 'PENDING' &&
+    resolvedMethod === 'VNPAY' &&
     isSafePaymentRedirectUrl(payment.paymentUrl);
+  const isCodPending =
+    payment?.status === 'PENDING' && resolvedMethod === 'COD';
+
+  const existingStatusDescription = (() => {
+    if (!payment || !statusMeta) return '';
+    if (hasVnpayPendingUrl) {
+      return 'Yêu cầu thanh toán VNPay đang chờ hoàn tất. Nếu bạn vừa thanh toán xong trên cổng VNPay, vui lòng chờ hệ thống ghi nhận IPN (hoặc đợi phiên hết hạn để tạo giao dịch mới).';
+    }
+    if (isCodPending) {
+      return 'Yêu cầu thanh toán COD (100% giá trị đơn hàng) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận sau khi thu tiền mặt.';
+    }
+    if (payment.status === 'EXPIRED') {
+      return resolvedMethod === 'VNPAY'
+        ? 'Phiên thanh toán VNPay trước đó đã hết hạn. Bạn có thể chọn phương thức bên dưới để tạo yêu cầu thanh toán mới.'
+        : 'Phiên thanh toán trước đó đã hết hạn. Bạn có thể chọn phương thức bên dưới để tạo yêu cầu thanh toán mới.';
+    }
+    if (payment.status === 'FAILED') {
+      return resolvedMethod === 'VNPAY'
+        ? 'Giao dịch thanh toán VNPay trước đó không thành công hoặc đã bị hủy. Bạn có thể chọn phương thức bên dưới để thử lại.'
+        : 'Giao dịch thanh toán trước đó không thành công. Bạn có thể chọn phương thức bên dưới để thử lại.';
+    }
+    return statusMeta.description;
+  })();
 
   return (
     <div className="bg-surface border border-ink rounded-lg p-5 space-y-5">
@@ -253,16 +276,21 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       {hasExistingPayment && payment && statusMeta && (
         <div className="rounded-lg border border-hairline bg-canvas p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${statusMeta.className}`}
-            >
-              {payment.status === 'SUCCESS' ? (
-                <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5]" />
-              ) : (
-                <Clock className="h-3.5 w-3.5 stroke-[1.5]" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              {resolvedMethod && (
+                <StatusBadge domain="paymentMethod" status={resolvedMethod} />
               )}
-              {statusMeta.label}
-            </span>
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${statusMeta.className}`}
+              >
+                {payment.status === 'SUCCESS' ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                ) : (
+                  <Clock className="h-3.5 w-3.5 stroke-[1.5]" />
+                )}
+                {statusMeta.label}
+              </span>
+            </div>
 
             <span className="text-xs text-muted">
               Mã GD:{' '}
@@ -271,14 +299,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
           </div>
 
           <p className="text-xs sm:text-sm text-ink/85 leading-relaxed">
-            {payment.status === 'PENDING'
-              ? hasVnpayPendingUrl
-                ? 'Yêu cầu thanh toán VNPay đang chờ hoàn tất. Nếu bạn vừa thanh toán xong, hệ thống sẽ cập nhật sau khi nhận IPN.'
-                : 'Yêu cầu thanh toán COD (100% giá trị đơn hàng) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận sau khi thu tiền mặt.'
-              : statusMeta.description}
+            {existingStatusDescription}
           </p>
 
-          {expiresAt && (
+          {payment.status === 'PENDING' && expiresAt && (
             <p className="text-xs text-muted">
               Thời hạn thanh toán:{' '}
               <span className="num font-semibold text-ink">
