@@ -4,7 +4,7 @@ import type { Product } from '@/contracts/api.generated';
 import { AppImage } from '@/components/common';
 import { StatusBadge } from './StatusBadge';
 import { ConditionBadge } from './ConditionBadge';
-import { ArrowRight, Tag } from 'lucide-react';
+import { ArrowRight, FileCheck2, Tag } from 'lucide-react';
 
 export interface ProductCardProps {
   product: Product;
@@ -42,11 +42,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
       <div className="flex flex-col flex-1 p-4 justify-between gap-4">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs text-muted font-medium truncate">
-            <Tag className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
-            <span className="truncate">
-              {product.category?.name ?? 'Chưa phân loại'}
+          <div className="flex items-center justify-between gap-2 text-xs text-muted font-medium">
+            <span className="inline-flex items-center gap-1.5 truncate min-w-0">
+              <Tag className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
+              <span className="truncate">
+                {product.category?.name ?? 'Chưa phân loại'}
+              </span>
             </span>
+            {product.appraisal?.documentUrl && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#EAF5EE] border border-[#CBE5D4] text-[10px] font-semibold text-emerald shrink-0">
+                <FileCheck2 className="h-3 w-3 stroke-[1.75]" />
+                <span>Thẩm định</span>
+              </span>
+            )}
           </div>
 
           <h3 className="font-semibold text-ink line-clamp-2 text-sm sm:text-base leading-snug group-hover:text-vermilion transition-colors">
