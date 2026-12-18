@@ -115,15 +115,16 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Row 2: Status Tabs */}
+      {/* Row 2: Segmented Status Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          className="flex items-center gap-2 overflow-x-auto no-scrollbar"
+          className="inline-flex items-center gap-1 p-1.5 rounded-xl bg-surface-low border border-hairline overflow-x-auto no-scrollbar max-w-full"
           role="tablist"
           aria-label="Lọc trạng thái phiên đấu giá"
         >
           {STATUS_TABS.map((tab) => {
             const isSelected = filters.status === tab.id;
+            const isLiveTab = tab.id === 'ACTIVE';
             return (
               <button
                 key={tab.id ?? 'ALL'}
@@ -131,13 +132,19 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onFilterChange({ status: tab.id })}
-                className={`h-9 px-4 rounded-lg text-sm whitespace-nowrap transition-colors ${
+                className={`h-10 px-4 rounded-lg text-sm whitespace-nowrap inline-flex items-center gap-2 transition-all ${
                   isSelected
-                    ? 'bg-ink text-white font-semibold'
-                    : 'bg-surface border border-hairline text-ink hover:border-ink font-medium'
+                    ? 'bg-surface text-ink font-bold shadow-xs'
+                    : 'text-muted hover:text-ink font-semibold'
                 }`}
               >
-                {tab.label}
+                {isLiveTab && (
+                  <span
+                    className="w-2 h-2 rounded-full bg-danger animate-pulse shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -150,28 +157,28 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
               setPriceError(null);
               onResetFilters();
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-vermilion hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline whitespace-nowrap"
           >
-            <RotateCcw className="h-3.5 w-3.5 stroke-[1.75]" />
+            <RotateCcw className="h-4 w-4 stroke-[1.75]" />
             <span>Đặt lại bộ lọc</span>
           </button>
         )}
       </div>
 
       {/* Row 3: Search + Category AppSelect + Sort AppSelect + Price Range (min/max) */}
-      <div className="bg-surface border border-hairline rounded-lg p-3.5 sm:p-4 space-y-3">
+      <div className="bg-surface border border-hairline rounded-2xl shadow-xs p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-center">
           {/* Search Input */}
           <div className="xl:col-span-3">
-            <label className="relative flex items-center gap-2 h-10 px-3 rounded-lg bg-canvas border border-hairline focus-within:bg-surface focus-within:border-ink transition-colors">
-              <Search className="w-4 h-4 text-muted shrink-0 stroke-[1.5]" />
+            <label className="relative flex items-center gap-2 h-11 px-3.5 rounded-xl bg-surface-low border border-hairline focus-within:bg-surface focus-within:border-primary transition-colors">
+              <Search className="w-4 h-4 text-muted shrink-0 stroke-[1.75]" />
               <input
                 type="text"
                 value={localSearch}
                 onChange={(e) => setLocalSearch(e.target.value)}
                 placeholder="Tìm tên sản phẩm..."
                 aria-label="Tìm phiên đấu giá theo tên sản phẩm"
-                className="w-full bg-transparent text-xs sm:text-sm text-ink placeholder:text-muted outline-none"
+                className="w-full bg-transparent text-sm text-ink placeholder:text-subtle outline-none"
               />
               {localSearch && (
                 <button
@@ -183,7 +190,7 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
                   className="text-muted hover:text-ink transition-colors"
                   aria-label="Xóa tìm kiếm"
                 >
-                  <X className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <X className="h-4 w-4 stroke-[1.75]" />
                 </button>
               )}
             </label>
@@ -202,9 +209,9 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
               searchPlaceholder="Tìm nhanh danh mục..."
               emptyMessage="Không tìm thấy danh mục."
               disabled={isLoadingCategories}
-              prefixIcon={<Folder className="h-4 w-4 stroke-[1.5]" />}
+              prefixIcon={<Folder className="h-4 w-4 stroke-[1.75]" />}
               ariaLabel="Lọc theo danh mục"
-              triggerClassName="h-10 bg-surface"
+              triggerClassName="h-11 bg-surface rounded-xl text-sm"
             />
           </div>
 
@@ -216,16 +223,16 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
                 onFilterChange({ sort: val as AuctionSortOption })
               }
               options={sortOptions}
-              prefixIcon={<ArrowUpDown className="h-4 w-4 stroke-[1.5]" />}
+              prefixIcon={<ArrowUpDown className="h-4 w-4 stroke-[1.75]" />}
               ariaLabel="Sắp xếp phiên đấu giá"
-              triggerClassName="h-10 bg-surface"
+              triggerClassName="h-11 bg-surface rounded-xl text-sm"
             />
           </div>
 
           {/* Min / Max Price Inputs */}
           <form
             onSubmit={handleApplyPriceRange}
-            className="xl:col-span-3 flex items-center gap-1.5"
+            className="xl:col-span-3 flex items-center gap-2"
           >
             <input
               type="text"
@@ -237,9 +244,9 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
               }}
               placeholder="Giá từ (₫)"
               aria-label="Giá tối thiểu (VND)"
-              className="num w-full min-w-0 h-10 px-2.5 text-xs rounded-lg border border-hairline bg-canvas text-ink placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors"
+              className="num w-full min-w-0 h-11 px-3 text-sm rounded-xl border border-hairline bg-surface-low text-ink placeholder:text-subtle focus:bg-surface focus:border-primary outline-none transition-colors"
             />
-            <span className="text-muted text-xs shrink-0">–</span>
+            <span className="text-muted text-sm shrink-0">–</span>
             <input
               type="text"
               inputMode="numeric"
@@ -250,11 +257,11 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
               }}
               placeholder="Đến (₫)"
               aria-label="Giá tối đa (VND)"
-              className="num w-full min-w-0 h-10 px-2.5 text-xs rounded-lg border border-hairline bg-canvas text-ink placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors"
+              className="num w-full min-w-0 h-11 px-3 text-sm rounded-xl border border-hairline bg-surface-low text-ink placeholder:text-subtle focus:bg-surface focus:border-primary outline-none transition-colors"
             />
             <button
               type="submit"
-              className="h-10 px-3 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold shrink-0 transition-colors"
+              className="h-11 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold shrink-0 transition-colors"
             >
               Lọc
             </button>
@@ -262,7 +269,7 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
         </div>
 
         {priceError && (
-          <p className="text-xs font-medium text-vermilion" role="alert">
+          <p className="text-xs sm:text-sm font-medium text-danger-strong" role="alert">
             {priceError}
           </p>
         )}
@@ -272,11 +279,11 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
           filters.search ||
           filters.minPrice ||
           filters.maxPrice) && (
-          <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-hairline text-xs">
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-hairline text-xs sm:text-sm">
             <span className="text-muted font-medium">Đang áp dụng:</span>
 
             {filters.categoryId && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium">
                 <span>
                   Danh mục:{' '}
                   {categories.find((c) => c.id === filters.categoryId)?.name ||
@@ -286,15 +293,15 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
                   type="button"
                   onClick={() => onFilterChange({ categoryId: undefined })}
                   aria-label="Bỏ lọc danh mục"
-                  className="text-muted hover:text-ink"
+                  className="text-on-primary-container/70 hover:text-ink"
                 >
-                  <X className="h-3 w-3 stroke-[1.5]" />
+                  <X className="h-3.5 w-3.5 stroke-[1.75]" />
                 </button>
               </span>
             )}
 
             {(filters.minPrice || filters.maxPrice) && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium">
                 <span className="num">
                   Giá:{' '}
                   {filters.minPrice ? formatVnd(filters.minPrice) : '0 ₫'} –{' '}
@@ -306,15 +313,15 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
                     onFilterChange({ minPrice: undefined, maxPrice: undefined })
                   }
                   aria-label="Bỏ lọc khoảng giá"
-                  className="text-muted hover:text-ink"
+                  className="text-on-primary-container/70 hover:text-ink"
                 >
-                  <X className="h-3 w-3 stroke-[1.5]" />
+                  <X className="h-3.5 w-3.5 stroke-[1.75]" />
                 </button>
               </span>
             )}
 
             {filters.search && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium">
                 <span>Từ khóa: &ldquo;{filters.search}&rdquo;</span>
                 <button
                   type="button"
@@ -323,9 +330,9 @@ export const AuctionFilters: React.FC<AuctionFiltersProps> = ({
                     onFilterChange({ search: undefined });
                   }}
                   aria-label="Bỏ lọc từ khóa"
-                  className="text-muted hover:text-ink"
+                  className="text-on-primary-container/70 hover:text-ink"
                 >
-                  <X className="h-3 w-3 stroke-[1.5]" />
+                  <X className="h-3.5 w-3.5 stroke-[1.75]" />
                 </button>
               </span>
             )}

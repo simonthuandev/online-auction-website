@@ -12,6 +12,7 @@ import { ArrowRight, ShieldCheck, UserCheck } from 'lucide-react';
 
 export interface AuctionCardProps {
   auction: Auction;
+  categoryName?: string;
   onCountdownZero?: () => void;
 }
 
@@ -20,6 +21,7 @@ export const DEFAULT_AUCTION_PLACEHOLDER =
 
 export const AuctionCard: React.FC<AuctionCardProps> = ({
   auction,
+  categoryName,
   onCountdownZero,
 }) => {
   const queryClient = useQueryClient();
@@ -48,11 +50,11 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({
     : auction.currentPrice ?? '0';
 
   return (
-    <article className="group bg-surface border border-hairline rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors">
+    <article className="group bg-surface border border-hairline rounded-2xl overflow-hidden flex flex-col shadow-xs hover:shadow-md hover:border-primary/40 transition-all">
       {/* 4:3 Thumbnail */}
       <Link
         to={`/auctions/${auction.id}`}
-        className="relative aspect-[4/3] bg-stone overflow-hidden border-b border-hairline block"
+        className="relative aspect-[4/3] bg-surface-low overflow-hidden border-b border-hairline block"
         tabIndex={-1}
       >
         <AppImage
@@ -65,63 +67,30 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({
         <div className="absolute top-3 left-3">
           <AuctionStatusBadge status={auction.status} size="sm" />
         </div>
+
+        {(isActive || isPending) && (
+          <div className="absolute top-3 right-3">
+            <CountdownTimer
+              variant="overlay"
+              targetTime={isActive ? auction.endTime : auction.startTime}
+              onZero={handleCountdownZero}
+            />
+          </div>
+        )}
       </Link>
 
       {/* Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+      <div className="p-5 flex-1 flex flex-col justify-between gap-4">
         <div className="space-y-2">
-          {/* Countdown / Phase Line */}
-          <div className="flex items-center justify-between gap-2 text-xs min-h-[20px]">
-            {isActive && (
-              <>
-                <span className="text-muted">Còn lại</span>
-                <CountdownTimer
-                  targetTime={auction.endTime}
-                  size="sm"
-                  onZero={handleCountdownZero}
-                />
-              </>
-            )}
-
-            {isPending && (
-              <>
-                <span className="text-muted">Mở sau</span>
-                <CountdownTimer
-                  targetTime={auction.startTime}
-                  size="sm"
-                  onZero={handleCountdownZero}
-                />
-              </>
-            )}
-
-            {isEnded && (
-              <>
-                <span className="text-muted">Kết quả</span>
-                <span className="font-medium text-ink inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald stroke-[1.5]" />
-                  <span>
-                    {auction.winnerId ? 'Đã có người thắng' : 'Không có lượt trả'}
-                  </span>
-                </span>
-              </>
-            )}
-
-            {isCancelled && (
-              <span className="text-vermilion font-medium">
-                Phiên đấu giá đã bị hủy
-              </span>
-            )}
-
-            {isInitializing && (
-              <span className="text-amber font-medium">
-                Đang khởi tạo phiên...
-              </span>
-            )}
-          </div>
+          {categoryName && (
+            <p className="text-xs font-bold uppercase tracking-wide text-primary truncate">
+              {categoryName}
+            </p>
+          )}
 
           {/* Title */}
           <h2
-            className="text-sm font-semibold text-ink line-clamp-2 leading-snug group-hover:text-vermilion transition-colors"
+            className="text-base sm:text-[17px] font-bold text-ink line-clamp-2 leading-snug group-hover:text-primary transition-colors"
             title={auction.productTitle ?? 'Sản phẩm đấu giá'}
           >
             <Link
@@ -133,48 +102,82 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({
           </h2>
 
           {isLeading && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald/10 text-emerald border border-emerald/25 text-[11px] font-semibold">
-              <UserCheck className="h-3 w-3 stroke-[1.75]" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-soft text-emerald-strong border border-emerald-border text-xs font-semibold">
+              <UserCheck className="h-3.5 w-3.5 stroke-[1.75]" />
               <span>Bạn đang dẫn đầu</span>
             </span>
+          )}
+
+          {isEnded && (
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-strong">
+              <ShieldCheck className="h-4 w-4 stroke-[1.75]" />
+              <span>
+                {auction.winnerId ? 'Đã có người thắng' : 'Không có lượt trả'}
+              </span>
+            </div>
+          )}
+
+          {isCancelled && (
+            <p className="text-xs text-danger-strong font-semibold">
+              Phiên đấu giá đã bị hủy
+            </p>
+          )}
+
+          {isInitializing && (
+            <p className="text-xs text-amber-strong font-semibold">
+              Đang khởi tạo phiên...
+            </p>
           )}
         </div>
 
         {/* Pricing & Action */}
-        <div className="pt-3 border-t border-hairline space-y-3">
-          <div className="space-y-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs text-muted">
-                {isEnded ? 'Giá chốt' : 'Giá hiện tại'}
-              </span>
-              <span className="num text-base font-bold text-ink">
-                {formatVnd(displayPrice)}
-              </span>
-            </div>
+        <div className="space-y-3">
+          <div className="bg-surface-low rounded-xl p-3.5 space-y-1">
+            <span className="block text-xs font-medium text-muted">
+              {isEnded
+                ? 'Giá chốt'
+                : isPending
+                ? 'Giá khởi điểm'
+                : 'Giá hiện tại'}
+            </span>
+            <span className="block num text-xl font-extrabold text-primary">
+              {formatVnd(displayPrice)}
+            </span>
+          </div>
 
-            <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
-              <span>
-                Khởi điểm:{' '}
-                <span className="num">
-                  {formatVnd(auction.startingPrice ?? '0')}
-                </span>
+          <div className="flex items-center justify-between gap-2 text-xs text-muted px-0.5">
+            <span>
+              Khởi điểm:{' '}
+              <span className="num font-semibold text-ink">
+                {formatVnd(auction.startingPrice ?? '0')}
               </span>
-              <span>
-                +<span className="num">{formatVnd(auction.bidIncrement ?? '0')}</span>
+            </span>
+            <span>
+              Bước giá:{' '}
+              <span className="num font-semibold text-ink">
+                +{formatVnd(auction.bidIncrement ?? '0')}
               </span>
-            </div>
+            </span>
           </div>
 
           <Link
             to={`/auctions/${auction.id}`}
-            className={`w-full h-10 rounded-lg text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-colors ${
               isActive
-                ? 'bg-vermilion hover:bg-vermilion/90 text-white'
-                : 'bg-surface border border-hairline hover:border-ink text-ink'
+                ? 'bg-primary hover:bg-primary-hover text-white shadow-xs'
+                : isPending
+                ? 'bg-surface-low hover:bg-primary-container text-on-primary-container border border-primary/15'
+                : 'bg-surface hover:bg-surface-low border border-outline text-ink'
             }`}
           >
-            <span>{isActive ? 'Vào phòng đấu giá' : 'Xem chi tiết'}</span>
-            <ArrowRight className="w-4 h-4 stroke-[1.5]" />
+            <span>
+              {isActive
+                ? 'Xem phòng đấu giá'
+                : isPending
+                ? 'Xem chi tiết phiên'
+                : 'Xem chi tiết'}
+            </span>
+            <ArrowRight className="w-4 h-4 stroke-[1.75]" />
           </Link>
         </div>
       </div>
