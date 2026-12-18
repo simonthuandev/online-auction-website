@@ -17,6 +17,7 @@ async function testAuctionModule() {
   const {
     parseAuctionFilters,
     buildAuctionFilterParams,
+    toAuctionApiParams,
     getAuctionStatusMeta,
     maskBidderId,
     isUserLeadingBidder,
@@ -168,11 +169,14 @@ async function testAuctionModule() {
   // ----------------------------------------------------
   console.log('👉 [6/6] Testing Auction API Client via Mock HTTP Server...');
 
+  let lastAuctionsUrl = '';
+
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, `http://${req.headers.host}`);
     res.setHeader('Content-Type', 'application/json');
 
     if (url.pathname === '/api/auctions' && req.method === 'GET') {
+      lastAuctionsUrl = req.url;
       res.writeHead(200);
       res.end(
         JSON.stringify({
@@ -234,7 +238,48 @@ async function testAuctionModule() {
     assert(bidsRes.items.length > 0);
     assert.strictEqual(bidsRes.items[0].id, 'bid-007');
     assert.strictEqual(bidsRes.items[0].bidderId, 'user-bidder-lead');
-    console.log('  ✅ Mock server API client verification passed!\n');
+
+    // 6.4 Advanced filters & sort parsing, validation, and forwarding [Batch 5]
+    const advAuctionParsed = parseAuctionFilters(
+      new URLSearchParams(
+        'status=ACTIVE&categoryId=cat-watch&minPrice=500000&maxPrice=2500000&sort=price_desc'
+      )
+    );
+    assert.strictEqual(advAuctionParsed.status, 'ACTIVE');
+    assert.strictEqual(advAuctionParsed.categoryId, 'cat-watch');
+    assert.strictEqual(advAuctionParsed.minPrice, '500000');
+    assert.strictEqual(advAuctionParsed.maxPrice, '2500000');
+    assert.strictEqual(advAuctionParsed.sort, 'price_desc');
+
+    const invalidRangeParsed = parseAuctionFilters(
+      new URLSearchParams('minPrice=900000&maxPrice=100000&sort=bogus')
+    );
+    assert.strictEqual(invalidRangeParsed.minPrice, undefined);
+    assert.strictEqual(invalidRangeParsed.maxPrice, undefined);
+    assert.strictEqual(invalidRangeParsed.sort, 'newest');
+
+    const defaultRebuilt = buildAuctionFilterParams({
+      page: 1,
+      pageSize: 12,
+      sort: 'newest',
+    });
+    assert.strictEqual(defaultRebuilt.get('sort'), null);
+
+    const rebuiltAdvAuction = buildAuctionFilterParams(advAuctionParsed);
+    assert.strictEqual(rebuiltAdvAuction.get('categoryId'), 'cat-watch');
+    assert.strictEqual(rebuiltAdvAuction.get('minPrice'), '500000');
+    assert.strictEqual(rebuiltAdvAuction.get('maxPrice'), '2500000');
+    assert.strictEqual(rebuiltAdvAuction.get('sort'), 'price_desc');
+
+    await auctionApi.getAuctions(toAuctionApiParams(advAuctionParsed));
+    const forwardedAuctionUrl = new URL(`http://127.0.0.1${lastAuctionsUrl}`);
+    assert.strictEqual(forwardedAuctionUrl.searchParams.get('status'), 'ACTIVE');
+    assert.strictEqual(forwardedAuctionUrl.searchParams.get('categoryId'), 'cat-watch');
+    assert.strictEqual(forwardedAuctionUrl.searchParams.get('minPrice'), '500000');
+    assert.strictEqual(forwardedAuctionUrl.searchParams.get('maxPrice'), '2500000');
+    assert.strictEqual(forwardedAuctionUrl.searchParams.get('sort'), 'price_desc');
+
+    console.log('  ✅ Mock server API client & advanced filter/sort verification passed!\n');
   } finally {
     server.close();
   }
