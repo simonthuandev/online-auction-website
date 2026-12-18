@@ -7,6 +7,7 @@ import { paymentApi } from '@/api/payment.api';
 import { formatVnd } from '@/lib/money';
 import { formatLocalTime } from '@/lib/time';
 import { StatusBadge } from '@/components/common';
+import { resolvePaymentMethod } from '@/features/payments/utils/paymentHelpers';
 import { useAdminConfirmCod } from '../hooks/useAdmin';
 import {
   AlertCircle,
@@ -109,17 +110,11 @@ export const CodConfirmPanel: React.FC = () => {
 
   const paymentMeta = payment
     ? (payment as Payment & {
-        paymentMethod?: string;
-        method?: string;
         createdAt?: string;
-        expiresAt?: string;
+        expiresAt?: string | null;
       })
     : null;
-  const resolvedMethod = payment
-    ? (paymentMeta?.paymentMethod ??
-      paymentMeta?.method ??
-      (payment.paymentUrl ? 'VNPAY' : 'COD'))
-    : undefined;
+  const resolvedMethod = resolvePaymentMethod(payment);
   const isCodPending =
     Boolean(payment) &&
     resolvedMethod === 'COD' &&
@@ -282,7 +277,15 @@ export const CodConfirmPanel: React.FC = () => {
             </div>
           ) : (
             <div className="p-3.5 rounded-lg bg-stone border border-hairline text-xs sm:text-sm text-muted">
-              Giao dịch này không ở trạng thái chờ xác nhận thu tiền COD.
+              {resolvedMethod === 'VNPAY'
+                ? payment.status === 'EXPIRED'
+                  ? 'Phiên thanh toán VNPay này đã hết hạn và không áp dụng xác nhận COD. Người mua có thể chọn thanh toán lại trên trang chi tiết đơn hàng.'
+                  : payment.status === 'FAILED'
+                    ? 'Giao dịch VNPay này đã thất bại/bị hủy và không áp dụng xác nhận COD. Người mua có thể tạo lại yêu cầu thanh toán mới.'
+                    : 'Giao dịch này đang sử dụng phương thức VNPay, không thể xác nhận thu tiền COD.'
+                : payment.status === 'EXPIRED'
+                  ? 'Yêu cầu thanh toán COD này đã hết hạn. Người mua cần tạo lại yêu cầu thanh toán mới.'
+                  : 'Giao dịch này không ở trạng thái chờ xác nhận thu tiền COD.'}
             </div>
           )}
         </section>

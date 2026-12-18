@@ -47,11 +47,14 @@ export const AuctionDetailPage: React.FC = () => {
     isPriceUpdated,
     latestBidderId: socketLatestBidderId,
     isConnected: isSocketConnected,
+    isSubscribed: isSocketSubscribed,
   } = useAuctionSocket({
     auctionId: auction?.id,
     currentVersion: auction?.version ?? 0,
     enabled: Boolean(auction?.id),
   });
+
+  const isRealtimeReady = isSocketConnected && isSocketSubscribed;
 
   const handleCountdownZero = useCallback(() => {
     void refetchAuction();
@@ -309,19 +312,19 @@ export const AuctionDetailPage: React.FC = () => {
                 {isActive && (
                   <span
                     className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                      isSocketConnected ? 'text-emerald' : 'text-muted'
+                      isRealtimeReady ? 'text-emerald' : 'text-muted'
                     }`}
                   >
                     <span
                       className={`w-2 h-2 rounded-full ${
-                        isSocketConnected
+                        isRealtimeReady
                           ? 'bg-emerald animate-pulse'
                           : 'bg-muted'
                       }`}
                       aria-hidden="true"
                     />
                     <span>
-                      {isSocketConnected
+                      {isRealtimeReady
                         ? 'Kết nối trực tiếp'
                         : 'Đang kết nối...'}
                     </span>

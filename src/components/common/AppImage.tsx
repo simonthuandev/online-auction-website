@@ -56,6 +56,20 @@ export const AppImage: React.FC<AppImageProps> = ({
     );
   }
 
+  if (containerClassName.trim().length > 0) {
+    return (
+      <div className={`overflow-hidden ${containerClassName}`}>
+        <img
+          src={normalizedSrc}
+          alt={alt}
+          loading={loading}
+          onError={() => setFailedSrc(normalizedSrc)}
+          className={`w-full h-full object-cover ${className}`}
+        />
+      </div>
+    );
+  }
+
   return (
     <img
       src={normalizedSrc}
