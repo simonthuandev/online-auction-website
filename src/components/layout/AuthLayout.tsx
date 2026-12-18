@@ -7,7 +7,7 @@ import { ArrowLeft, Check } from 'lucide-react';
  */
 export const AuthLayout: React.FC = () => {
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-canvas text-ink">
+    <div className="theme-legacy-warm min-h-screen grid lg:grid-cols-2 bg-canvas text-ink">
       {/* Left Editorial Panel */}
       <aside className="hidden lg:flex bg-ink text-white p-10 xl:p-14 flex-col justify-between gap-10">
         <div>

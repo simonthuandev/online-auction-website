@@ -68,7 +68,7 @@ export const AppSelect: React.FC<AppSelectProps> = ({
   ariaLabel,
   ariaInvalid,
   className = '',
-  triggerClassName = 'h-10 bg-surface',
+  triggerClassName = 'h-11 bg-surface',
   maxHeightClassName = 'max-h-60',
 }) => {
   const generatedId = useId();
@@ -240,10 +240,10 @@ export const AppSelect: React.FC<AppSelectProps> = ({
   };
 
   const borderClasses = error
-    ? 'border-vermilion focus-within:border-vermilion'
+    ? 'border-danger focus-within:border-danger'
     : isOpen
-      ? 'border-ink'
-      : 'border-hairline hover:border-ink focus-within:border-ink';
+      ? 'border-primary ring-2 ring-primary/15'
+      : 'border-outline hover:border-primary/60 focus-within:border-primary';
 
   const activeDescendantId =
     isOpen && safeHighlightedIndex >= 0
@@ -256,7 +256,7 @@ export const AppSelect: React.FC<AppSelectProps> = ({
         <div
           className={`flex items-center w-full rounded-lg border text-sm text-ink transition-colors ${triggerClassName} ${borderClasses} ${
             disabled
-              ? 'bg-stone text-muted cursor-not-allowed opacity-75 hover:border-hairline'
+              ? 'bg-surface-container text-muted cursor-not-allowed opacity-75 hover:border-outline'
               : ''
           }`}
         >
@@ -366,7 +366,7 @@ export const AppSelect: React.FC<AppSelectProps> = ({
           onKeyDown={handleKeyDown}
           className={`flex items-center justify-between gap-2 w-full rounded-lg border text-sm text-left transition-colors outline-none cursor-pointer ${triggerClassName} ${borderClasses} ${
             prefixIcon ? 'pl-3 pr-3' : 'pl-3.5 pr-3'
-          } disabled:bg-stone disabled:text-muted disabled:cursor-not-allowed disabled:hover:border-hairline`}
+          } disabled:bg-surface-container disabled:text-muted disabled:cursor-not-allowed disabled:hover:border-outline`}
         >
           <span className="flex items-center gap-2 min-w-0 flex-1">
             {prefixIcon && (
@@ -395,10 +395,10 @@ export const AppSelect: React.FC<AppSelectProps> = ({
           id={listboxId}
           ref={listRef}
           role="listbox"
-          className={`absolute left-0 right-0 top-full mt-1.5 z-40 bg-surface border border-ink rounded-lg py-1 overflow-y-auto custom-scrollbar shadow-[0_6px_20px_-4px_rgba(20,20,19,0.08)] ${maxHeightClassName}`}
+          className={`absolute left-0 right-0 top-full mt-1.5 z-40 bg-surface border border-outline rounded-xl py-1.5 overflow-y-auto custom-scrollbar shadow-lg shadow-slate-900/10 ${maxHeightClassName}`}
         >
           {filteredOptions.length === 0 ? (
-            <div className="px-3.5 py-4 text-center text-xs text-muted">
+            <div className="px-3.5 py-4 text-center text-xs sm:text-sm text-muted">
               {emptyMessage}
             </div>
           ) : (
@@ -423,12 +423,14 @@ export const AppSelect: React.FC<AppSelectProps> = ({
                     e.preventDefault();
                   }}
                   onClick={() => selectOption(opt)}
-                  className={`w-full px-3.5 py-2 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
+                  className={`w-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors ${
                     opt.disabled
                       ? 'text-muted/60 cursor-not-allowed'
-                      : isHighlighted
-                        ? 'bg-stone text-ink cursor-pointer'
-                        : 'text-ink hover:bg-stone/60 cursor-pointer'
+                      : isSelected
+                        ? 'bg-primary-container/70 text-on-primary-container cursor-pointer'
+                        : isHighlighted
+                          ? 'bg-surface-low text-ink cursor-pointer'
+                          : 'text-ink hover:bg-surface-low cursor-pointer'
                   }`}
                 >
                   <span className="min-w-0 flex-1">
@@ -440,13 +442,13 @@ export const AppSelect: React.FC<AppSelectProps> = ({
                       {opt.label}
                     </span>
                     {opt.description && (
-                      <span className="block text-[11px] text-muted truncate">
+                      <span className="block text-xs text-muted truncate">
                         {opt.description}
                       </span>
                     )}
                   </span>
                   {isSelected && (
-                    <Check className="h-4 w-4 text-vermilion shrink-0 stroke-[1.75]" />
+                    <Check className="h-4 w-4 text-primary shrink-0 stroke-[2]" />
                   )}
                 </button>
               );

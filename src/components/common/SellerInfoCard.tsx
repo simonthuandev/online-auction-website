@@ -38,15 +38,15 @@ export const SellerInfoCard: React.FC<SellerInfoCardProps> = ({
 
   if (isLoading) {
     return (
-      <div className="bg-surface border border-hairline rounded-lg p-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <Skeleton className="w-11 h-11 rounded-full shrink-0" />
+      <div className="bg-surface border border-hairline rounded-2xl shadow-xs p-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <Skeleton className="w-12 h-12 rounded-full shrink-0" />
           <div className="space-y-1.5">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3.5 w-28" />
           </div>
         </div>
-        <Skeleton className="h-8 w-28 rounded-lg shrink-0" />
+        <Skeleton className="h-10 w-32 rounded-lg shrink-0" />
       </div>
     );
   }
@@ -57,13 +57,13 @@ export const SellerInfoCard: React.FC<SellerInfoCardProps> = ({
 
   return (
     <div
-      className={`bg-surface border border-hairline rounded-lg flex flex-wrap items-center justify-between gap-3 ${
-        compact ? 'p-3.5' : 'p-4 sm:p-5'
+      className={`bg-surface border border-hairline rounded-2xl shadow-xs flex flex-wrap items-center justify-between gap-3 ${
+        compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6'
       }`}
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3.5 min-w-0">
         {seller?.avatarUrl ? (
-          <div className="w-11 h-11 rounded-full border border-hairline overflow-hidden bg-stone shrink-0">
+          <div className="w-12 h-12 rounded-full border border-hairline overflow-hidden bg-surface-low shrink-0">
             <AppImage
               src={seller.avatarUrl}
               alt={displayName}
@@ -73,7 +73,7 @@ export const SellerInfoCard: React.FC<SellerInfoCardProps> = ({
           </div>
         ) : (
           <div
-            className="w-11 h-11 rounded-full border border-hairline bg-stone text-ink font-bold text-xs flex items-center justify-center shrink-0"
+            className="w-12 h-12 rounded-full bg-primary-container text-primary font-display font-extrabold text-sm flex items-center justify-center shrink-0"
             aria-hidden="true"
           >
             {getInitials(displayName)}
@@ -82,27 +82,27 @@ export const SellerInfoCard: React.FC<SellerInfoCardProps> = ({
 
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-ink truncate max-w-[220px] sm:max-w-xs">
+            <span className="text-base font-bold text-ink truncate max-w-[240px] sm:max-w-xs">
               {displayName}
             </span>
             {isOwner && (
-              <span className="px-1.5 py-0.5 rounded bg-stone border border-hairline text-[10px] font-semibold text-ink">
+              <span className="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-xs font-semibold">
                 Bạn
               </span>
             )}
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-stone border border-hairline text-[10px] font-semibold text-muted uppercase tracking-wide">
-              <Store className="h-3 w-3 stroke-[1.5]" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-low border border-hairline text-xs font-semibold text-muted">
+              <Store className="h-3.5 w-3.5 stroke-[1.5]" />
               <span>Người bán</span>
             </span>
             {seller?.isVerified && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#EAF5EE] border border-[#CBE5D4] text-[10px] font-semibold text-emerald">
-                <CheckCircle2 className="h-3 w-3 stroke-[1.75]" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-soft border border-emerald-border text-xs font-semibold text-emerald-strong">
+                <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.75]" />
                 <span>Đã xác thực</span>
               </span>
             )}
           </div>
 
-          <p className="text-xs text-muted">
+          <p className="text-xs sm:text-sm text-muted">
             {joinedLabel
               ? `Tham gia từ ${joinedLabel}`
               : `Mã người bán: #${sellerId.slice(0, 8)}`}
@@ -112,10 +112,10 @@ export const SellerInfoCard: React.FC<SellerInfoCardProps> = ({
 
       <Link
         to={`/products?sellerId=${encodeURIComponent(sellerId)}`}
-        className="h-8 px-3 rounded-lg border border-hairline bg-canvas hover:border-ink text-xs font-semibold text-ink inline-flex items-center gap-1 shrink-0 transition-colors"
+        className="h-10 px-4 rounded-lg border border-primary/20 bg-surface-low hover:bg-primary-container text-sm font-semibold text-primary inline-flex items-center gap-1.5 shrink-0 transition-colors"
       >
         <span>Xem gian hàng</span>
-        <ChevronRight className="h-3.5 w-3.5 stroke-[1.5]" />
+        <ChevronRight className="h-4 w-4 stroke-[1.75]" />
       </Link>
     </div>
   );

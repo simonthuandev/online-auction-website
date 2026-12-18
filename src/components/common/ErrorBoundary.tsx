@@ -25,10 +25,10 @@ const ErrorFallbackCard: React.FC<ErrorFallbackCardProps> = ({
 }) => (
   <div className="min-h-[60vh] flex items-center justify-center p-6 bg-canvas">
     <div
-      className="w-full max-w-md bg-surface border border-hairline rounded-lg p-8 text-center"
+      className="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-sm p-8 text-center"
       role="alert"
     >
-      <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion flex items-center justify-center">
+      <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-danger-soft border border-danger-border text-danger-strong flex items-center justify-center">
         <AlertTriangle className="w-6 h-6 stroke-[1.5]" />
       </div>
       <h1 className="text-xl font-bold tracking-[-0.02em] text-ink">{title}</h1>
@@ -37,14 +37,14 @@ const ErrorFallbackCard: React.FC<ErrorFallbackCardProps> = ({
         <button
           type="button"
           onClick={onReload}
-          className="w-full sm:w-auto h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+          className="w-full sm:w-auto h-11 px-5 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
         >
           <RotateCcw className="w-4 h-4 stroke-[1.5]" />
           <span>Tải lại trang</span>
         </button>
         <a
           href="/"
-          className="w-full sm:w-auto h-10 px-4 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+          className="w-full sm:w-auto h-11 px-5 rounded-lg bg-surface border border-outline hover:border-primary text-ink text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
         >
           <Home className="w-4 h-4 stroke-[1.5]" />
           <span>Về trang chủ</span>
@@ -118,10 +118,10 @@ export const RouteErrorFallback: React.FC = () => {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-canvas">
       <div
-        className="w-full max-w-md bg-surface border border-hairline rounded-lg p-8 text-center"
+        className="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-sm p-8 text-center"
         role="alert"
       >
-        <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion flex items-center justify-center">
+        <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-danger-soft border border-danger-border text-danger-strong flex items-center justify-center">
           <AlertTriangle className="w-6 h-6 stroke-[1.5]" />
         </div>
         <h1 className="text-xl font-bold tracking-[-0.02em] text-ink">{title}</h1>
@@ -130,14 +130,14 @@ export const RouteErrorFallback: React.FC = () => {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="w-full sm:w-auto h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full sm:w-auto h-11 px-5 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
           >
             <RotateCcw className="w-4 h-4 stroke-[1.5]" />
             <span>Tải lại trang</span>
           </button>
           <Link
             to="/"
-            className="w-full sm:w-auto h-10 px-4 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full sm:w-auto h-11 px-5 rounded-lg bg-surface border border-outline hover:border-primary text-ink text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors"
           >
             <Home className="w-4 h-4 stroke-[1.5]" />
             <span>Về trang chủ</span>

@@ -22,15 +22,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-surface border border-hairline rounded-lg ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center bg-surface border border-hairline rounded-xl shadow-xs ${className}`}
       role="status"
     >
-      <div className="p-3 mb-3 bg-stone border border-hairline text-muted rounded-lg">
+      <div className="p-3.5 mb-3.5 bg-surface-low border border-hairline text-primary rounded-xl">
         {icon ?? <PackageOpen className="h-7 w-7 stroke-[1.5]" />}
       </div>
-      <h3 className="text-base font-semibold text-ink">{title}</h3>
+      <h3 className="text-lg font-bold text-ink">{title}</h3>
       {description && (
-        <p className="mt-1 text-xs sm:text-sm text-muted max-w-sm leading-relaxed">
+        <p className="mt-1.5 text-sm text-muted max-w-md leading-relaxed">
           {description}
         </p>
       )}
@@ -42,7 +42,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
           <button
             type="button"
             onClick={onAction}
-            className="mt-5 inline-flex items-center gap-2 h-9 px-4 bg-ink text-white text-xs sm:text-sm font-semibold rounded-lg hover:bg-ink/90 transition-colors"
+            className="mt-5 inline-flex items-center gap-2 h-11 px-5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-lg transition-colors"
           >
             {actionText}
           </button>

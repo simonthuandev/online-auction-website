@@ -9,7 +9,7 @@ export interface SkeletonProps {
  */
 export const Skeleton: React.FC<SkeletonProps> = ({ className = '' }) => (
   <div
-    className={`bg-stone animate-pulse rounded ${className}`}
+    className={`bg-surface-container animate-pulse rounded ${className}`}
     aria-hidden="true"
   />
 );
@@ -18,7 +18,7 @@ export const SkeletonCard: React.FC<{ className?: string }> = ({
   className = '',
 }) => (
   <div
-    className={`bg-surface border border-hairline rounded-lg overflow-hidden ${className}`}
+    className={`bg-surface border border-hairline rounded-xl overflow-hidden shadow-xs ${className}`}
     aria-hidden="true"
   >
     <Skeleton className="aspect-[4/3] w-full rounded-none border-b border-hairline" />

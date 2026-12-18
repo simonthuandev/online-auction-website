@@ -11,31 +11,31 @@ export const MainLayout: React.FC = () => {
         <Outlet />
       </main>
 
-      <footer className="border-t border-hairline bg-surface py-6 mt-auto">
+      <footer className="border-t border-hairline bg-surface py-7 mt-auto">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-sm text-muted">
-            <span className="font-bold tracking-[-0.02em] text-ink inline-flex items-center">
+          <div className="flex items-center gap-3 text-sm text-muted">
+            <span className="font-display font-extrabold tracking-[-0.02em] text-base text-ink inline-flex items-center">
               AuctionHub
               <span
-                className="w-1.5 h-1.5 rounded-full bg-vermilion inline-block ml-1"
+                className="w-2 h-2 rounded-full bg-primary inline-block ml-1"
                 aria-hidden="true"
               />
             </span>
-            <span className="text-xs text-muted">
+            <span className="text-xs sm:text-sm text-muted">
               © 2026 AuctionHub. Nền tảng đấu giá trực tuyến.
             </span>
           </div>
 
-          <div className="flex items-center gap-6 text-sm text-muted">
+          <div className="flex items-center gap-6 text-sm font-medium text-muted">
             <Link
               to="/auctions"
-              className="hover:text-vermilion transition-colors"
+              className="hover:text-primary transition-colors"
             >
               Phiên đấu giá
             </Link>
             <Link
               to="/products"
-              className="hover:text-vermilion transition-colors"
+              className="hover:text-primary transition-colors"
             >
               Sản phẩm
             </Link>
