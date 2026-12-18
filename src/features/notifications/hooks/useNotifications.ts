@@ -81,12 +81,21 @@ export function useMarkRead() {
           wasUnreadInAnyCache = true;
         }
         if (target) {
-          queryClient.setQueryData<NotificationPage>(queryKey, {
-            ...pageData,
-            items: pageData.items.map((n) =>
-              n.id === id ? { ...n, isRead: true } : n
-            ),
-          });
+          const params = queryKey[2] as NotificationListParams | undefined;
+          if (params?.status === 'UNREAD') {
+            queryClient.setQueryData<NotificationPage>(queryKey, {
+              ...pageData,
+              items: pageData.items.filter((n) => n.id !== id),
+              total: Math.max(0, pageData.total - 1),
+            });
+          } else {
+            queryClient.setQueryData<NotificationPage>(queryKey, {
+              ...pageData,
+              items: pageData.items.map((n) =>
+                n.id === id ? { ...n, isRead: true } : n
+              ),
+            });
+          }
         }
       }
 
@@ -131,6 +140,191 @@ export function useMarkRead() {
           context.previousUnreadCount
         );
       }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: NOTIFICATION_QUERY_KEYS.all,
+      });
+    },
+  });
+}
+
+/**
+ * Marks all unread notifications as read with optimistic update & rollback.
+ */
+export function useMarkAllRead() {
+  const queryClient = useQueryClient();
+
+  return useMutation<{ updatedCount: number }, Error, void, MarkReadContext>({
+    mutationFn: () => notificationApi.markAllNotificationsRead(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.all });
+
+      const previousLists = queryClient.getQueriesData<NotificationPage>({
+        queryKey: ['notifications', 'list'],
+      });
+      const previousUnreadCount = queryClient.getQueryData<number>(
+        NOTIFICATION_QUERY_KEYS.unreadCount
+      );
+
+      for (const [queryKey, pageData] of previousLists) {
+        if (!pageData?.items) continue;
+        const params = queryKey[2] as NotificationListParams | undefined;
+        if (params?.status === 'UNREAD') {
+          queryClient.setQueryData<NotificationPage>(queryKey, {
+            ...pageData,
+            items: [],
+            total: 0,
+          });
+        } else {
+          queryClient.setQueryData<NotificationPage>(queryKey, {
+            ...pageData,
+            items: pageData.items.map((n) => ({ ...n, isRead: true })),
+          });
+        }
+      }
+
+      queryClient.setQueryData<number>(NOTIFICATION_QUERY_KEYS.unreadCount, 0);
+
+      return { previousLists, previousUnreadCount };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previousLists) {
+        for (const [queryKey, pageData] of context.previousLists) {
+          queryClient.setQueryData(queryKey, pageData);
+        }
+      }
+      if (context?.previousUnreadCount !== undefined) {
+        queryClient.setQueryData(
+          NOTIFICATION_QUERY_KEYS.unreadCount,
+          context.previousUnreadCount
+        );
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: NOTIFICATION_QUERY_KEYS.all,
+      });
+    },
+  });
+}
+
+/**
+ * Deletes a single notification with optimistic cache removal & rollback.
+ */
+export function useDeleteNotification() {
+  const queryClient = useQueryClient();
+
+  return useMutation<{ deleted: boolean }, Error, string, MarkReadContext>({
+    mutationFn: (id) => notificationApi.deleteNotification(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.all });
+
+      const previousLists = queryClient.getQueriesData<NotificationPage>({
+        queryKey: ['notifications', 'list'],
+      });
+      const previousUnreadCount = queryClient.getQueryData<number>(
+        NOTIFICATION_QUERY_KEYS.unreadCount
+      );
+
+      let wasUnreadInAnyCache = false;
+
+      for (const [queryKey, pageData] of previousLists) {
+        if (!pageData?.items) continue;
+        const target = pageData.items.find((n) => n.id === id);
+        if (target && !target.isRead) {
+          wasUnreadInAnyCache = true;
+        }
+        if (target) {
+          queryClient.setQueryData<NotificationPage>(queryKey, {
+            ...pageData,
+            items: pageData.items.filter((n) => n.id !== id),
+            total: Math.max(0, pageData.total - 1),
+          });
+        }
+      }
+
+      if (wasUnreadInAnyCache && typeof previousUnreadCount === 'number') {
+        queryClient.setQueryData<number>(
+          NOTIFICATION_QUERY_KEYS.unreadCount,
+          Math.max(0, previousUnreadCount - 1)
+        );
+      }
+
+      return { previousLists, previousUnreadCount };
+    },
+    onError: (error, _id, context) => {
+      if (getOrderErrorStatusCode(error) === 404) {
+        return;
+      }
+      if (context?.previousLists) {
+        for (const [queryKey, pageData] of context.previousLists) {
+          queryClient.setQueryData(queryKey, pageData);
+        }
+      }
+      if (context?.previousUnreadCount !== undefined) {
+        queryClient.setQueryData(
+          NOTIFICATION_QUERY_KEYS.unreadCount,
+          context.previousUnreadCount
+        );
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: NOTIFICATION_QUERY_KEYS.all,
+      });
+    },
+  });
+}
+
+/**
+ * Deletes all notifications of the user with optimistic clear & rollback.
+ */
+export function useDeleteAllNotifications() {
+  const queryClient = useQueryClient();
+
+  return useMutation<{ deletedCount: number }, Error, void, MarkReadContext>({
+    mutationFn: () => notificationApi.deleteAllNotifications(),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: NOTIFICATION_QUERY_KEYS.all });
+
+      const previousLists = queryClient.getQueriesData<NotificationPage>({
+        queryKey: ['notifications', 'list'],
+      });
+      const previousUnreadCount = queryClient.getQueryData<number>(
+        NOTIFICATION_QUERY_KEYS.unreadCount
+      );
+
+      for (const [queryKey, pageData] of previousLists) {
+        if (!pageData) continue;
+        queryClient.setQueryData<NotificationPage>(queryKey, {
+          ...pageData,
+          items: [],
+          total: 0,
+        });
+      }
+
+      queryClient.setQueryData<number>(NOTIFICATION_QUERY_KEYS.unreadCount, 0);
+
+      return { previousLists, previousUnreadCount };
+    },
+    onError: (_error, _vars, context) => {
+      if (context?.previousLists) {
+        for (const [queryKey, pageData] of context.previousLists) {
+          queryClient.setQueryData(queryKey, pageData);
+        }
+      }
+      if (context?.previousUnreadCount !== undefined) {
+        queryClient.setQueryData(
+          NOTIFICATION_QUERY_KEYS.unreadCount,
+          context.previousUnreadCount
+        );
+      }
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: NOTIFICATION_QUERY_KEYS.all,
+      });
     },
   });
 }

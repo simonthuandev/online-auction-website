@@ -49,5 +49,38 @@ export const notificationApi = {
     );
     return res.data;
   },
+
+  /**
+   * Mark all unread notifications of the authenticated user as read.
+   * Calls PATCH /api/notifications/read-all.
+   */
+  async markAllNotificationsRead(): Promise<{ updatedCount: number }> {
+    const res = await apiClient.patch<{ updatedCount: number }>(
+      '/api/notifications/read-all'
+    );
+    return res.data;
+  },
+
+  /**
+   * Delete a single notification owned by the authenticated user.
+   * Calls DELETE /api/notifications/{id}.
+   */
+  async deleteNotification(id: string): Promise<{ deleted: boolean }> {
+    const res = await apiClient.delete<{ deleted: boolean }>(
+      `/api/notifications/${id}`
+    );
+    return res.data;
+  },
+
+  /**
+   * Delete all notifications owned by the authenticated user.
+   * Calls DELETE /api/notifications.
+   */
+  async deleteAllNotifications(): Promise<{ deletedCount: number }> {
+    const res = await apiClient.delete<{ deletedCount: number }>(
+      '/api/notifications'
+    );
+    return res.data;
+  },
 };
 

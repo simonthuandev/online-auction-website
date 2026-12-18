@@ -7,6 +7,7 @@ import type { Notification } from '@/contracts/api.generated';
 import { useNotificationSocket } from '@/features/notifications/hooks/useNotificationSocket';
 import { useMarkRead } from '@/features/notifications/hooks/useNotifications';
 import { getNotificationTarget } from '@/features/notifications/utils/notificationHelpers';
+import { isNotificationToastMuted } from '@/features/notifications/utils/notificationMute';
 import { AppToaster, ErrorBoundary, StatusBadge } from '@/components/common';
 
 /**
@@ -20,6 +21,10 @@ export const RootLayout: React.FC = () => {
 
   const handleNewNotification = useCallback(
     (notification: Notification) => {
+      if (isNotificationToastMuted()) {
+        return;
+      }
+
       toast.custom(
         (toastId) => {
           const handleOpen = () => {
