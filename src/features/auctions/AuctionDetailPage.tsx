@@ -12,6 +12,7 @@ import { BidHistoryList } from './components/BidHistoryList';
 import {
   isUserLeadingBidder,
   maskBidderId,
+  resolveAuctionHasBids,
   resolveLeadingBidderId,
 } from './utils/auctionHelpers';
 import { AppImage, ErrorState, Skeleton } from '@/components/common';
@@ -132,6 +133,17 @@ export const AuctionDetailPage: React.FC = () => {
 
   const isWinner = Boolean(
     isEnded && currentUser?.id && auction.winnerId === currentUser.id
+  );
+
+  const totalKnownBids = Math.max(
+    bidsPage?.total ?? 0,
+    resolveAuctionHasBids({
+      totalBids: bidsPage?.total,
+      latestBidderId: effectiveLeadingBidderId,
+      auctionLeadingBidderId: auction.leadingBidderId,
+    }) || latestBid
+      ? 1
+      : 0
   );
 
   return (
@@ -455,7 +467,7 @@ export const AuctionDetailPage: React.FC = () => {
                 embedded
                 auction={auction}
                 latestBidderId={effectiveLeadingBidderId}
-                totalBids={bidsPage?.total ?? (latestBid ? 1 : 0)}
+                totalBids={totalKnownBids}
                 onBidSuccess={() => {
                   void refetchAuction();
                   void refetchBids();

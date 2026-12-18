@@ -18,7 +18,12 @@ async function testAuctionBidModule() {
     calculateMinimumBid,
     calculateQuickSteps,
     parseAuctionBidUpdatedPayload,
+    resolveAuctionHasBids,
   } = await import('../src/features/auctions/utils/auctionHelpers.ts');
+
+  const { AUCTION_QUERY_KEYS } = await import(
+    '../src/features/auctions/utils/auctionQueryKeys.ts'
+  );
 
   const { generateIdempotencyKey } = await import('../src/lib/idempotency.ts');
   const { formatVnd, compareVnd, isValidVnd, addVnd } = await import(
@@ -317,6 +322,58 @@ async function testAuctionBidModule() {
   assert.strictEqual(updatedAuction.version, 9);
 
   console.log('  ✅ auction:bid_updated payload parsing & cache update verified!\n');
+
+  // ----------------------------------------------------
+  // Test 8: [BATCH-2] First-Bid Realtime Transition & Bids Prefix Query Key
+  // ----------------------------------------------------
+  console.log('👉 [8/8] Testing First-Bid Realtime Transition & Bids Prefix Query Key...');
+
+  // Simulate Bidder B screen before any bids: totalBids = 0, no leadingBidderId
+  const noBidsYet = resolveAuctionHasBids({
+    totalBids: 0,
+    latestBidderId: null,
+    auctionLeadingBidderId: null,
+  });
+  assert.strictEqual(noBidsYet, false);
+  assert.strictEqual(
+    calculateMinimumBid('500000', '500000', '5000', noBidsYet),
+    '500000',
+    'With 0 bids, minimum allowed bid equals startingPrice (500.000)'
+  );
+
+  // Bidder A places 1st bid (500.000). Socket updates latestBidderId while cached bidsPage.total is still 0.
+  const afterFirstSocketBid = resolveAuctionHasBids({
+    totalBids: 0,
+    latestBidderId: '41c50000-0000-4000-8000-000000001414',
+    auctionLeadingBidderId: '41c50000-0000-4000-8000-000000001414',
+  });
+  assert.strictEqual(afterFirstSocketBid, true, 'Socket leadingBidderId must mark hasBids = true even before GET /bids finishes');
+  assert.strictEqual(
+    calculateMinimumBid('500000', '500000', '5000', afterFirstSocketBid),
+    '505000',
+    'After 1st bid at 500.000 (+5.000 step), Bidder B minimum must immediately become 505.000'
+  );
+  assert.deepStrictEqual(
+    calculateQuickSteps('500000', '500000', '5000', afterFirstSocketBid),
+    { step1: '505000', step2: '510000', step5: '525000' },
+    'Quick steps must immediately shift to 505k / 510k / 525k after 1st bid'
+  );
+
+  // Query key prefix check: AUCTION_QUERY_KEYS.bids(id) / bidsRoot(id) must match paginated key
+  const bidsRootKey = AUCTION_QUERY_KEYS.bidsRoot('auc-123');
+  const bidsNoParamsKey = AUCTION_QUERY_KEYS.bids('auc-123');
+  const bidsPaginatedKey = AUCTION_QUERY_KEYS.bids('auc-123', { page: 1, pageSize: 10 });
+  assert.deepStrictEqual(bidsRootKey, ['auctions', 'detail', 'auc-123', 'bids']);
+  assert.deepStrictEqual(bidsNoParamsKey, bidsRootKey, 'bids(id) without params must NOT append undefined element');
+  assert.strictEqual(bidsRootKey.length, 4);
+  for (let i = 0; i < bidsRootKey.length; i += 1) {
+    assert.strictEqual(
+      bidsPaginatedKey[i],
+      bidsRootKey[i],
+      `Paginated bids key must start with prefix element ${i}`
+    );
+  }
+  console.log('  ✅ First-bid transition & bids prefix query key verified!\n');
 
   console.log('====================================================');
   console.log('🎉 ALL BID & REALTIME SOCKET TESTS PASSED! [WEB-AUC-02]');

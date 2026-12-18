@@ -11,6 +11,7 @@ import { generateIdempotencyKey } from '@/lib/idempotency';
 import {
   calculateMinimumBid,
   calculateQuickSteps,
+  resolveAuctionHasBids,
 } from '../utils/auctionHelpers';
 import {
   AlertCircle,
@@ -62,7 +63,11 @@ export const BidBox: React.FC<BidBoxProps> = ({
 }) => {
   const currentUser = useAppSelector((state) => state.auth.user);
 
-  const hasBids = totalBids > 0;
+  const hasBids = resolveAuctionHasBids({
+    totalBids,
+    latestBidderId,
+    auctionLeadingBidderId: auction.leadingBidderId,
+  });
   const minBidAmount = useMemo(
     () =>
       calculateMinimumBid(

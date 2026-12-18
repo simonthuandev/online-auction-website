@@ -209,6 +209,7 @@ export const HomePage: React.FC = () => {
                         targetTime={auction.endTime}
                         size="sm"
                         className="num font-semibold"
+                        onZero={() => void refetchAuctions()}
                       />
                     </div>
                     <h3 className="text-sm font-semibold text-ink line-clamp-2 leading-snug">
