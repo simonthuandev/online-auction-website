@@ -106,6 +106,21 @@ export const ProductFormPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
 
+  const {
+    data: categoriesPage,
+    isLoading: isLoadingCategories,
+    isError: isCategoriesError,
+    refetch: refetchCategories,
+  } = useCategories({ page: 1, pageSize: 100 });
+
+  const {
+    data: product,
+    isLoading: isLoadingProduct,
+    isError: isProductError,
+    error: productError,
+    refetch: refetchProduct,
+  } = useProduct(isEditMode ? id : undefined);
+
   const [targetStatus, setTargetStatus] = useState<'DRAFT' | 'READY'>(() =>
     isEditMode && product?.status === 'READY' ? 'READY' : 'DRAFT'
   );
@@ -122,21 +137,6 @@ export const ProductFormPage: React.FC = () => {
     setPrevRouteKey(routeKey);
     setIsNavigationBypassed(false);
   }
-
-  const {
-    data: categoriesPage,
-    isLoading: isLoadingCategories,
-    isError: isCategoriesError,
-    refetch: refetchCategories,
-  } = useCategories({ page: 1, pageSize: 100 });
-
-  const {
-    data: product,
-    isLoading: isLoadingProduct,
-    isError: isProductError,
-    error: productError,
-    refetch: refetchProduct,
-  } = useProduct(isEditMode ? id : undefined);
 
   const createMutation = useCreateProduct();
   const updateMutation = useUpdateProduct();
