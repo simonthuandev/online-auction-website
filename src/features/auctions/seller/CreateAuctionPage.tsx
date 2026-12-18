@@ -414,7 +414,7 @@ export const CreateAuctionPage: React.FC = () => {
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-80 overflow-y-auto custom-scrollbar pr-1">
                   {readyProducts.map((prod) => {
                     const thumb =
                       prod.images?.find((i) => i.isPrimary)?.url ||

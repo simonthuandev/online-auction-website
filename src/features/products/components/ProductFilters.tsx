@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { Category } from '@/contracts/api.generated';
-import { getStatusMeta } from '@/components/common';
+import { AppSelect, getStatusMeta } from '@/components/common';
 import type { PublicProductStatus } from '../utils/filterHelpers';
 import { PUBLIC_PRODUCT_STATUSES } from '../utils/filterHelpers';
-import { ChevronDown, Filter, Folder, Search, X } from 'lucide-react';
+import { Filter, Folder, Search, X } from 'lucide-react';
 
 export interface ProductFiltersProps {
   categories: Category[];
@@ -58,8 +58,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     onFilterChange,
   ]);
 
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value;
+  const handleCategoryChange = (val: string) => {
     onFilterChange({
       categoryId: val || undefined,
       status: selectedStatus,
@@ -67,14 +66,36 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     });
   };
 
-  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value as PublicProductStatus | '';
+  const handleStatusChange = (val: string) => {
+    const statusVal = val as PublicProductStatus | '';
     onFilterChange({
       categoryId: selectedCategoryId,
-      status: val || undefined,
+      status: statusVal || undefined,
       search: searchQuery || undefined,
     });
   };
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: '', label: 'Tất cả danh mục' },
+      ...categories.map((cat) => ({
+        value: cat.id,
+        label: cat.name,
+      })),
+    ],
+    [categories]
+  );
+
+  const statusOptions = useMemo(
+    () => [
+      { value: '', label: 'Tất cả trạng thái' },
+      ...PUBLIC_PRODUCT_STATUSES.map((st) => ({
+        value: st,
+        label: getStatusMeta('product', st).label,
+      })),
+    ],
+    []
+  );
 
   const hasActiveFilters = Boolean(
     selectedCategoryId || selectedStatus || (searchQuery && searchQuery.trim())
@@ -116,47 +137,30 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
         </div>
 
         {/* Category Filter */}
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
-            <Folder className="h-4 w-4 stroke-[1.5]" />
-          </div>
-          <select
-            value={selectedCategoryId || ''}
-            onChange={handleCategoryChange}
-            disabled={isLoadingCategories}
-            className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink focus:border-ink outline-none transition-colors appearance-none cursor-pointer disabled:bg-stone"
-            aria-label="Lọc theo danh mục"
-          >
-            <option value="">Tất cả danh mục</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <AppSelect
+          value={selectedCategoryId || ''}
+          onChange={handleCategoryChange}
+          options={categoryOptions}
+          searchable
+          placeholder="Tất cả danh mục"
+          searchPlaceholder="Tìm danh mục..."
+          emptyMessage="Không tìm thấy danh mục phù hợp."
+          disabled={isLoadingCategories}
+          prefixIcon={<Folder className="h-4 w-4 stroke-[1.5]" />}
+          ariaLabel="Lọc theo danh mục"
+          triggerClassName="h-10 bg-surface"
+        />
 
         {/* Status Filter (Excludes DRAFT) */}
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
-            <Filter className="h-4 w-4 stroke-[1.5]" />
-          </div>
-          <select
-            value={selectedStatus || ''}
-            onChange={handleStatusChange}
-            className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink focus:border-ink outline-none transition-colors appearance-none cursor-pointer"
-            aria-label="Lọc theo trạng thái"
-          >
-            <option value="">Tất cả trạng thái</option>
-            {PUBLIC_PRODUCT_STATUSES.map((st) => (
-              <option key={st} value={st}>
-                {getStatusMeta('product', st).label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        </div>
+        <AppSelect
+          value={selectedStatus || ''}
+          onChange={handleStatusChange}
+          options={statusOptions}
+          placeholder="Tất cả trạng thái"
+          prefixIcon={<Filter className="h-4 w-4 stroke-[1.5]" />}
+          ariaLabel="Lọc theo trạng thái"
+          triggerClassName="h-10 bg-surface"
+        />
       </div>
 
       {/* Active Filter Pills and Reset Button */}

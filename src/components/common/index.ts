@@ -1,4 +1,5 @@
 export * from './AppImage';
+export * from './AppSelect';
 export * from './AppToaster';
 export * from './EmptyState';
 export * from './ErrorBoundary';

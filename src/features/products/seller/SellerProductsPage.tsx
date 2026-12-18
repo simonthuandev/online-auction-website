@@ -18,6 +18,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ConditionBadge } from '../components/ConditionBadge';
 import {
   AppImage,
+  AppSelect,
   EmptyState,
   ErrorState,
   Skeleton,
@@ -28,7 +29,6 @@ import { useDeleteProduct } from './hooks/useSellerProductMutations';
 import { isProductEditable } from './utils/productFormHelpers';
 import {
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Edit,
@@ -287,28 +287,31 @@ export const SellerProductsPage: React.FC = () => {
             )}
           </div>
 
-          <div className="relative sm:col-span-4">
-            <Folder className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none stroke-[1.5]" />
-            <select
+          <div className="sm:col-span-4">
+            <AppSelect
               value={filters.categoryId ?? ''}
-              onChange={(e) =>
+              onChange={(val) =>
                 updateFilters({
-                  categoryId: e.target.value || undefined,
+                  categoryId: val || undefined,
                   page: 1,
                 })
               }
+              options={[
+                { value: '', label: 'Tất cả danh mục' },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                })),
+              ]}
+              searchable
+              placeholder="Tất cả danh mục"
+              searchPlaceholder="Tìm danh mục..."
+              emptyMessage="Không tìm thấy danh mục phù hợp."
               disabled={isLoadingCategories}
-              aria-label="Lọc theo danh mục"
-              className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink focus:border-ink outline-none transition-colors appearance-none cursor-pointer disabled:bg-stone"
-            >
-              <option value="">Tất cả danh mục</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              prefixIcon={<Folder className="h-4 w-4 stroke-[1.5]" />}
+              ariaLabel="Lọc theo danh mục"
+              triggerClassName="h-10 bg-surface"
+            />
           </div>
 
           <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
