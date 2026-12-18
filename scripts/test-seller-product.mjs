@@ -531,6 +531,74 @@ async function testSellerProductModule() {
     sellerProductsServer.close();
   }
 
+  // ----------------------------------------------------
+  // Test 11: [BATCH-2] Searchable Combobox Filtering & Edit READY Hydration Baseline
+  // ----------------------------------------------------
+  console.log('👉 [11/11] Testing Vietnamese Select Filtering & Edit READY Baseline...');
+  const { normalizeSelectSearchText, filterSelectOptions } = await import(
+    '../src/components/common/selectHelpers.ts'
+  );
+
+  assert.strictEqual(normalizeSelectSearchText('  Đồ chơi  '), 'do choi');
+  assert.strictEqual(normalizeSelectSearchText('Đồ điện tử'), 'do dien tu');
+
+  const categoryOpts = [
+    { value: '', label: 'Tất cả danh mục' },
+    { value: 'cat-toy', label: 'Đồ chơi' },
+    { value: 'cat-elec', label: 'Đồ điện tử', description: 'Thiết bị công nghệ' },
+    { value: 'cat-watch', label: 'Đồng hồ cổ' },
+  ];
+
+  const matchDo = filterSelectOptions(categoryOpts, 'do');
+  assert.strictEqual(matchDo.length, 3, 'Query "do" must match Đồ chơi, Đồ điện tử, and Đồng hồ cổ');
+  const matchDoChoi = filterSelectOptions(categoryOpts, 'do choi');
+  assert.strictEqual(matchDoChoi.length, 1);
+  assert.strictEqual(matchDoChoi[0].value, 'cat-toy');
+  const matchDiacriticFree = filterSelectOptions(categoryOpts, 'dong ho');
+  assert.strictEqual(matchDiacriticFree.length, 1);
+  assert.strictEqual(matchDiacriticFree[0].value, 'cat-watch');
+  const matchDesc = filterSelectOptions(categoryOpts, 'cong nghe');
+  assert.strictEqual(matchDesc.length, 1);
+  assert.strictEqual(matchDesc[0].value, 'cat-elec');
+  assert.strictEqual(filterSelectOptions(categoryOpts, '').length, 4);
+  assert.strictEqual(filterSelectOptions(categoryOpts, 'xyz-not-found').length, 0);
+
+  // Item 3 regression check: READY product opened for editing without changes must NOT appear dirty
+  const readyServerProduct = {
+    id: 'prod-ready-1',
+    sellerId: 'seller-1',
+    categoryId: 'c8994781-a792-4f3e-9dc4-1b702ec4058d',
+    title: 'Phương Thiên Thập Kích',
+    description: 'Phương Thiên Thập Kích được Thần Nam sử dụng',
+    condition: 'LIKE_NEW',
+    status: 'READY',
+    images: [{ url: 'https://res.cloudinary.com/demo/image/upload/v1/halberd.jpg', isPrimary: true }],
+  };
+  const hydratedEditValues = {
+    categoryId: readyServerProduct.categoryId,
+    title: readyServerProduct.title,
+    description: readyServerProduct.description,
+    condition: readyServerProduct.condition,
+    images: readyServerProduct.images.map((i) => ({ url: i.url, isPrimary: i.isPrimary })),
+  };
+  assert.strictEqual(
+    hasProductFormChanges(readyServerProduct, hydratedEditValues, 'READY'),
+    false,
+    'READY product with matching status READY must have zero unsaved changes'
+  );
+  assert.deepStrictEqual(
+    buildProductPatchPayload(readyServerProduct, hydratedEditValues, 'READY'),
+    {},
+    'READY product with no edits must yield empty PATCH {}'
+  );
+  // Conversely, switching READY -> DRAFT must detect a real change
+  assert.strictEqual(
+    hasProductFormChanges(readyServerProduct, hydratedEditValues, 'DRAFT'),
+    true,
+    'Switching READY product to DRAFT must be detected as an unsaved change'
+  );
+  console.log('  ✅ Vietnamese Select Filtering & Edit READY Baseline verified!\n');
+
   console.log('====================================================');
   console.log('🎉 ALL SELLER PRODUCT TESTS PASSED SUCCESSFULLY!');
   console.log('====================================================');

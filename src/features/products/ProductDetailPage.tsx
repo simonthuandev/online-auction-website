@@ -255,14 +255,34 @@ export const ProductDetailPage: React.FC = () => {
                   <span>Sửa sản phẩm</span>
                 </Link>
 
-                <Link
-                  to={`/seller/auctions/new?productId=${product.id}`}
-                  className="h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
-                >
-                  <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
-                  <span>Tạo phiên đấu giá</span>
-                </Link>
+                {product.status === 'READY' ? (
+                  <Link
+                    to={`/seller/auctions/new?productId=${product.id}`}
+                    className="h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <span>Tạo phiên đấu giá</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="Sản phẩm cần ở trạng thái Sẵn sàng (Công khai lên sàn) trước khi tạo phiên đấu giá."
+                    className="h-10 px-4 rounded-lg bg-stone border border-hairline text-muted text-xs font-semibold flex items-center justify-center gap-2 cursor-not-allowed opacity-75"
+                  >
+                    <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <span>Tạo phiên đấu giá</span>
+                  </button>
+                )}
               </div>
+
+              {product.status === 'DRAFT' && (
+                <p className="text-[11px] text-amber bg-amber/10 border border-amber/25 rounded-lg px-3 py-2 leading-relaxed">
+                  Sản phẩm đang ở trạng thái Bản nháp. Bấm{' '}
+                  <strong>Sửa sản phẩm</strong> và chọn{' '}
+                  <strong>Công khai lên sàn</strong> để mở phiên đấu giá.
+                </p>
+              )}
             </div>
           )}
 

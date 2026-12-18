@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useAppSelector } from '@/store';
 import { ApiError } from '@/api/client';
+import type { Product } from '@/contracts/api.generated';
 import { useCategories, useProduct } from '../hooks/useProducts';
 import { StatusBadge } from '../components/StatusBadge';
 import { ImageListField } from './components/ImageListField';
 import { DeleteProductModal } from './components/DeleteProductModal';
-import { ErrorState, Skeleton } from '@/components/common';
+import { AppSelect, ErrorState, Skeleton } from '@/components/common';
 import {
   useCreateProduct,
   useDeleteProduct,
@@ -30,15 +32,34 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
-  ChevronDown,
   FileQuestion,
   Lock,
   PackagePlus,
   Save,
-  Search,
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
+
+const EMPTY_PRODUCT_FORM: ProductFormValues = {
+  categoryId: '',
+  title: '',
+  description: '',
+  condition: 'NEW',
+  images: [],
+};
+
+function toProductFormValues(product: Product): ProductFormValues {
+  return {
+    categoryId: product.categoryId ?? '',
+    title: product.title ?? '',
+    description: product.description ?? '',
+    condition: product.condition ?? 'NEW',
+    images: (product.images ?? []).map((img) => ({
+      url: img.url,
+      isPrimary: Boolean(img.isPrimary),
+    })),
+  };
+}
 
 const productZodResolver: Resolver<ProductFormValues> = async (values) => {
   const result = productFormSchema.safeParse(values);
@@ -85,13 +106,22 @@ export const ProductFormPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAppSelector((state) => state.auth);
 
-  const [categorySearch, setCategorySearch] = useState('');
-  const [targetStatus, setTargetStatus] = useState<'DRAFT' | 'READY'>('DRAFT');
+  const [targetStatus, setTargetStatus] = useState<'DRAFT' | 'READY'>(() =>
+    isEditMode && product?.status === 'READY' ? 'READY' : 'DRAFT'
+  );
   const [serverError, setServerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [forbiddenError, setForbiddenError] = useState<string | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isNavigationBypassed, setIsNavigationBypassed] = useState(false);
+  const [prevRouteKey, setPrevRouteKey] = useState(`${isEditMode}:${id ?? ''}`);
+
+  const routeKey = `${isEditMode}:${id ?? ''}`;
+  if (routeKey !== prevRouteKey) {
+    setPrevRouteKey(routeKey);
+    setIsNavigationBypassed(false);
+  }
 
   const {
     data: categoriesPage,
@@ -118,22 +148,21 @@ export const ProductFormPage: React.FC = () => {
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty, isSubmitting, defaultValues },
   } = useForm<ProductFormValues>({
     resolver: productZodResolver,
-    defaultValues: {
-      categoryId: '',
-      title: '',
-      description: '',
-      condition: 'NEW',
-      images: [],
-    },
+    defaultValues:
+      isEditMode && product
+        ? toProductFormValues(product)
+        : EMPTY_PRODUCT_FORM,
     mode: 'onBlur',
   });
 
   const watchedValues = useWatch({ control });
   const watchedImages = useWatch({ control, name: 'images' }) ?? [];
-  const [prevProduct, setPrevProduct] = useState(product);
+  const [prevProduct, setPrevProduct] = useState<Product | undefined>(() =>
+    isEditMode ? product : undefined
+  );
 
   if (isEditMode && product && product !== prevProduct) {
     setPrevProduct(product);
@@ -142,16 +171,7 @@ export const ProductFormPage: React.FC = () => {
 
   useEffect(() => {
     if (isEditMode && product) {
-      reset({
-        categoryId: product.categoryId ?? '',
-        title: product.title ?? '',
-        description: product.description ?? '',
-        condition: product.condition ?? 'NEW',
-        images: (product.images ?? []).map((img) => ({
-          url: img.url,
-          isPrimary: Boolean(img.isPrimary),
-        })),
-      });
+      reset(toProductFormValues(product));
     }
   }, [isEditMode, product, reset]);
 
@@ -159,11 +179,24 @@ export const ProductFormPage: React.FC = () => {
     () => categoriesPage?.items ?? [],
     [categoriesPage]
   );
-  const filteredCategories = useMemo(() => {
-    const q = categorySearch.trim().toLowerCase();
-    if (!q) return categories;
-    return categories.filter((c) => c.name.toLowerCase().includes(q));
-  }, [categories, categorySearch]);
+  const categoryOptions = useMemo(() => {
+    const opts = categories.map((c) => ({
+      value: c.id,
+      label: c.name,
+    }));
+    if (
+      isEditMode &&
+      product?.categoryId &&
+      product.category?.name &&
+      !opts.some((o) => o.value === product.categoryId)
+    ) {
+      opts.unshift({
+        value: product.categoryId,
+        label: product.category.name,
+      });
+    }
+    return opts;
+  }, [categories, isEditMode, product]);
 
   const productErrorStatus = getErrorStatusCode(productError);
   const isProductNotFound = isEditMode && productErrorStatus === 404;
@@ -185,12 +218,21 @@ export const ProductFormPage: React.FC = () => {
   const effectiveTargetStatus: 'DRAFT' | 'READY' =
     targetStatus === 'READY' && readyCheck.allowed ? 'READY' : 'DRAFT';
 
-  const hasEditChanges = isEditMode
-    ? hasProductFormChanges(product, watchedValues, effectiveTargetStatus)
-    : true;
+  const isEditHydrated =
+    !isEditMode ||
+    (Boolean(product) &&
+      defaultValues?.categoryId === (product?.categoryId ?? '') &&
+      defaultValues?.title === (product?.title ?? '') &&
+      (defaultValues?.images?.length ?? 0) === (product?.images?.length ?? 0));
+
+  const hasEditChanges =
+    isEditMode && isEditHydrated
+      ? hasProductFormChanges(product, watchedValues, effectiveTargetStatus)
+      : false;
 
   const shouldBlockNavigation =
     (isEditMode ? hasEditChanges : isDirty) &&
+    !isNavigationBypassed &&
     !createMutation.isSuccess &&
     !deleteMutation.isSuccess;
 
@@ -261,9 +303,46 @@ export const ProductFormPage: React.FC = () => {
       if (!isEditMode) {
         const payload = buildCreateProductPayload(values);
         const created = await createMutation.mutateAsync(payload);
-        toast.success('Tạo sản phẩm nháp thành công!');
+
+        if (effectiveTargetStatus === 'READY') {
+          try {
+            await updateMutation.mutateAsync({
+              id: created.id,
+              input: { status: 'READY' },
+            });
+            const okMsg = 'Tạo và công khai sản phẩm lên sàn thành công!';
+            toast.success(okMsg);
+            flushSync(() => {
+              setIsNavigationBypassed(true);
+            });
+            navigate(`/products/${created.id}`, {
+              state: { toastMessage: okMsg },
+            });
+            return;
+          } catch (publishErr: unknown) {
+            const detail =
+              publishErr instanceof Error && publishErr.message
+                ? ` (${publishErr.message})`
+                : '';
+            const warnMsg = `Sản phẩm đã được lưu dưới dạng Bản nháp nhưng chưa thể công khai lên sàn${detail}. Bạn có thể bấm công khai lại tại đây.`;
+            toast.warning(warnMsg);
+            flushSync(() => {
+              setIsNavigationBypassed(true);
+            });
+            navigate(`/seller/products/${created.id}/edit`, {
+              state: { toastMessage: warnMsg },
+            });
+            return;
+          }
+        }
+
+        const draftMsg = 'Tạo sản phẩm nháp thành công!';
+        toast.success(draftMsg);
+        flushSync(() => {
+          setIsNavigationBypassed(true);
+        });
         navigate(`/products/${created.id}`, {
-          state: { toastMessage: 'Tạo sản phẩm nháp thành công!' },
+          state: { toastMessage: draftMsg },
         });
         return;
       }
@@ -280,21 +359,14 @@ export const ProductFormPage: React.FC = () => {
       }
 
       const updated = await updateMutation.mutateAsync({ id, input: payload });
-      reset({
-        categoryId: updated.categoryId ?? values.categoryId,
-        title: updated.title ?? values.title,
-        description: updated.description ?? values.description,
-        condition: updated.condition ?? values.condition,
-        images: (updated.images ?? []).map((img) => ({
-          url: img.url,
-          isPrimary: Boolean(img.isPrimary),
-        })),
-      });
+      reset(toProductFormValues(updated));
+      setPrevProduct(updated);
       setTargetStatus(updated.status === 'READY' ? 'READY' : 'DRAFT');
       const okMsg = 'Đã lưu thay đổi sản phẩm thành công.';
       setSuccessMessage(okMsg);
       toast.success(okMsg);
     } catch (err: unknown) {
+      setIsNavigationBypassed(false);
       const status = getErrorStatusCode(err);
       if (status === 403) {
         const msg = 'Bạn không có quyền chỉnh sửa sản phẩm này.';
@@ -340,6 +412,9 @@ export const ProductFormPage: React.FC = () => {
       setDeleteModalOpen(false);
       const msg = `Đã xóa sản phẩm "${product?.title ?? ''}" thành công.`;
       toast.success(msg);
+      flushSync(() => {
+        setIsNavigationBypassed(true);
+      });
       navigate('/seller/products', {
         state: { toastMessage: msg },
       });
@@ -500,7 +575,7 @@ export const ProductFormPage: React.FC = () => {
             <p className="text-xs sm:text-sm text-muted mt-0.5">
               {isEditMode
                 ? 'Cập nhật thông tin, bộ ảnh hoặc chuyển trạng thái sẵn sàng đấu giá.'
-                : 'Sản phẩm mới được tạo ở trạng thái Bản nháp. Bạn có thể bổ sung ảnh và chuyển sang Sẵn sàng sau.'}
+                : 'Chọn lưu bản nháp để tiếp tục chỉnh sửa sau hoặc công khai lên sàn ngay khi đã có ảnh hợp lệ.'}
             </p>
           </div>
         </div>
@@ -593,46 +668,35 @@ export const ProductFormPage: React.FC = () => {
             )}
           </div>
 
-          {categories.length > 6 && (
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none stroke-[1.5]" />
-              <input
-                type="text"
-                value={categorySearch}
-                onChange={(e) => setCategorySearch(e.target.value)}
-                disabled={isReadOnly}
-                placeholder="Tìm nhanh danh mục..."
-                aria-label="Tìm nhanh danh mục"
-                className="block w-full h-9 pl-9 pr-3 text-xs rounded-lg border border-hairline bg-canvas text-ink placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors disabled:opacity-60"
+          <Controller
+            control={control}
+            name="categoryId"
+            render={({ field }) => (
+              <AppSelect
+                id="product-category"
+                value={field.value}
+                onChange={(val) => field.onChange(val)}
+                onBlur={field.onBlur}
+                options={categoryOptions}
+                searchable
+                placeholder={
+                  isLoadingCategories
+                    ? 'Đang tải danh mục...'
+                    : '-- Chọn hoặc gõ tìm danh mục --'
+                }
+                searchPlaceholder="Gõ tên danh mục để tìm nhanh..."
+                emptyMessage={
+                  isLoadingCategories
+                    ? 'Đang tải danh mục...'
+                    : 'Không tìm thấy danh mục phù hợp.'
+                }
+                disabled={isReadOnly || isLoadingCategories}
+                error={Boolean(errors.categoryId)}
+                ariaLabel="Danh mục sản phẩm"
+                triggerClassName="h-11 bg-surface"
               />
-            </div>
-          )}
-
-          <div className="relative">
-            <select
-              id="product-category"
-              disabled={isReadOnly || isLoadingCategories}
-              aria-invalid={Boolean(errors.categoryId)}
-              {...register('categoryId')}
-              className={`block w-full h-11 pl-3.5 pr-10 text-sm rounded-lg border bg-surface text-ink appearance-none outline-none transition-colors cursor-pointer ${
-                errors.categoryId
-                  ? 'border-vermilion focus:border-vermilion'
-                  : 'border-hairline focus:border-ink'
-              } disabled:bg-stone disabled:text-muted disabled:cursor-not-allowed`}
-            >
-              <option value="">
-                {isLoadingCategories
-                  ? 'Đang tải danh mục...'
-                  : '-- Chọn danh mục --'}
-              </option>
-              {filteredCategories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
+            )}
+          />
 
           {errors.categoryId && (
             <p className="text-xs font-medium text-vermilion" role="alert">
@@ -757,8 +821,8 @@ export const ProductFormPage: React.FC = () => {
           />
         </div>
 
-        {/* Status Transition (Edit mode only when editable) */}
-        {isEditMode && !isReadOnly && (
+        {/* Status Selection (Create & Edit mode when editable) */}
+        {!isReadOnly && (
           <div className="pt-4 border-t border-hairline space-y-3">
             <span className="block text-sm font-semibold text-ink">
               Trạng thái hiển thị
@@ -840,11 +904,20 @@ export const ProductFormPage: React.FC = () => {
                   <Save className="h-4 w-4 stroke-[1.5]" />
                   <span>{isMutating ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
                 </>
-              ) : (
+              ) : effectiveTargetStatus === 'READY' ? (
                 <>
                   <PackagePlus className="h-4 w-4 stroke-[1.5]" />
                   <span>
-                    {isMutating ? 'Đang tạo...' : 'Tạo sản phẩm nháp'}
+                    {isMutating ? 'Đang tạo & công khai...' : 'Tạo sản phẩm'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 stroke-[1.5]" />
+                  <span>
+                    {isMutating
+                      ? 'Đang lưu bản nháp...'
+                      : 'Lưu dưới dạng nháp'}
                   </span>
                 </>
               )}
