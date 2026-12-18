@@ -39,6 +39,8 @@ export interface DeleteProductResponse {
   deleted: boolean;
 }
 
+export type ProductSortOption = 'newest' | 'oldest' | 'title_asc' | 'title_desc';
+
 export interface ProductListParams {
   page?: number;
   pageSize?: number;
@@ -46,6 +48,9 @@ export interface ProductListParams {
   status?: ProductStatus | string;
   search?: string;
   sellerId?: string;
+  condition?: ProductCondition;
+  hasAppraisal?: boolean;
+  sort?: ProductSortOption;
 }
 
 export interface CategoryListParams {
