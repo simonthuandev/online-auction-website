@@ -50,9 +50,9 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
 
   if (sortedImages.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center aspect-[4/3] bg-stone rounded-lg border border-hairline text-muted">
-        <ImageIcon className="h-10 w-10 stroke-[1.5] mb-2" />
-        <span className="text-xs">Sản phẩm chưa có hình ảnh</span>
+      <div className="flex flex-col items-center justify-center aspect-[4/3] bg-surface-low rounded-2xl border border-hairline text-muted">
+        <ImageIcon className="h-11 w-11 stroke-[1.5] mb-2" />
+        <span className="text-sm">Sản phẩm chưa có hình ảnh</span>
       </div>
     );
   }
@@ -68,7 +68,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       aria-label="Thư viện ảnh sản phẩm. Dùng phím mũi tên trái/phải để chuyển ảnh."
     >
       {/* Main Image Container */}
-      <div className="relative aspect-[4/3] w-full bg-stone rounded-lg overflow-hidden border border-hairline group">
+      <div className="relative aspect-[4/3] w-full bg-surface border border-hairline rounded-2xl shadow-xs overflow-hidden group">
         <AppImage
           src={currentImage?.url}
           alt={`${productTitle} - Ảnh ${selectedIndex + 1}`}
@@ -78,12 +78,12 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
         />
 
         {currentImage?.isPrimary && (
-          <div className="absolute top-3 left-3 px-2.5 py-0.5 bg-ink text-white text-[11px] font-semibold rounded">
+          <div className="absolute top-3.5 left-3.5 px-3 py-1 bg-ink/90 text-white text-xs font-semibold rounded-full">
             Ảnh đại diện chính
           </div>
         )}
 
-        <div className="num absolute bottom-3 right-3 px-2.5 py-1 bg-ink/80 text-white text-xs font-medium rounded">
+        <div className="num absolute bottom-3.5 right-3.5 px-3 py-1 bg-ink/80 text-white text-xs font-semibold rounded-full">
           {selectedIndex + 1} / {sortedImages.length}
         </div>
 
@@ -92,18 +92,18 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
             <button
               type="button"
               onClick={handlePrev}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-surface border border-hairline hover:border-ink text-ink flex items-center justify-center transition-colors opacity-85 group-hover:opacity-100 focus:opacity-100"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/95 border border-outline hover:border-primary text-ink flex items-center justify-center shadow-xs transition-colors opacity-90 group-hover:opacity-100 focus:opacity-100"
               aria-label="Ảnh trước"
             >
-              <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
+              <ChevronLeft className="h-5 w-5 stroke-[1.75]" />
             </button>
             <button
               type="button"
               onClick={handleNext}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-surface border border-hairline hover:border-ink text-ink flex items-center justify-center transition-colors opacity-85 group-hover:opacity-100 focus:opacity-100"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-surface/95 border border-outline hover:border-primary text-ink flex items-center justify-center shadow-xs transition-colors opacity-90 group-hover:opacity-100 focus:opacity-100"
               aria-label="Ảnh kế tiếp"
             >
-              <ChevronRight className="h-4 w-4 stroke-[1.5]" />
+              <ChevronRight className="h-5 w-5 stroke-[1.75]" />
             </button>
           </>
         )}
@@ -112,7 +112,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
       {/* Thumbnails Strip */}
       {sortedImages.length > 1 && (
         <div
-          className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar"
+          className="flex gap-3 overflow-x-auto pb-1 no-scrollbar"
           role="tablist"
           aria-label="Danh sách hình thu nhỏ"
         >
@@ -127,10 +127,10 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                 role="tab"
                 aria-selected={isSelected}
                 aria-label={`Xem ảnh ${index + 1}`}
-                className={`relative shrink-0 h-16 w-20 sm:h-20 sm:w-24 rounded-lg overflow-hidden bg-stone transition-colors cursor-pointer ${
+                className={`relative shrink-0 h-16 w-20 sm:h-20 sm:w-24 rounded-xl overflow-hidden bg-surface-low transition-all cursor-pointer ${
                   isSelected
-                    ? 'border-2 border-ink'
-                    : 'border border-hairline hover:border-ink opacity-75 hover:opacity-100'
+                    ? 'border-2 border-primary ring-2 ring-primary/20'
+                    : 'border border-hairline hover:border-primary/60 opacity-75 hover:opacity-100'
                 }`}
               >
                 <AppImage
@@ -140,7 +140,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({
                   className="h-full w-full object-cover"
                 />
                 {img.isPrimary && (
-                  <span className="absolute bottom-0 inset-x-0 bg-ink text-white text-[10px] font-semibold text-center py-0.5 leading-none">
+                  <span className="absolute bottom-0 inset-x-0 bg-ink/90 text-white text-[11px] font-semibold text-center py-0.5 leading-none">
                     Chính
                   </span>
                 )}

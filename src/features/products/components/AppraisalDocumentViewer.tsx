@@ -144,21 +144,21 @@ export const AppraisalDocumentViewer: React.FC<
   return (
     <div className="space-y-3">
       {/* Header metadata bar */}
-      <div className="p-3.5 rounded-lg bg-canvas border border-hairline flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5 min-w-0">
-          <div className="p-2 rounded-lg bg-[#EAF5EE] border border-[#CBE5D4] text-emerald shrink-0">
-            <FileCheck2 className="h-4 w-4 stroke-[1.75]" />
+      <div className="p-4 rounded-xl bg-emerald-soft/70 border border-emerald-border flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-surface border border-emerald-border text-emerald-strong shrink-0">
+            <FileCheck2 className="h-5 w-5 stroke-[1.75]" />
           </div>
-          <div className="min-w-0 space-y-0.5">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xs sm:text-sm font-semibold text-ink truncate max-w-md">
+              <p className="text-sm sm:text-base font-bold text-ink truncate max-w-md">
                 {title}
               </p>
-              <span className="px-1.5 py-0.5 rounded bg-surface border border-hairline text-[10px] font-semibold text-muted">
+              <span className="px-2 py-0.5 rounded-full bg-surface border border-emerald-border text-xs font-semibold text-emerald-strong">
                 {preview.hostLabel}
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
               {issuer && <span>Đơn vị: {issuer}</span>}
               {issuedAt && <span>Ngày cấp: {issuedAt}</span>}
               <span>Tài liệu do người bán cung cấp</span>
@@ -166,15 +166,15 @@ export const AppraisalDocumentViewer: React.FC<
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {!isCompact && preview.kind === 'pdf' && preview.googleViewerUrl && (
             <button
               type="button"
               onClick={() => setUseGoogleViewer((prev) => !prev)}
-              className="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:border-ink text-[11px] font-medium text-ink inline-flex items-center gap-1 transition-colors"
+              className="h-9 px-3 rounded-lg border border-outline bg-surface hover:border-primary text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
               title="Chuyển trình xem PDF nếu host gốc chặn nhúng"
             >
-              <RefreshCw className="h-3 w-3 stroke-[1.5]" />
+              <RefreshCw className="h-3.5 w-3.5 stroke-[1.5]" />
               <span>
                 {useGoogleViewer ? 'Trình xem gốc' : 'Google Viewer'}
               </span>
@@ -185,9 +185,9 @@ export const AppraisalDocumentViewer: React.FC<
             <button
               type="button"
               onClick={() => setFullscreenOpen(true)}
-              className="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:border-ink text-[11px] font-medium text-ink inline-flex items-center gap-1 transition-colors"
+              className="h-9 px-3 rounded-lg border border-outline bg-surface hover:border-primary text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
             >
-              <Maximize2 className="h-3 w-3 stroke-[1.5]" />
+              <Maximize2 className="h-3.5 w-3.5 stroke-[1.5]" />
               <span>Toàn màn hình</span>
             </button>
           )}
@@ -196,16 +196,16 @@ export const AppraisalDocumentViewer: React.FC<
             href={preview.originalUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-8 px-2.5 rounded-md border border-hairline bg-surface hover:border-ink text-[11px] font-semibold text-ink inline-flex items-center gap-1 transition-colors"
+            className="h-9 px-3 rounded-lg border border-primary/20 bg-surface hover:bg-primary-container text-xs font-semibold text-primary inline-flex items-center gap-1.5 transition-colors"
           >
             <span>Mở bản gốc</span>
-            <ExternalLink className="h-3 w-3 stroke-[1.5]" />
+            <ExternalLink className="h-3.5 w-3.5 stroke-[1.5]" />
           </a>
         </div>
       </div>
 
       {/* Document Viewport */}
-      <div className="rounded-lg border border-hairline overflow-hidden bg-surface relative">
+      <div className="rounded-xl border border-hairline overflow-hidden bg-surface relative">
         {isCompact ? (
           productId ? (
             <Link
@@ -214,7 +214,7 @@ export const AppraisalDocumentViewer: React.FC<
               title="Bấm để xem toàn bộ biên bản thẩm định"
             >
               {renderViewport('h-[240px]', false)}
-              <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded bg-ink/85 text-white text-[11px] font-semibold opacity-95 group-hover:bg-vermilion transition-colors">
+              <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-ink/90 text-white text-xs font-semibold opacity-95 group-hover:bg-primary transition-colors">
                 Xem đầy đủ tài liệu →
               </div>
             </Link>
@@ -227,7 +227,7 @@ export const AppraisalDocumentViewer: React.FC<
       </div>
 
       {!isCompact && (
-        <p className="text-[11px] text-muted leading-relaxed">
+        <p className="text-xs text-muted leading-relaxed">
           Lưu ý: Tài liệu thẩm định do người bán đính kèm. Nếu khung xem trước
           không tải được do cài đặt quyền riêng tư hoặc host gốc chặn nhúng, vui
           lòng bấm <strong>Mở bản gốc</strong> để xem trực tiếp.

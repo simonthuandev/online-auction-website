@@ -90,20 +90,20 @@ export const ProductDetailPage: React.FC = () => {
 
   if (isNotFound || (!product && !isLoading && !isError)) {
     return (
-      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-lg space-y-5">
-        <div className="w-12 h-12 mx-auto rounded-lg bg-amber/10 border border-amber/25 text-amber flex items-center justify-center">
+      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-2xl shadow-xs space-y-5">
+        <div className="w-12 h-12 mx-auto rounded-xl bg-amber-soft border border-amber-border text-amber-strong flex items-center justify-center">
           <FileQuestion className="h-6 w-6 stroke-[1.5]" />
         </div>
         <div className="space-y-1.5">
           <h1 className="text-xl font-bold text-ink">Sản phẩm không tồn tại</h1>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-sm text-muted">
             Sản phẩm bạn đang tìm kiếm không tồn tại, đã bị xóa hoặc đường dẫn
             không hợp lệ.
           </p>
         </div>
         <Link
           to="/products"
-          className="inline-flex items-center gap-2 h-10 px-5 bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold rounded-lg transition-colors"
+          className="inline-flex items-center gap-2 h-11 px-5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-lg transition-colors"
         >
           <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
           <span>Quay lại danh sách sản phẩm</span>
@@ -137,17 +137,17 @@ export const ProductDetailPage: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 pb-16">
       {flashToast && !dismissedToast && (
         <div
-          className="flex items-center justify-between gap-3 p-4 rounded-lg bg-emerald/10 border border-emerald/25 text-xs sm:text-sm text-emerald"
+          className="flex items-center justify-between gap-3 p-4 rounded-xl bg-emerald-soft border border-emerald-border text-sm text-emerald-strong"
           role="status"
         >
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.5]" />
-            <span>{flashToast}</span>
+            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.75]" />
+            <span className="font-medium">{flashToast}</span>
           </div>
           <button
             type="button"
             onClick={() => setDismissedToast(true)}
-            className="text-xs font-semibold hover:underline"
+            className="text-xs font-bold hover:underline"
           >
             Đóng
           </button>
@@ -155,7 +155,7 @@ export const ProductDetailPage: React.FC = () => {
       )}
 
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-xs text-muted overflow-x-auto whitespace-nowrap py-1">
+      <nav className="flex items-center gap-1.5 text-xs sm:text-sm text-muted overflow-x-auto whitespace-nowrap py-1">
         <Link to="/" className="hover:text-ink transition-colors">
           Khám phá
         </Link>
@@ -195,14 +195,14 @@ export const ProductDetailPage: React.FC = () => {
               <StatusBadge status={product.status} size="md" />
               <ConditionBadge condition={product.condition} size="md" />
               {product.category?.name && (
-                <span className="inline-flex items-center gap-1 text-xs text-ink font-medium bg-stone border border-hairline px-2.5 py-1 rounded">
-                  <Tag className="h-3.5 w-3.5 text-muted stroke-[1.5]" />
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-on-primary-container font-semibold bg-surface-low border border-primary/15 px-3 py-1 rounded-full">
+                  <Tag className="h-3.5 w-3.5 text-primary stroke-[1.75]" />
                   {product.category.name}
                 </span>
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink leading-tight">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-[-0.02em] text-ink leading-tight">
               {product.title ?? 'Chưa có tiêu đề'}
             </h1>
           </div>
@@ -219,11 +219,11 @@ export const ProductDetailPage: React.FC = () => {
             compact
           />
 
-          <div className="bg-stone/70 border border-hairline rounded-lg p-5 space-y-3 text-xs text-muted">
+          <div className="bg-surface-low border border-hairline rounded-2xl p-5 space-y-3 text-xs sm:text-sm text-muted">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="h-4 w-4 text-ink shrink-0 mt-0.5 stroke-[1.5]" />
+              <ShieldCheck className="h-4 w-4 text-primary shrink-0 mt-0.5 stroke-[1.75]" />
               <div>
-                <span className="font-semibold text-ink">
+                <span className="font-bold text-ink">
                   Quy chuẩn đấu giá:
                 </span>
                 <p className="mt-0.5">
@@ -235,9 +235,9 @@ export const ProductDetailPage: React.FC = () => {
 
             {product.status === 'IN_AUCTION' && (
               <div className="flex items-start gap-2.5 pt-3 border-t border-hairline">
-                <Clock className="h-4 w-4 text-vermilion shrink-0 mt-0.5 stroke-[1.5]" />
+                <Clock className="h-4 w-4 text-danger-strong shrink-0 mt-0.5 stroke-[1.75]" />
                 <div>
-                  <span className="font-semibold text-vermilion">
+                  <span className="font-bold text-danger-strong">
                     Đang có phiên đấu giá:
                   </span>
                   <p className="mt-0.5">
@@ -250,11 +250,11 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {canModify && (
-            <div className="bg-surface border border-ink rounded-lg p-5 space-y-3">
-              <span className="block text-xs font-semibold uppercase tracking-wider text-ink">
+            <div className="bg-surface border border-primary/40 rounded-2xl shadow-xs p-5 space-y-3.5">
+              <span className="block text-xs font-bold uppercase tracking-wider text-primary">
                 Thao tác của Người bán
               </span>
-              <p className="text-xs text-muted leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 Bạn là chủ sở hữu sản phẩm này. Bạn có thể cập nhật thông tin
                 hoặc đưa sản phẩm lên sàn đấu giá.
               </p>
@@ -262,18 +262,18 @@ export const ProductDetailPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <Link
                   to={`/seller/products/${product.id}/edit`}
-                  className="h-10 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                  className="h-11 px-4 rounded-xl border border-outline bg-surface hover:border-primary text-ink text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <Edit className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <Edit className="h-4 w-4 stroke-[1.75]" />
                   <span>Sửa sản phẩm</span>
                 </Link>
 
                 {product.status === 'READY' ? (
                   <Link
                     to={`/seller/auctions/new?productId=${product.id}`}
-                    className="h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                    className="h-11 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors"
                   >
-                    <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <Gavel className="h-4 w-4 stroke-[1.75]" />
                     <span>Tạo phiên đấu giá</span>
                   </Link>
                 ) : (
@@ -281,16 +281,16 @@ export const ProductDetailPage: React.FC = () => {
                     type="button"
                     disabled
                     title="Sản phẩm cần ở trạng thái Sẵn sàng (Công khai lên sàn) trước khi tạo phiên đấu giá."
-                    className="h-10 px-4 rounded-lg bg-stone border border-hairline text-muted text-xs font-semibold flex items-center justify-center gap-2 cursor-not-allowed opacity-75"
+                    className="h-11 px-4 rounded-xl bg-surface-container border border-hairline text-muted text-sm font-semibold flex items-center justify-center gap-2 cursor-not-allowed opacity-75"
                   >
-                    <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
+                    <Gavel className="h-4 w-4 stroke-[1.5]" />
                     <span>Tạo phiên đấu giá</span>
                   </button>
                 )}
               </div>
 
               {product.status === 'DRAFT' && (
-                <p className="text-[11px] text-amber bg-amber/10 border border-amber/25 rounded-lg px-3 py-2 leading-relaxed">
+                <p className="text-xs text-amber-strong bg-amber-soft border border-amber-border rounded-xl px-3.5 py-2.5 leading-relaxed">
                   Sản phẩm đang ở trạng thái Bản nháp. Bấm{' '}
                   <strong>Sửa sản phẩm</strong> và chọn{' '}
                   <strong>Công khai lên sàn</strong> để mở phiên đấu giá.
@@ -302,9 +302,9 @@ export const ProductDetailPage: React.FC = () => {
           <div className="pt-2">
             <Link
               to="/products"
-              className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-ink transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-primary transition-colors"
             >
-              <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
+              <ArrowLeft className="h-4 w-4 stroke-[1.75]" />
               <span>Quay lại danh sách sản phẩm</span>
             </Link>
           </div>
