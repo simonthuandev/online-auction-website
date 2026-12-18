@@ -25,6 +25,7 @@ import {
   getStatusMeta,
 } from '@/components/common';
 import { DeleteProductModal } from './components/DeleteProductModal';
+import { SellerProductPreviewModal } from './components/SellerProductPreviewModal';
 import { useDeleteProduct } from './hooks/useSellerProductMutations';
 import { isProductEditable } from './utils/productFormHelpers';
 import {
@@ -60,6 +61,7 @@ export const SellerProductsPage: React.FC = () => {
 
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
 
   const flashToast = (
     location.state as { toastMessage?: string } | null
@@ -400,14 +402,19 @@ export const SellerProductsPage: React.FC = () => {
                   className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
-                    <div className="h-20 w-24 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewProduct(product)}
+                      aria-label={`Xem nhanh ${product.title ?? 'sản phẩm'}`}
+                      className="h-20 w-24 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0 hover:border-ink transition-colors cursor-pointer"
+                    >
                       <AppImage
                         src={primaryImage}
                         alt={product.title ?? 'Sản phẩm'}
                         variant="product"
                         className="h-full w-full object-cover"
                       />
-                    </div>
+                    </button>
 
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -424,12 +431,13 @@ export const SellerProductsPage: React.FC = () => {
                       </div>
 
                       <h2 className="text-sm sm:text-base font-semibold text-ink truncate">
-                        <Link
-                          to={`/products/${product.id}`}
-                          className="hover:text-vermilion transition-colors"
+                        <button
+                          type="button"
+                          onClick={() => setPreviewProduct(product)}
+                          className="text-left hover:text-vermilion transition-colors truncate max-w-full cursor-pointer"
                         >
                           {product.title ?? 'Chưa có tiêu đề'}
-                        </Link>
+                        </button>
                       </h2>
 
                       {!canEditOrDelete && editability.reason && (
@@ -443,13 +451,14 @@ export const SellerProductsPage: React.FC = () => {
 
                   {/* Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Link
-                      to={`/products/${product.id}`}
-                      className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => setPreviewProduct(product)}
+                      className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5 stroke-[1.5]" />
                       <span>Xem</span>
-                    </Link>
+                    </button>
 
                     {canEditOrDelete ? (
                       <Link
@@ -547,6 +556,11 @@ export const SellerProductsPage: React.FC = () => {
         errorMessage={deleteError}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
+      />
+
+      <SellerProductPreviewModal
+        product={previewProduct}
+        onClose={() => setPreviewProduct(null)}
       />
     </div>
   );
