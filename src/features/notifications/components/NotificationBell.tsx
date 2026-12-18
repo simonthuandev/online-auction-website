@@ -82,7 +82,7 @@ export const NotificationBell: React.FC = () => {
     return (
       <Link
         to="/login?redirect=%2Fnotifications"
-        className="relative p-2 text-ink hover:text-vermilion hover:bg-canvas rounded-md transition-colors"
+        className="relative p-2 text-ink hover:text-primary hover:bg-surface-low rounded-lg transition-colors"
         aria-label="Thông báo"
         title="Đăng nhập để xem thông báo"
       >
@@ -204,19 +204,19 @@ export const NotificationBell: React.FC = () => {
             ? `${muteStatusLabel} · Chuột phải để tùy chỉnh`
             : 'Thông báo · Chuột phải để ẩn popup'
         }
-        className={`relative p-2 rounded-md transition-colors focus:outline-hidden ${
+        className={`relative p-2 rounded-lg transition-colors focus:outline-hidden ${
           isMuted
-            ? 'text-muted hover:text-ink hover:bg-canvas'
-            : 'text-ink hover:text-vermilion hover:bg-canvas'
+            ? 'text-muted hover:text-ink hover:bg-surface-low'
+            : 'text-ink hover:text-primary hover:bg-surface-low'
         }`}
       >
         {isMuted ? (
-          <BellOff className="h-5 w-5 stroke-[1.5]" />
+          <BellOff className="h-5 w-5 stroke-[1.75]" />
         ) : (
-          <Bell className="h-5 w-5 stroke-[1.5]" />
+          <Bell className="h-5 w-5 stroke-[1.75]" />
         )}
         {badgeText && (
-          <span className="num absolute top-0.5 right-0 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-vermilion text-white text-[11px] font-bold leading-none">
+          <span className="num absolute top-0.5 right-0 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-danger text-white text-[11px] font-bold leading-none">
             {badgeText}
           </span>
         )}
@@ -225,15 +225,15 @@ export const NotificationBell: React.FC = () => {
       {/* Right-click Context Menu for Toast Mute */}
       {isContextMenuOpen && (
         <div
-          className="absolute right-0 mt-2 w-64 bg-surface rounded-lg border border-ink z-[60] py-1.5 overflow-hidden shadow-xs"
+          className="absolute right-0 mt-2 w-64 bg-surface rounded-xl border border-hairline z-[60] py-1.5 overflow-hidden shadow-lg shadow-slate-900/10"
           role="menu"
           aria-label="Tùy chọn ẩn thông báo đẩy"
         >
-          <div className="px-3.5 py-2 border-b border-hairline bg-stone/60">
-            <p className="text-xs font-semibold text-ink">
+          <div className="px-3.5 py-2.5 border-b border-hairline bg-surface-low">
+            <p className="text-xs sm:text-sm font-bold text-ink">
               Ẩn thông báo đẩy (Popup)
             </p>
-            <p className="text-[11px] text-muted mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               Số chuông &amp; hộp thư vẫn cập nhật bình thường.
             </p>
           </div>
@@ -253,13 +253,13 @@ export const NotificationBell: React.FC = () => {
                     role="menuitemradio"
                     aria-checked={active}
                     onClick={() => handleSelectMutePreset(option.preset)}
-                    className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors hover:bg-canvas ${
-                      active ? 'font-semibold text-vermilion' : 'text-ink'
+                    className={`w-full px-3.5 py-2 text-left text-xs sm:text-sm flex items-center justify-between gap-2 transition-colors hover:bg-surface-low ${
+                      active ? 'font-bold text-primary' : 'text-ink'
                     }`}
                   >
                     <span>{option.label}</span>
                     {active && (
-                      <Check className="h-3.5 w-3.5 text-vermilion stroke-[1.75]" />
+                      <Check className="h-4 w-4 text-primary stroke-[2]" />
                     )}
                   </button>
                 </React.Fragment>
@@ -272,17 +272,17 @@ export const NotificationBell: React.FC = () => {
       {/* Main Notification Dropdown */}
       {isOpen && (
         <div
-          className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-lg border border-hairline z-50 overflow-hidden"
+          className="absolute right-0 mt-2 w-80 sm:w-[400px] bg-surface rounded-2xl border border-hairline shadow-xl shadow-slate-900/10 z-50 overflow-hidden"
           role="region"
           aria-label="Danh sách thông báo mới nhất"
         >
           {/* Header */}
-          <div className="px-4 py-3 border-b border-hairline bg-stone/60 space-y-2">
+          <div className="px-4 py-3.5 border-b border-hairline bg-surface-low space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-ink">
+              <span className="text-sm sm:text-base font-bold text-ink">
                 Thông báo{' '}
                 {unreadCount > 0 ? (
-                  <span className="num text-xs text-muted">
+                  <span className="num text-xs sm:text-sm text-muted font-medium">
                     ({unreadCount} chưa đọc)
                   </span>
                 ) : null}
@@ -290,22 +290,22 @@ export const NotificationBell: React.FC = () => {
               <Link
                 to="/notifications"
                 onClick={() => setIsOpen(false)}
-                className="text-xs font-semibold text-vermilion hover:underline"
+                className="text-xs sm:text-sm font-semibold text-primary hover:underline"
               >
                 Xem tất cả
               </Link>
             </div>
 
             {muteStatusLabel && (
-              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-amber/10 border border-amber/25 text-[11px] text-amber">
+              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-amber-soft border border-amber-border text-xs text-amber-strong">
                 <span className="inline-flex items-center gap-1.5 truncate">
-                  <BellOff className="h-3 w-3 shrink-0 stroke-[1.5]" />
+                  <BellOff className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
                   <span className="truncate">{muteStatusLabel}</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => handleSelectMutePreset('off')}
-                  className="font-semibold underline shrink-0 hover:text-ink"
+                  className="font-bold underline shrink-0 hover:text-ink"
                 >
                   Bật lại
                 </button>
@@ -318,9 +318,9 @@ export const NotificationBell: React.FC = () => {
                   type="button"
                   onClick={handleMarkAllRead}
                   disabled={unreadCount === 0 || markAllReadMutation.isPending}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-ink hover:text-vermilion disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-ink hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  <CheckCheck className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <CheckCheck className="h-4 w-4 stroke-[1.75]" />
                   <span>Đánh dấu tất cả đã đọc</span>
                 </button>
 
@@ -328,9 +328,9 @@ export const NotificationBell: React.FC = () => {
                   type="button"
                   onClick={() => setClearModalOpen(true)}
                   disabled={!hasItems || deleteAllMutation.isPending}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-vermilion disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-danger-strong disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  <Trash2 className="h-3 w-3 stroke-[1.5]" />
+                  <Trash2 className="h-3.5 w-3.5 stroke-[1.75]" />
                   <span>Xóa tất cả</span>
                 </button>
               </div>
@@ -359,7 +359,7 @@ export const NotificationBell: React.FC = () => {
             )}
 
             {!isLoading && !isError && items.length === 0 && (
-              <div className="p-8 text-center text-xs text-muted">
+              <div className="p-8 text-center text-sm text-muted">
                 Bạn chưa có thông báo nào.
               </div>
             )}
@@ -378,33 +378,33 @@ export const NotificationBell: React.FC = () => {
                       handleItemClick(item);
                     }
                   }}
-                  className={`group w-full text-left px-4 py-3 hover:bg-canvas transition-colors flex items-start gap-2.5 cursor-pointer focus:outline-hidden focus-visible:bg-canvas ${
-                    !item.isRead ? 'bg-vermilion/[0.03]' : 'bg-surface'
+                  className={`group w-full text-left px-4 py-3.5 hover:bg-surface-low transition-colors flex items-start gap-2.5 cursor-pointer focus:outline-hidden focus-visible:bg-surface-low ${
+                    !item.isRead ? 'bg-primary-container/25' : 'bg-surface'
                   }`}
                 >
                   <span
                     className={`mt-1.5 h-2 w-2 rounded-full shrink-0 ${
-                      !item.isRead ? 'bg-vermilion' : 'bg-transparent'
+                      !item.isRead ? 'bg-danger' : 'bg-transparent'
                     }`}
                     aria-hidden="true"
                   />
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <StatusBadge domain="notification" status={item.type} />
-                      <span className="text-[11px] text-muted shrink-0">
+                      <span className="text-xs text-muted shrink-0">
                         {formatRelativeNotificationTime(item.createdAt)}
                       </span>
                     </div>
                     <p
-                      className={`text-xs truncate ${
+                      className={`text-sm truncate ${
                         !item.isRead
-                          ? 'font-semibold text-ink'
+                          ? 'font-bold text-ink'
                           : 'font-medium text-ink/80'
                       }`}
                     >
                       {item.title ?? 'Thông báo'}
                     </p>
-                    <p className="text-xs text-muted line-clamp-2">
+                    <p className="text-xs sm:text-sm text-muted line-clamp-2">
                       {item.message ?? ''}
                     </p>
                   </div>
@@ -417,9 +417,9 @@ export const NotificationBell: React.FC = () => {
                         onClick={(e) => handleMarkOneRead(e, item)}
                         title="Đánh dấu đã đọc"
                         aria-label="Đánh dấu đã đọc"
-                        className="p-1 rounded text-muted hover:text-emerald hover:bg-emerald/10 transition-colors"
+                        className="p-1.5 rounded-lg text-muted hover:text-emerald-strong hover:bg-emerald-soft transition-colors"
                       >
-                        <Check className="h-3.5 w-3.5 stroke-[1.75]" />
+                        <Check className="h-3.5 w-3.5 stroke-[2]" />
                       </button>
                     )}
                     <button
@@ -427,9 +427,9 @@ export const NotificationBell: React.FC = () => {
                       onClick={(e) => handleDeleteOne(e, item.id)}
                       title="Xóa thông báo"
                       aria-label="Xóa thông báo"
-                      className="p-1 rounded text-muted hover:text-vermilion hover:bg-vermilion/10 transition-colors"
+                      className="p-1.5 rounded-lg text-muted hover:text-danger-strong hover:bg-danger-soft transition-colors"
                     >
-                      <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                      <Trash2 className="h-3.5 w-3.5 stroke-[1.75]" />
                     </button>
                   </div>
                 </div>
@@ -437,11 +437,11 @@ export const NotificationBell: React.FC = () => {
           </div>
 
           {/* Footer */}
-          <div className="border-t border-hairline bg-stone/40 px-4 py-2.5 text-center">
+          <div className="border-t border-hairline bg-surface-low px-4 py-3 text-center">
             <Link
               to="/notifications"
               onClick={() => setIsOpen(false)}
-              className="block w-full text-xs font-semibold text-ink hover:text-vermilion transition-colors"
+              className="block w-full text-sm font-bold text-primary hover:underline transition-colors"
             >
               Xem tất cả thông báo
             </Link>

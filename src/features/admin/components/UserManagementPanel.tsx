@@ -335,7 +335,7 @@ export const UserManagementPanel: React.FC = () => {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="font-semibold text-vermilion hover:underline"
+              className="font-semibold text-primary hover:underline"
             >
               Xóa bộ lọc
             </button>
@@ -345,15 +345,15 @@ export const UserManagementPanel: React.FC = () => {
 
       {/* Users Table / List */}
       {isLoading ? (
-        <div className="bg-surface border border-hairline rounded-lg overflow-hidden">
+        <div className="bg-surface border border-hairline rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-stone border-b border-hairline text-xs font-semibold text-muted">
-                  <th className="py-3 px-4">Người dùng</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 px-4">Ngày tham gia</th>
-                  <th className="py-3 px-4 text-right">Phân quyền & Thao tác</th>
+                <tr className="bg-surface-low border-b border-hairline text-xs sm:text-sm font-bold text-muted">
+                  <th className="py-3.5 px-5">Người dùng</th>
+                  <th className="py-3.5 px-4">Trạng thái</th>
+                  <th className="py-3.5 px-4">Ngày tham gia</th>
+                  <th className="py-3.5 px-5 text-right">Phân quyền & Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -388,7 +388,7 @@ export const UserManagementPanel: React.FC = () => {
       ) : (
         <div className="space-y-4">
           <div
-            className={`bg-surface border border-hairline rounded-lg divide-y divide-hairline transition-opacity ${
+            className={`bg-surface border border-hairline rounded-2xl shadow-xs divide-y divide-hairline transition-opacity ${
               isFetching ? 'opacity-65' : 'opacity-100'
             }`}
           >
@@ -398,7 +398,7 @@ export const UserManagementPanel: React.FC = () => {
               return (
                 <div
                   key={u.id}
-                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-surface-low/50 transition-colors"
                 >
                   {/* User Identity */}
                   <div className="flex items-start sm:items-center gap-3.5 min-w-0">
@@ -406,74 +406,74 @@ export const UserManagementPanel: React.FC = () => {
                       src={u.avatarUrl}
                       alt={u.name}
                       variant="avatar"
-                      containerClassName="h-11 w-11 rounded-full border border-hairline shrink-0"
+                      containerClassName="h-12 w-12 rounded-full border border-outline shrink-0"
                     />
 
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-ink truncate">
+                        <span className="text-base font-bold text-ink truncate">
                           {u.name}
                         </span>
                         {isSelf && (
-                          <span className="px-2 py-0.5 rounded bg-ink text-white text-[10px] font-semibold">
+                          <span className="px-2 py-0.5 rounded-full bg-primary text-white text-xs font-bold">
                             Bạn
                           </span>
                         )}
                         <StatusBadge domain="role" status={u.role} size="sm" />
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-semibold ${
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full border text-xs font-semibold ${
                             u.isActive
-                              ? 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]'
-                              : 'bg-[#FBEBE8] text-vermilion border-[#F2C3BB]'
+                              ? 'bg-emerald-soft text-emerald-strong border-emerald-border'
+                              : 'bg-danger-soft text-danger-strong border-danger-border'
                           }`}
                         >
                           {u.isActive ? 'Đang hoạt động' : 'Đã khóa'}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm text-muted">
                         <span className="truncate">{u.email}</span>
                         <span className="inline-flex items-center gap-1">
-                          <span className="num text-[11px]">
+                          <span className="num text-xs">
                             #{u.id.slice(0, 8)}
                           </span>
                           <button
                             type="button"
                             onClick={() => void handleCopyId(u.id)}
                             aria-label={`Sao chép mã người dùng ${u.id}`}
-                            className="hover:text-ink transition-colors"
+                            className="hover:text-primary transition-colors"
                           >
-                            <Copy className="h-3 w-3 stroke-[1.5]" />
+                            <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                           </button>
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
-                        <span className="px-2 py-0.5 rounded bg-stone border border-hairline text-ink font-medium">
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+                        <span className="px-2.5 py-0.5 rounded-full bg-surface-low border border-hairline text-ink font-semibold">
                           {u.provider === 'GOOGLE' ? 'Google' : 'Email'}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-medium ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-semibold ${
                             u.isEmailVerified
-                              ? 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]'
-                              : 'bg-[#FBF0E4] text-amber border-[#EED1B3]'
+                              ? 'bg-emerald-soft text-emerald-strong border-emerald-border'
+                              : 'bg-amber-soft text-amber-strong border-amber-border'
                           }`}
                         >
                           {u.isEmailVerified ? (
                             <>
-                              <MailCheck className="h-3 w-3 stroke-[1.5]" />
+                              <MailCheck className="h-3.5 w-3.5 stroke-[1.5]" />
                               <span>Đã xác thực email</span>
                             </>
                           ) : (
                             <>
-                              <MailWarning className="h-3 w-3 stroke-[1.5]" />
+                              <MailWarning className="h-3.5 w-3.5 stroke-[1.5]" />
                               <span>Chưa xác thực email</span>
                             </>
                           )}
                         </span>
                         <span className="text-muted">
                           Tham gia:{' '}
-                          <span className="num text-ink">
+                          <span className="num text-ink font-medium">
                             {formatLocalTime(u.createdAt)}
                           </span>
                         </span>
@@ -483,7 +483,7 @@ export const UserManagementPanel: React.FC = () => {
 
                   {/* Row Actions */}
                   <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0 pt-2 lg:pt-0 border-t lg:border-t-0 border-hairline">
-                    <div className="w-40">
+                    <div className="w-44">
                       <AppSelect
                         value={u.role}
                         onChange={(val) => {
@@ -496,7 +496,7 @@ export const UserManagementPanel: React.FC = () => {
                         options={ROW_ROLE_OPTIONS}
                         disabled={isSelf || isActionPending}
                         ariaLabel={`Vai trò của ${u.name}`}
-                        triggerClassName="h-9 bg-surface text-xs"
+                        triggerClassName="h-10 bg-surface text-xs sm:text-sm"
                       />
                     </div>
 
@@ -513,9 +513,9 @@ export const UserManagementPanel: React.FC = () => {
                           setActionError(null);
                           setPendingStatusChange({ user: u, nextActive: false });
                         }}
-                        className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-vermilion text-xs font-semibold text-vermilion inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
+                        className="h-10 px-3.5 rounded-xl border border-danger-border bg-surface hover:bg-danger-soft text-xs sm:text-sm font-semibold text-danger-strong inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
                       >
-                        <Ban className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <Ban className="h-4 w-4 stroke-[1.75]" />
                         <span>Khóa</span>
                       </button>
                     ) : (
@@ -526,9 +526,9 @@ export const UserManagementPanel: React.FC = () => {
                           setActionError(null);
                           setPendingStatusChange({ user: u, nextActive: true });
                         }}
-                        className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-emerald text-xs font-semibold text-emerald inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
+                        className="h-10 px-3.5 rounded-xl border border-emerald-border bg-surface hover:bg-emerald-soft text-xs sm:text-sm font-semibold text-emerald-strong inline-flex items-center gap-1.5 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer"
                       >
-                        <ShieldCheck className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <ShieldCheck className="h-4 w-4 stroke-[1.75]" />
                         <span>Mở khóa</span>
                       </button>
                     )}
@@ -589,7 +589,7 @@ export const UserManagementPanel: React.FC = () => {
             }
           }}
         >
-          <div className="w-full max-w-md bg-surface border border-ink rounded-lg p-6 space-y-4">
+          <div className="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-xl p-6 space-y-4">
             <h2
               id="admin-role-confirm-title"
               className="text-lg font-bold text-ink"
@@ -597,7 +597,7 @@ export const UserManagementPanel: React.FC = () => {
               Xác nhận thay đổi vai trò
             </h2>
 
-            <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1.5 text-xs">
+            <div className="p-4 rounded-xl bg-surface-low border border-hairline space-y-2 text-xs sm:text-sm">
               <div className="flex justify-between gap-2">
                 <span className="text-muted">Người dùng:</span>
                 <span className="font-semibold text-ink">
@@ -608,9 +608,9 @@ export const UserManagementPanel: React.FC = () => {
                 <span className="text-muted">Email:</span>
                 <span className="text-ink">{pendingRoleChange.user.email}</span>
               </div>
-              <div className="flex justify-between gap-2 pt-1.5 border-t border-hairline">
+              <div className="flex justify-between gap-2 pt-2 border-t border-hairline">
                 <span className="text-muted">Thay đổi:</span>
-                <span className="font-semibold text-ink">
+                <span className="font-bold text-primary">
                   {getRoleLabel(pendingRoleChange.user.role)} →{' '}
                   {getRoleLabel(pendingRoleChange.nextRole)}
                 </span>
@@ -618,24 +618,24 @@ export const UserManagementPanel: React.FC = () => {
             </div>
 
             {pendingRoleChange.nextRole === 'ADMIN' && (
-              <div className="p-3.5 rounded-lg bg-[#FBF0E4] border border-[#EED1B3] text-xs text-ink leading-relaxed">
+              <div className="p-4 rounded-xl bg-amber-soft border border-amber-border text-xs sm:text-sm text-ink leading-relaxed">
                 Lưu ý: Tài khoản <strong>Quản trị viên</strong> có toàn quyền
                 quản lý danh mục, xác nhận thu tiền COD và quản trị tài khoản
                 khác.
               </div>
             )}
 
-            <p className="text-xs text-muted leading-relaxed">
+            <p className="text-xs sm:text-sm text-muted leading-relaxed">
               Quyền hạn mới sẽ có hiệu lực ngay khi người dùng làm mới phiên
               đăng nhập hoặc đăng nhập lại.
             </p>
 
             {actionError && (
               <div
-                className="flex items-start gap-2 p-3 rounded-lg bg-[#FBEBE8] border border-[#F2C3BB] text-xs text-vermilion"
+                className="flex items-start gap-2 p-3.5 rounded-xl bg-danger-soft border border-danger-border text-xs sm:text-sm text-danger-strong"
                 role="alert"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.75]" />
                 <span>{actionError}</span>
               </div>
             )}
@@ -645,7 +645,7 @@ export const UserManagementPanel: React.FC = () => {
                 type="button"
                 onClick={() => setPendingRoleChange(null)}
                 disabled={isActionPending}
-                className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl border border-outline bg-surface hover:border-primary text-sm font-semibold text-ink disabled:opacity-50 transition-colors"
               >
                 Hủy
               </button>
@@ -653,7 +653,7 @@ export const UserManagementPanel: React.FC = () => {
                 type="button"
                 onClick={() => void handleConfirmRoleChange()}
                 disabled={isActionPending}
-                className="h-9 px-4 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                className="h-10 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold disabled:opacity-50 transition-colors"
               >
                 {updateRoleMutation.isPending
                   ? 'Đang cập nhật...'
@@ -667,7 +667,7 @@ export const UserManagementPanel: React.FC = () => {
       {/* Ban / Unban Confirmation Modal */}
       {pendingStatusChange && (
         <div
-          className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-status-confirm-title"
@@ -677,7 +677,7 @@ export const UserManagementPanel: React.FC = () => {
             }
           }}
         >
-          <div className="w-full max-w-md bg-surface border border-ink rounded-lg p-6 space-y-4">
+          <div className="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-xl p-6 space-y-4">
             <h2
               id="admin-status-confirm-title"
               className="text-lg font-bold text-ink"
@@ -687,7 +687,7 @@ export const UserManagementPanel: React.FC = () => {
                 : 'Xác nhận khóa tài khoản'}
             </h2>
 
-            <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-1.5 text-xs">
+            <div className="p-4 rounded-xl bg-surface-low border border-hairline space-y-2 text-xs sm:text-sm">
               <div className="flex justify-between gap-2">
                 <span className="text-muted">Người dùng:</span>
                 <span className="font-semibold text-ink">
@@ -709,12 +709,12 @@ export const UserManagementPanel: React.FC = () => {
             </div>
 
             {pendingStatusChange.nextActive ? (
-              <p className="text-xs sm:text-sm text-muted leading-relaxed">
+              <p className="text-sm text-muted leading-relaxed">
                 Tài khoản sẽ được kích hoạt trở lại để đăng nhập và tham gia
                 sàn đấu giá.
               </p>
             ) : (
-              <div className="p-3.5 rounded-lg bg-[#FBEBE8] border border-[#F2C3BB] text-xs text-ink leading-relaxed">
+              <div className="p-4 rounded-xl bg-danger-soft border border-danger-border text-xs sm:text-sm text-ink leading-relaxed">
                 Khi khóa tài khoản, hệ thống sẽ{' '}
                 <strong>thu hồi toàn bộ phiên đăng nhập hiện tại</strong> của
                 người dùng và chặn đăng nhập mới cho đến khi được mở khóa.
@@ -723,10 +723,10 @@ export const UserManagementPanel: React.FC = () => {
 
             {actionError && (
               <div
-                className="flex items-start gap-2 p-3 rounded-lg bg-[#FBEBE8] border border-[#F2C3BB] text-xs text-vermilion"
+                className="flex items-start gap-2 p-3.5 rounded-xl bg-danger-soft border border-danger-border text-xs sm:text-sm text-danger-strong"
                 role="alert"
               >
-                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.75]" />
                 <span>{actionError}</span>
               </div>
             )}
@@ -736,7 +736,7 @@ export const UserManagementPanel: React.FC = () => {
                 type="button"
                 onClick={() => setPendingStatusChange(null)}
                 disabled={isActionPending}
-                className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl border border-outline bg-surface hover:border-primary text-sm font-semibold text-ink disabled:opacity-50 transition-colors"
               >
                 Hủy
               </button>
@@ -744,10 +744,10 @@ export const UserManagementPanel: React.FC = () => {
                 type="button"
                 onClick={() => void handleConfirmStatusChange()}
                 disabled={isActionPending}
-                className={`h-9 px-4 rounded-lg text-white text-xs font-semibold disabled:opacity-50 transition-colors ${
+                className={`h-10 px-5 rounded-xl text-white text-sm font-bold disabled:opacity-50 transition-colors ${
                   pendingStatusChange.nextActive
-                    ? 'bg-emerald hover:bg-emerald/90'
-                    : 'bg-vermilion hover:bg-vermilion/90'
+                    ? 'bg-emerald-strong hover:bg-emerald-strong/90'
+                    : 'bg-danger-strong hover:bg-danger-strong/90'
                 }`}
               >
                 {updateStatusMutation.isPending

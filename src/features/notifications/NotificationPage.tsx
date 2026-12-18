@@ -192,15 +192,15 @@ export const NotificationPage: React.FC = () => {
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-ink">
+        <div className="space-y-1.5">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] text-ink">
             Trung tâm thông báo
           </h1>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-sm sm:text-base text-muted">
             {unreadCount > 0 ? (
               <>
                 Bạn có{' '}
-                <span className="num font-semibold text-vermilion">
+                <span className="num font-bold text-danger-strong">
                   {unreadCount}
                 </span>{' '}
                 thông báo chưa đọc
@@ -216,9 +216,9 @@ export const NotificationPage: React.FC = () => {
             type="button"
             onClick={handleMarkAllRead}
             disabled={unreadCount === 0 || markAllReadMutation.isPending}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-outline bg-surface text-xs sm:text-sm font-semibold text-ink hover:border-primary disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
-            <CheckCheck className="h-3.5 w-3.5 stroke-[1.5]" />
+            <CheckCheck className="h-4 w-4 stroke-[1.75]" />
             <span>Đánh dấu tất cả đã đọc</span>
           </button>
 
@@ -226,9 +226,9 @@ export const NotificationPage: React.FC = () => {
             type="button"
             onClick={() => setClearModalOpen(true)}
             disabled={total === 0 || deleteAllMutation.isPending}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-vermilion hover:border-vermilion disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-danger-border bg-surface text-xs sm:text-sm font-semibold text-danger-strong hover:bg-danger-soft disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
           >
-            <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+            <Trash2 className="h-4 w-4 stroke-[1.75]" />
             <span>Xóa tất cả</span>
           </button>
 
@@ -239,10 +239,10 @@ export const NotificationPage: React.FC = () => {
               void refetch();
             }}
             disabled={isFetching}
-            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-outline bg-surface text-xs sm:text-sm font-semibold text-ink hover:border-primary disabled:opacity-60 transition-colors"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 stroke-[1.5] ${
+              className={`h-4 w-4 stroke-[1.75] ${
                 isFetching ? 'animate-spin' : ''
               }`}
             />
@@ -254,11 +254,11 @@ export const NotificationPage: React.FC = () => {
       {/* Toast Mute Notice Banner */}
       {isMuted && muteStatusLabel && (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber/10 border border-amber/25 text-xs text-amber"
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 rounded-xl bg-amber-soft border border-amber-border text-sm text-amber-strong"
           role="status"
         >
           <div className="flex items-center gap-2">
-            <BellOff className="h-4 w-4 shrink-0 stroke-[1.5]" />
+            <BellOff className="h-4 w-4 shrink-0 stroke-[1.75]" />
             <span>
               <strong>{muteStatusLabel}.</strong> Thông báo mới vẫn được lưu tại
               đây và cập nhật trên chuông.
@@ -270,7 +270,7 @@ export const NotificationPage: React.FC = () => {
               setPreset('off');
               toast.success('Đã bật lại popup thông báo đẩy.');
             }}
-            className="font-semibold underline hover:text-ink transition-colors"
+            className="font-bold underline hover:text-ink transition-colors"
           >
             Bật lại thông báo đẩy
           </button>
@@ -279,7 +279,7 @@ export const NotificationPage: React.FC = () => {
 
       {/* Filter Tabs */}
       <div
-        className="flex flex-wrap items-center gap-1.5"
+        className="inline-flex flex-wrap items-center gap-1 p-1.5 rounded-xl bg-surface-low border border-hairline"
         role="tablist"
         aria-label="Lọc thông báo"
       >
@@ -292,10 +292,10 @@ export const NotificationPage: React.FC = () => {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleFilterChange(tab.value)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              className={`px-4 py-2 rounded-lg text-sm transition-all ${
                 isSelected
-                  ? 'bg-ink text-white border-ink'
-                  : 'bg-surface text-muted border-hairline hover:border-ink hover:text-ink'
+                  ? 'bg-surface text-ink font-bold shadow-xs'
+                  : 'text-muted hover:text-ink font-semibold'
               }`}
             >
               {tab.label}
@@ -307,10 +307,10 @@ export const NotificationPage: React.FC = () => {
       {/* Action Error Alert */}
       {actionError && (
         <div
-          className="flex items-center gap-2.5 p-3.5 rounded-lg bg-vermilion/10 border border-vermilion/25 text-xs sm:text-sm text-vermilion"
+          className="flex items-center gap-2.5 p-4 rounded-xl bg-danger-soft border border-danger-border text-sm text-danger-strong"
           role="alert"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 stroke-[1.5]" />
+          <AlertCircle className="h-4 w-4 shrink-0 stroke-[1.75]" />
           <span>{actionError}</span>
         </div>
       )}
@@ -362,7 +362,7 @@ export const NotificationPage: React.FC = () => {
       {!isLoading && !isError && items.length > 0 && (
         <div className="space-y-4">
           <div
-            className={`bg-surface border border-hairline rounded-lg divide-y divide-hairline overflow-hidden transition-opacity ${
+            className={`bg-surface border border-hairline rounded-2xl shadow-xs divide-y divide-hairline overflow-hidden transition-opacity ${
               isFetching ? 'opacity-65' : 'opacity-100'
             }`}
           >
@@ -382,16 +382,16 @@ export const NotificationPage: React.FC = () => {
                       handleNotificationClick(item);
                     }
                   }}
-                  className={`w-full text-left p-4 sm:p-5 transition-colors flex items-start gap-3.5 cursor-pointer focus:outline-hidden focus-visible:bg-stone ${
+                  className={`w-full text-left p-5 transition-colors flex items-start gap-3.5 cursor-pointer focus:outline-hidden focus-visible:bg-surface-low ${
                     !item.isRead
-                      ? 'bg-stone/50 hover:bg-stone/80'
-                      : 'bg-surface hover:bg-canvas/70'
+                      ? 'bg-surface-low/80 hover:bg-surface-low'
+                      : 'bg-surface hover:bg-surface-low/40'
                   }`}
                 >
                   <div className="pt-1.5 shrink-0">
                     {!item.isRead ? (
                       <span
-                        className="block h-2 w-2 rounded-full bg-vermilion"
+                        className="block h-2.5 w-2.5 rounded-full bg-danger"
                         title="Chưa đọc"
                       />
                     ) : (
@@ -405,7 +405,7 @@ export const NotificationPage: React.FC = () => {
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`px-2 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${typeMeta.badgeClass}`}
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${typeMeta.badgeClass}`}
                       >
                         {typeMeta.label}
                       </span>
@@ -422,24 +422,24 @@ export const NotificationPage: React.FC = () => {
                     </div>
 
                     <h2
-                      className={`text-sm sm:text-base ${
+                      className={`text-base ${
                         !item.isRead
                           ? 'font-bold text-ink'
-                          : 'font-semibold text-ink/80'
+                          : 'font-semibold text-ink/85'
                       }`}
                     >
                       {item.title || 'Thông báo hệ thống'}
                     </h2>
 
-                    <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                    <p className="text-sm text-muted leading-relaxed">
                       {item.message || ''}
                     </p>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                       {target ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-vermilion">
+                        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary">
                           Xem chi tiết
-                          <ExternalLink className="h-3 w-3 stroke-[1.5]" />
+                          <ExternalLink className="h-3.5 w-3.5 stroke-[1.75]" />
                         </span>
                       ) : (
                         <span />
@@ -450,9 +450,9 @@ export const NotificationPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={(e) => handleMarkOneRead(e, item)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-hairline bg-surface text-[11px] font-medium text-ink hover:border-emerald hover:text-emerald transition-colors"
+                            className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-outline bg-surface text-xs font-semibold text-ink hover:border-emerald-strong hover:text-emerald-strong transition-colors"
                           >
-                            <Check className="h-3 w-3 stroke-[1.75]" />
+                            <Check className="h-3.5 w-3.5 stroke-[2]" />
                             <span>Đánh dấu đã đọc</span>
                           </button>
                         )}
@@ -460,9 +460,9 @@ export const NotificationPage: React.FC = () => {
                           type="button"
                           onClick={(e) => handleDeleteOne(e, item.id)}
                           aria-label="Xóa thông báo"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-hairline bg-surface text-[11px] font-medium text-muted hover:border-vermilion hover:text-vermilion transition-colors"
+                          className="inline-flex items-center gap-1 h-8 px-3 rounded-lg border border-outline bg-surface text-xs font-semibold text-muted hover:border-danger-strong hover:text-danger-strong transition-colors"
                         >
-                          <Trash2 className="h-3 w-3 stroke-[1.5]" />
+                          <Trash2 className="h-3.5 w-3.5 stroke-[1.75]" />
                           <span>Xóa</span>
                         </button>
                       </div>
@@ -476,12 +476,12 @@ export const NotificationPage: React.FC = () => {
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <p className="text-xs text-muted">
+              <p className="text-sm text-muted">
                 Trang{' '}
-                <span className="num font-semibold text-ink">
+                <span className="num font-bold text-ink">
                   {filters.page}
                 </span>{' '}
-                / <span className="num font-semibold text-ink">{totalPages}</span>{' '}
+                / <span className="num font-bold text-ink">{totalPages}</span>{' '}
                 (<span className="num">{total}</span> thông báo)
               </p>
 
@@ -490,19 +490,19 @@ export const NotificationPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(filters.page - 1)}
                   disabled={filters.page <= 1}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-10 px-3.5 rounded-lg border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
+                  <ChevronLeft className="h-4 w-4 stroke-[1.75]" />
                   Trước
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePageChange(filters.page + 1)}
                   disabled={filters.page >= totalPages}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-10 px-3.5 rounded-lg border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Sau
-                  <ChevronRight className="h-4 w-4 stroke-[1.5]" />
+                  <ChevronRight className="h-4 w-4 stroke-[1.75]" />
                 </button>
               </div>
             </div>

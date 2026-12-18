@@ -123,9 +123,9 @@ export const SellerAuctionsPage: React.FC = () => {
 
         <Link
           to="/seller/auctions/new"
-          className="h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+          className="h-10 sm:h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
         >
-          <Plus className="h-4 w-4 stroke-[1.5]" />
+          <Plus className="h-4 w-4 stroke-[1.75]" />
           <span>Tạo phiên đấu giá mới</span>
         </Link>
       </div>
@@ -137,20 +137,20 @@ export const SellerAuctionsPage: React.FC = () => {
       >
         <Link
           to="/seller/products"
-          className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-xs sm:text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
+          className="h-10 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-ink text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
         >
           Sản phẩm của tôi
         </Link>
         <Link
           to="/seller/auctions"
-          className="h-9 px-4 rounded-lg bg-ink text-white text-xs sm:text-sm font-semibold inline-flex items-center whitespace-nowrap"
+          className="h-10 px-4 rounded-xl bg-primary text-white text-sm font-semibold inline-flex items-center whitespace-nowrap"
         >
           Phiên đấu giá của tôi
         </Link>
       </nav>
 
       {/* Filter Toolbar */}
-      <div className="bg-surface border border-hairline rounded-lg p-4 space-y-4">
+      <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-4">
         <div
           className="flex items-center gap-2 overflow-x-auto pb-1"
           role="tablist"
@@ -161,10 +161,10 @@ export const SellerAuctionsPage: React.FC = () => {
             role="tab"
             aria-selected={!filters.status}
             onClick={() => updateFilters({ status: undefined, page: 1 })}
-            className={`h-8 px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+            className={`h-9 px-4 rounded-xl text-sm whitespace-nowrap transition-colors ${
               !filters.status
-                ? 'bg-ink text-white font-semibold'
-                : 'bg-canvas border border-hairline text-ink hover:border-ink font-medium'
+                ? 'bg-primary text-white font-semibold'
+                : 'bg-surface-low border border-hairline text-ink hover:border-ink/40 font-medium'
             }`}
           >
             Tất cả
@@ -178,10 +178,10 @@ export const SellerAuctionsPage: React.FC = () => {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => updateFilters({ status, page: 1 })}
-                className={`h-8 px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+                className={`h-9 px-4 rounded-xl text-sm whitespace-nowrap transition-colors ${
                   isSelected
-                    ? 'bg-ink text-white font-semibold'
-                    : 'bg-canvas border border-hairline text-ink hover:border-ink font-medium'
+                    ? 'bg-primary text-white font-semibold'
+                    : 'bg-surface-low border border-hairline text-ink hover:border-ink/40 font-medium'
                 }`}
               >
                 {getStatusMeta('auction', status).label}
@@ -227,7 +227,7 @@ export const SellerAuctionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-xs font-semibold text-vermilion hover:underline whitespace-nowrap"
+                className="text-sm font-semibold text-primary hover:underline whitespace-nowrap"
               >
                 Xóa bộ lọc
               </button>
@@ -239,13 +239,13 @@ export const SellerAuctionsPage: React.FC = () => {
       {/* Loading Skeleton */}
       {isLoading ? (
         <div
-          className="bg-surface border border-hairline rounded-lg divide-y divide-hairline"
+          className="bg-surface border border-hairline rounded-2xl divide-y divide-hairline"
           role="status"
           aria-label="Đang tải danh sách phiên đấu giá"
         >
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="p-4 flex items-center gap-4">
-              <Skeleton className="h-20 w-24 rounded-lg shrink-0" />
+              <Skeleton className="h-20 w-24 rounded-xl shrink-0" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-1/2" />
                 <Skeleton className="h-3 w-1/3" />
@@ -285,7 +285,7 @@ export const SellerAuctionsPage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           <div
-            className={`bg-surface border border-hairline rounded-lg divide-y divide-hairline overflow-hidden transition-opacity duration-150 ${
+            className={`bg-surface border border-hairline rounded-2xl divide-y divide-hairline overflow-hidden transition-opacity duration-150 ${
               isPlaceholderData ? 'opacity-60' : 'opacity-100'
             }`}
           >
@@ -302,12 +302,12 @@ export const SellerAuctionsPage: React.FC = () => {
               return (
                 <div
                   key={auction.id}
-                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-surface-low/60 transition-colors"
                 >
                   <div className="flex items-start gap-4 min-w-0">
                     <Link
                       to={`/auctions/${auction.id}`}
-                      className="h-20 w-24 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0 block"
+                      className="h-20 w-24 rounded-xl bg-surface-low border border-hairline overflow-hidden shrink-0 block"
                       tabIndex={-1}
                     >
                       <AppImage
@@ -354,21 +354,21 @@ export const SellerAuctionsPage: React.FC = () => {
                           </span>
                         )}
                         {isInitializing && (
-                          <span className="text-xs text-amber font-medium">
+                          <span className="text-xs text-amber-strong font-medium">
                             Đang giữ chỗ sản phẩm và khởi tạo phiên...
                           </span>
                         )}
                         {isCancelled && (
-                          <span className="text-xs text-vermilion font-medium">
+                          <span className="text-xs text-danger-strong font-medium">
                             Phiên đấu giá đã bị hủy
                           </span>
                         )}
                       </div>
 
-                      <h2 className="text-sm sm:text-base font-semibold text-ink truncate">
+                      <h2 className="text-base font-semibold text-ink truncate">
                         <Link
                           to={`/auctions/${auction.id}`}
-                          className="hover:text-vermilion transition-colors"
+                          className="hover:text-primary transition-colors"
                         >
                           {auction.productTitle ?? 'Chưa có tiêu đề'}
                         </Link>
@@ -418,10 +418,10 @@ export const SellerAuctionsPage: React.FC = () => {
 
                     <Link
                       to={`/auctions/${auction.id}`}
-                      className={`h-9 px-3.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                      className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                         isActive
-                          ? 'bg-vermilion hover:bg-vermilion/90 text-white'
-                          : 'border border-hairline bg-surface hover:border-ink text-ink'
+                          ? 'bg-primary hover:bg-primary-hover text-white'
+                          : 'border border-hairline bg-surface hover:border-ink/40 text-ink'
                       }`}
                     >
                       {isActive ? (
@@ -460,7 +460,7 @@ export const SellerAuctionsPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1 || isPlaceholderData}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
                   Trước
@@ -469,7 +469,7 @@ export const SellerAuctionsPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage >= totalPages || isPlaceholderData}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Sau
                   <ChevronRight className="h-4 w-4 stroke-[1.5]" />

@@ -116,7 +116,7 @@ export const GoogleCallbackPage: React.FC = () => {
         <div className="space-y-2.5">
           <a
             href={mobileRedirectUrl}
-            className="w-full h-11 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-11 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
           >
             <ExternalLink className="h-4 w-4 stroke-[1.5]" />
             <span>Mở ứng dụng AuctionHub</span>
@@ -138,8 +138,8 @@ export const GoogleCallbackPage: React.FC = () => {
 
   if (displayError) {
     return (
-      <div className="w-full max-w-[440px] mx-auto bg-surface border border-hairline rounded-lg p-6 sm:p-8 space-y-5">
-        <div className="flex items-start gap-3 p-4 rounded-lg bg-vermilion/5 border border-vermilion/30 text-vermilion">
+      <div className="w-full max-w-[440px] mx-auto bg-surface border border-hairline rounded-2xl p-6 sm:p-8 space-y-5">
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-danger-soft border border-danger-border text-danger-strong">
           <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.5]" />
           <div className="space-y-1">
             <h1 className="text-sm font-bold">

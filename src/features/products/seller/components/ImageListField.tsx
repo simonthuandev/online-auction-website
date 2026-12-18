@@ -254,7 +254,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
       )}
 
       {rootError && (
-        <p className="text-xs font-medium text-vermilion" role="alert">
+        <p className="text-xs sm:text-sm font-medium text-danger-strong" role="alert">
           {rootError}
         </p>
       )}
@@ -296,9 +296,9 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
             return (
               <div
                 key={index}
-                className={`p-3 rounded-lg border transition-colors ${
+                className={`p-3.5 rounded-xl border transition-colors ${
                   img.isPrimary
-                    ? 'border-ink bg-stone/40'
+                    ? 'border-primary bg-surface-low'
                     : 'border-hairline bg-surface'
                 }`}
               >
@@ -309,7 +309,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                     <div className="flex-1 min-w-0 space-y-1">
                       <label
                         htmlFor={`product-image-url-${index}`}
-                        className="block text-[11px] font-semibold text-muted uppercase tracking-wider"
+                        className="block text-xs font-semibold text-muted uppercase tracking-wider"
                       >
                         Ảnh <span className="num">#{index + 1}</span>
                       </label>
@@ -321,11 +321,11 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                         disabled={isLocked}
                         placeholder="https://example.com/product-image.jpg"
                         aria-invalid={Boolean(errorMsg)}
-                        className={`block w-full h-9 px-3 text-sm rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                        className={`block w-full h-10 px-3 text-sm rounded-lg border bg-surface text-ink placeholder:text-subtle outline-none transition-colors ${
                           errorMsg
-                            ? 'border-vermilion focus:border-vermilion'
-                            : 'border-hairline focus:border-ink'
-                        } disabled:bg-stone disabled:text-muted`}
+                            ? 'border-danger focus:border-danger'
+                            : 'border-hairline focus:border-primary'
+                        } disabled:bg-surface-container disabled:text-muted`}
                       />
                     </div>
                   </div>
@@ -336,10 +336,10 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                       onClick={() => handleTogglePrimary(index)}
                       disabled={isLocked}
                       aria-pressed={img.isPrimary}
-                      className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold border transition-colors ${
                         img.isPrimary
-                          ? 'bg-ink text-white border-ink'
-                          : 'bg-surface text-ink border-hairline hover:border-ink'
+                          ? 'bg-primary text-white border-primary'
+                          : 'bg-surface text-ink border-outline hover:border-primary'
                       } disabled:opacity-50 disabled:cursor-not-allowed`}
                       title="Chọn làm ảnh chính"
                     >
@@ -356,7 +356,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                       onClick={() => handleMove(index, -1)}
                       disabled={isLocked || index === 0}
                       aria-label={`Di chuyển ảnh ${index + 1} lên`}
-                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg border border-outline bg-surface text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <ArrowUp className="h-3.5 w-3.5 stroke-[1.5]" />
                     </button>
@@ -366,7 +366,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                       onClick={() => handleMove(index, 1)}
                       disabled={isLocked || index === images.length - 1}
                       aria-label={`Di chuyển ảnh ${index + 1} xuống`}
-                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg border border-outline bg-surface text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <ArrowDown className="h-3.5 w-3.5 stroke-[1.5]" />
                     </button>
@@ -376,7 +376,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
                       onClick={() => handleRemove(index)}
                       disabled={isLocked}
                       aria-label={`Xóa ảnh ${index + 1}`}
-                      className="w-8 h-8 flex items-center justify-center rounded-lg border border-hairline bg-surface text-vermilion hover:border-vermilion disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg border border-danger-border bg-surface text-danger-strong hover:bg-danger-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
                     </button>
@@ -385,7 +385,7 @@ export const ImageListField: React.FC<ImageListFieldProps> = ({
 
                 {errorMsg && (
                   <p
-                    className="mt-1.5 text-xs text-vermilion font-medium"
+                    className="mt-1.5 text-xs text-danger-strong font-medium"
                     role="alert"
                   >
                     {errorMsg}
