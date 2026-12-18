@@ -229,6 +229,24 @@ async function testNotificationModule() {
       return;
     }
 
+    if (req.url === '/api/notifications/read-all' && req.method === 'PATCH') {
+      res.statusCode = 200;
+      res.end(JSON.stringify({ updatedCount: 3 }));
+      return;
+    }
+
+    if (req.url === '/api/notifications/n1' && req.method === 'DELETE') {
+      res.statusCode = 200;
+      res.end(JSON.stringify({ deleted: true }));
+      return;
+    }
+
+    if (req.url === '/api/notifications' && req.method === 'DELETE') {
+      res.statusCode = 200;
+      res.end(JSON.stringify({ deletedCount: 12 }));
+      return;
+    }
+
     res.statusCode = 404;
     res.end(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found', requestId: 'r404' }));
   });
@@ -264,7 +282,15 @@ async function testNotificationModule() {
       failedErr = e;
     }
     assert.strictEqual(failedErr?.statusCode, 500);
-    console.log('  ✅ Mark read & error propagation for rollback passed!\n');
+
+    // 6.1 Bulk read-all, delete single, delete all endpoints
+    const readAllRes = await notificationApi.markAllNotificationsRead();
+    assert.strictEqual(readAllRes.updatedCount, 3);
+    const deleteOneRes = await notificationApi.deleteNotification('n1');
+    assert.strictEqual(deleteOneRes.deleted, true);
+    const deleteAllRes = await notificationApi.deleteAllNotifications();
+    assert.strictEqual(deleteAllRes.deletedCount, 12);
+    console.log('  ✅ Mark read, read-all, delete & delete-all API calls passed!\n');
 
     // 7. Reconnect invalidation check
     console.log('👉 [7/8] Testing Reconnect Query Invalidation...');
@@ -416,6 +442,53 @@ async function testNotificationModule() {
     'AUCTION_ENDED must invalidate ["auctions"]'
   );
   console.log('  ✅ Order/Payment/Auction cache invalidation verified!\n');
+
+  // ----------------------------------------------------
+  // Test 9: [BATCH-4] Toast Mute Storage & Presets
+  // ----------------------------------------------------
+  console.log('👉 [9/9] Testing Notification Toast Mute Presets & Storage...');
+  const {
+    NOTIFICATION_MUTE_STORAGE_KEY,
+    applyMutePreset,
+    buildMuteStateForPreset,
+    formatMuteStatusLabel,
+    isNotificationToastMuted,
+    readNotificationMuteState,
+  } = await import('../src/features/notifications/utils/notificationMute.ts');
+
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => {
+      store.set(k, String(v));
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
+    clear: () => {
+      store.clear();
+    },
+  };
+
+  const baseNow = 1_700_000_000_000;
+  const muted15m = buildMuteStateForPreset('15m', baseNow);
+  assert.strictEqual(muted15m.mode, 'until');
+  assert.strictEqual(isNotificationToastMuted(muted15m, baseNow + 60_000), true);
+  assert.strictEqual(isNotificationToastMuted(muted15m, baseNow + 16 * 60_000), false);
+  assert.ok(formatMuteStatusLabel(muted15m, baseNow)?.includes('15 phút'));
+
+  const mutedForever = buildMuteStateForPreset('forever', baseNow);
+  assert.strictEqual(isNotificationToastMuted(mutedForever, baseNow + 999_999_999), true);
+  assert.ok(formatMuteStatusLabel(mutedForever, baseNow)?.includes('cho đến khi mở lại'));
+
+  applyMutePreset('1h');
+  assert.strictEqual(isNotificationToastMuted(readNotificationMuteState()), true);
+  assert.ok(store.has(NOTIFICATION_MUTE_STORAGE_KEY));
+
+  applyMutePreset('off');
+  assert.strictEqual(isNotificationToastMuted(readNotificationMuteState()), false);
+  assert.strictEqual(store.has(NOTIFICATION_MUTE_STORAGE_KEY), false);
+  console.log('  ✅ Notification toast mute presets & storage verified!\n');
 
   console.log('====================================================');
   console.log('🎉 ALL NOTIFICATION MODULE TESTS PASSED SUCCESSFULLY!');
