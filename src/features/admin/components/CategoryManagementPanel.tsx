@@ -175,24 +175,24 @@ export const CategoryManagementPanel: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink">
+        <div className="space-y-1.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-ink">
             Quản lý danh mục
           </h1>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-sm text-muted">
             Tạo mới, chỉnh sửa hoặc xóa các danh mục sản phẩm đấu giá trên sàn
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => void refetch()}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border border-outline bg-surface text-xs sm:text-sm font-semibold text-ink hover:border-primary disabled:opacity-60 transition-colors"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
+              className={`h-4 w-4 stroke-[1.75] ${isFetching ? 'animate-spin' : ''}`}
             />
             Làm mới
           </button>
@@ -200,9 +200,9 @@ export const CategoryManagementPanel: React.FC = () => {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold transition-colors shadow-xs"
           >
-            <Plus className="h-4 w-4 stroke-[1.5]" />
+            <Plus className="h-4 w-4 stroke-[2]" />
             Thêm danh mục
           </button>
         </div>
@@ -210,14 +210,14 @@ export const CategoryManagementPanel: React.FC = () => {
 
       {/* Search Bar */}
       <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted stroke-[1.5]" />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted stroke-[1.75]" />
         <input
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Tìm theo tên hoặc mô tả danh mục..."
           aria-label="Tìm danh mục"
-          className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-hairline text-sm text-ink placeholder:text-muted focus:outline-hidden focus:border-ink transition-colors"
+          className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-surface border border-hairline text-sm text-ink placeholder:text-subtle focus:outline-hidden focus:border-primary transition-colors"
         />
       </div>
 
@@ -279,53 +279,53 @@ export const CategoryManagementPanel: React.FC = () => {
       {!isLoading && !isError && filteredCategories.length > 0 && (
         <div className="space-y-4">
           <div
-            className={`bg-surface border border-hairline rounded-lg overflow-hidden transition-opacity ${
+            className={`bg-surface border border-hairline rounded-2xl shadow-xs overflow-hidden transition-opacity ${
               isFetching ? 'opacity-65' : 'opacity-100'
             }`}
           >
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-stone border-b border-hairline text-xs font-semibold text-muted">
-                    <th className="py-3 px-4">Tên danh mục</th>
-                    <th className="py-3 px-4">Mô tả</th>
-                    <th className="py-3 px-4">Mã danh mục</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                  <tr className="bg-surface-low border-b border-hairline text-xs sm:text-sm font-bold text-muted">
+                    <th className="py-3.5 px-5">Tên danh mục</th>
+                    <th className="py-3.5 px-4">Mô tả</th>
+                    <th className="py-3.5 px-4">Mã danh mục</th>
+                    <th className="py-3.5 px-5 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
                   {filteredCategories.map((cat) => (
                     <tr
                       key={cat.id}
-                      className="hover:bg-canvas/60 transition-colors"
+                      className="hover:bg-surface-low/50 transition-colors"
                     >
-                      <td className="py-3.5 px-4 text-sm font-semibold text-ink whitespace-nowrap">
+                      <td className="py-4 px-5 text-sm sm:text-base font-bold text-ink whitespace-nowrap">
                         {cat.name ?? 'Chưa đặt tên'}
                       </td>
-                      <td className="py-3.5 px-4 text-xs sm:text-sm text-muted max-w-md">
+                      <td className="py-4 px-4 text-sm text-muted max-w-md">
                         {cat.description || 'Chưa có mô tả'}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-4 px-4">
                         <span className="num text-xs text-muted">
                           {cat.id}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <td className="py-4 px-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => openEditModal(cat)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink transition-colors"
+                            className="inline-flex items-center gap-1 h-9 px-3 rounded-lg border border-outline bg-surface hover:border-primary text-xs sm:text-sm font-semibold text-ink transition-colors"
                           >
-                            <Pencil className="h-3.5 w-3.5 stroke-[1.5]" />
+                            <Pencil className="h-3.5 w-3.5 stroke-[1.75]" />
                             Sửa
                           </button>
                           <button
                             type="button"
                             onClick={() => openDeleteModal(cat)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-hairline bg-surface hover:border-vermilion text-xs font-medium text-vermilion transition-colors"
+                            className="inline-flex items-center gap-1 h-9 px-3 rounded-lg border border-danger-border bg-surface hover:bg-danger-soft text-xs sm:text-sm font-semibold text-danger-strong transition-colors"
                           >
-                            <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                            <Trash2 className="h-3.5 w-3.5 stroke-[1.75]" />
                             Xóa
                           </button>
                         </div>
@@ -377,7 +377,7 @@ export const CategoryManagementPanel: React.FC = () => {
           aria-modal="true"
           aria-labelledby="category-modal-title"
         >
-          <div className="bg-surface border border-ink rounded-lg max-w-md w-full p-6 space-y-5">
+          <div className="bg-surface border border-hairline rounded-2xl shadow-xl max-w-md w-full p-6 space-y-5">
             <div className="flex items-center justify-between gap-3 pb-3 border-b border-hairline">
               <h2
                 id="category-modal-title"
@@ -390,7 +390,7 @@ export const CategoryManagementPanel: React.FC = () => {
                 onClick={closeFormModal}
                 disabled={isSubmitting}
                 aria-label="Đóng hộp thoại"
-                className="p-1 text-muted hover:text-ink transition-colors"
+                className="p-1.5 text-muted hover:text-ink rounded-lg transition-colors"
               >
                 <X className="h-4 w-4 stroke-[1.5]" />
               </button>
@@ -399,7 +399,7 @@ export const CategoryManagementPanel: React.FC = () => {
             <form onSubmit={handleSaveCategory} className="space-y-4">
               {formError && (
                 <div
-                  className="p-3 rounded-lg bg-vermilion/10 border border-vermilion/25 text-xs text-vermilion"
+                  className="p-3.5 rounded-xl bg-danger-soft border border-danger-border text-xs sm:text-sm text-danger-strong"
                   role="alert"
                 >
                   {formError}
@@ -409,9 +409,9 @@ export const CategoryManagementPanel: React.FC = () => {
               <div className="space-y-1.5">
                 <label
                   htmlFor="category-name"
-                  className="block text-xs font-semibold text-ink"
+                  className="block text-sm font-bold text-ink"
                 >
-                  Tên danh mục <span className="text-vermilion">*</span>
+                  Tên danh mục <span className="text-danger-strong">*</span>
                 </label>
                 <input
                   id="category-name"
@@ -421,14 +421,14 @@ export const CategoryManagementPanel: React.FC = () => {
                   placeholder="Ví dụ: Đồng hồ cơ cổ điển"
                   disabled={isSubmitting}
                   required
-                  className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline text-sm text-ink placeholder:text-muted focus:outline-hidden focus:border-ink transition-colors"
+                  className="w-full h-11 px-3.5 rounded-xl bg-surface-low border border-hairline text-sm text-ink placeholder:text-subtle focus:outline-hidden focus:bg-surface focus:border-primary transition-colors"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label
                   htmlFor="category-description"
-                  className="block text-xs font-semibold text-ink"
+                  className="block text-sm font-bold text-ink"
                 >
                   Mô tả (không bắt buộc)
                 </label>
@@ -439,7 +439,7 @@ export const CategoryManagementPanel: React.FC = () => {
                   onChange={(e) => setDescInput(e.target.value)}
                   placeholder="Mô tả ngắn gọn về nhóm sản phẩm..."
                   disabled={isSubmitting}
-                  className="w-full p-3 rounded-lg bg-canvas border border-hairline text-sm text-ink placeholder:text-muted focus:outline-hidden focus:border-ink transition-colors"
+                  className="w-full p-3.5 rounded-xl bg-surface-low border border-hairline text-sm text-ink placeholder:text-subtle focus:outline-hidden focus:bg-surface focus:border-primary transition-colors"
                 />
               </div>
 
@@ -448,14 +448,14 @@ export const CategoryManagementPanel: React.FC = () => {
                   type="button"
                   onClick={closeFormModal}
                   disabled={isSubmitting}
-                  className="h-9 px-4 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-50 transition-colors"
+                  className="h-10 px-4 rounded-xl border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-50 transition-colors"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="h-9 px-4 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                  className="h-10 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold disabled:opacity-50 transition-colors"
                 >
                   {isSubmitting
                     ? 'Đang lưu...'
@@ -472,19 +472,19 @@ export const CategoryManagementPanel: React.FC = () => {
       {/* Delete Confirmation Modal */}
       {deletingCategory && (
         <div
-          className="fixed inset-0 z-50 bg-ink/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-category-title"
         >
-          <div className="bg-surface border border-ink rounded-lg max-w-md w-full p-6 space-y-4">
+          <div className="bg-surface border border-hairline rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4">
             <h2
               id="delete-category-title"
               className="text-lg font-bold text-ink"
             >
               Xác nhận xóa danh mục
             </h2>
-            <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            <p className="text-sm text-muted leading-relaxed">
               Bạn có chắc muốn xóa danh mục{' '}
               <strong className="text-ink">
                 {deletingCategory.name ?? 'này'}
@@ -494,7 +494,7 @@ export const CategoryManagementPanel: React.FC = () => {
 
             {deleteError && (
               <div
-                className="p-3 rounded-lg bg-vermilion/10 border border-vermilion/25 text-xs text-vermilion"
+                className="p-3.5 rounded-xl bg-danger-soft border border-danger-border text-xs sm:text-sm text-danger-strong"
                 role="alert"
               >
                 {deleteError}
@@ -506,7 +506,7 @@ export const CategoryManagementPanel: React.FC = () => {
                 type="button"
                 onClick={closeDeleteModal}
                 disabled={deleteMutation.isPending}
-                className="h-9 px-4 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-50 transition-colors"
               >
                 Hủy
               </button>
@@ -514,7 +514,7 @@ export const CategoryManagementPanel: React.FC = () => {
                 type="button"
                 onClick={() => void handleConfirmDelete()}
                 disabled={deleteMutation.isPending}
-                className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl bg-danger-strong hover:bg-danger-strong/90 text-white text-sm font-bold disabled:opacity-50 transition-colors"
               >
                 {deleteMutation.isPending ? 'Đang xóa...' : 'Xóa danh mục'}
               </button>

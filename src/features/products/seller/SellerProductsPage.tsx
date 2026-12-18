@@ -174,9 +174,9 @@ export const SellerProductsPage: React.FC = () => {
 
         <Link
           to="/seller/products/new"
-          className="h-10 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+          className="h-10 sm:h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
         >
-          <Plus className="h-4 w-4 stroke-[1.5]" />
+          <Plus className="h-4 w-4 stroke-[1.75]" />
           <span>Tạo sản phẩm mới</span>
         </Link>
       </div>
@@ -188,13 +188,13 @@ export const SellerProductsPage: React.FC = () => {
       >
         <Link
           to="/seller/products"
-          className="h-9 px-4 rounded-lg bg-ink text-white text-xs sm:text-sm font-semibold inline-flex items-center whitespace-nowrap"
+          className="h-10 px-4 rounded-xl bg-primary text-white text-sm font-semibold inline-flex items-center whitespace-nowrap"
         >
           Sản phẩm của tôi
         </Link>
         <Link
           to="/seller/auctions"
-          className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-xs sm:text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
+          className="h-10 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-ink text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
         >
           Phiên đấu giá của tôi
         </Link>
@@ -203,11 +203,11 @@ export const SellerProductsPage: React.FC = () => {
       {/* Flash Banner */}
       {flashToast && !dismissedToast && (
         <div
-          className="flex items-center justify-between gap-3 p-4 rounded-lg bg-emerald/10 border border-emerald/25 text-xs sm:text-sm text-emerald"
+          className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-emerald-soft border border-emerald-border text-sm text-emerald-strong"
           role="status"
         >
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.5]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.75]" />
             <span>{flashToast}</span>
           </div>
           <button
@@ -221,7 +221,7 @@ export const SellerProductsPage: React.FC = () => {
       )}
 
       {/* Filter Toolbar */}
-      <div className="bg-surface border border-hairline rounded-lg p-4 space-y-4">
+      <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-4">
         {/* Status Pills */}
         <div
           className="flex items-center gap-2 overflow-x-auto pb-1"
@@ -233,10 +233,10 @@ export const SellerProductsPage: React.FC = () => {
             role="tab"
             aria-selected={!filters.status}
             onClick={() => updateFilters({ status: undefined, page: 1 })}
-            className={`h-8 px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+            className={`h-9 px-4 rounded-xl text-sm whitespace-nowrap transition-colors ${
               !filters.status
-                ? 'bg-ink text-white font-semibold'
-                : 'bg-canvas border border-hairline text-ink hover:border-ink font-medium'
+                ? 'bg-primary text-white font-semibold'
+                : 'bg-surface-low border border-hairline text-ink hover:border-ink/40 font-medium'
             }`}
           >
             Tất cả
@@ -250,10 +250,10 @@ export const SellerProductsPage: React.FC = () => {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => updateFilters({ status, page: 1 })}
-                className={`h-8 px-3.5 rounded-lg text-xs whitespace-nowrap transition-colors ${
+                className={`h-9 px-4 rounded-xl text-sm whitespace-nowrap transition-colors ${
                   isSelected
-                    ? 'bg-ink text-white font-semibold'
-                    : 'bg-canvas border border-hairline text-ink hover:border-ink font-medium'
+                    ? 'bg-primary text-white font-semibold'
+                    : 'bg-surface-low border border-hairline text-ink hover:border-ink/40 font-medium'
                 }`}
               >
                 {getStatusMeta('product', status).label}
@@ -327,7 +327,7 @@ export const SellerProductsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-xs font-semibold text-vermilion hover:underline whitespace-nowrap"
+                className="text-sm font-semibold text-primary hover:underline whitespace-nowrap"
               >
                 Xóa bộ lọc
               </button>
@@ -339,13 +339,13 @@ export const SellerProductsPage: React.FC = () => {
       {/* Loading Skeleton */}
       {isLoading ? (
         <div
-          className="bg-surface border border-hairline rounded-lg divide-y divide-hairline"
+          className="bg-surface border border-hairline rounded-2xl divide-y divide-hairline"
           role="status"
           aria-label="Đang tải danh sách sản phẩm"
         >
           {[1, 2, 3, 4].map((n) => (
             <div key={n} className="p-4 flex items-center gap-4">
-              <Skeleton className="h-20 w-24 rounded-lg shrink-0" />
+              <Skeleton className="h-20 w-24 rounded-xl shrink-0" />
               <div className="flex-1 space-y-2">
                 <Skeleton className="h-4 w-1/2" />
                 <Skeleton className="h-3 w-1/3" />
@@ -385,7 +385,7 @@ export const SellerProductsPage: React.FC = () => {
       ) : (
         <div className="space-y-6">
           <div
-            className={`bg-surface border border-hairline rounded-lg divide-y divide-hairline overflow-hidden transition-opacity duration-150 ${
+            className={`bg-surface border border-hairline rounded-2xl divide-y divide-hairline overflow-hidden transition-opacity duration-150 ${
               isPlaceholderData ? 'opacity-60' : 'opacity-100'
             }`}
           >
@@ -399,14 +399,14 @@ export const SellerProductsPage: React.FC = () => {
               return (
                 <div
                   key={product.id}
-                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-surface-low/60 transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
                     <button
                       type="button"
                       onClick={() => setPreviewProduct(product)}
                       aria-label={`Xem nhanh ${product.title ?? 'sản phẩm'}`}
-                      className="h-20 w-24 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0 hover:border-ink transition-colors cursor-pointer"
+                      className="h-20 w-24 rounded-xl bg-surface-low border border-hairline overflow-hidden shrink-0 hover:border-ink/40 transition-colors cursor-pointer"
                     >
                       <AppImage
                         src={primaryImage}
@@ -424,25 +424,25 @@ export const SellerProductsPage: React.FC = () => {
                           size="sm"
                         />
                         {product.category?.name && (
-                          <span className="text-[11px] font-medium text-muted bg-stone border border-hairline px-2 py-0.5 rounded">
+                          <span className="text-xs font-medium text-muted bg-surface-low border border-hairline px-2.5 py-0.5 rounded-full">
                             {product.category.name}
                           </span>
                         )}
                       </div>
 
-                      <h2 className="text-sm sm:text-base font-semibold text-ink truncate">
+                      <h2 className="text-base font-semibold text-ink truncate">
                         <button
                           type="button"
                           onClick={() => setPreviewProduct(product)}
-                          className="text-left hover:text-vermilion transition-colors truncate max-w-full cursor-pointer"
+                          className="text-left hover:text-primary transition-colors truncate max-w-full cursor-pointer"
                         >
                           {product.title ?? 'Chưa có tiêu đề'}
                         </button>
                       </h2>
 
                       {!canEditOrDelete && editability.reason && (
-                        <p className="text-[11px] text-amber flex items-center gap-1">
-                          <Lock className="h-3 w-3 shrink-0 stroke-[1.5]" />
+                        <p className="text-xs text-amber-strong flex items-center gap-1">
+                          <Lock className="h-3.5 w-3.5 shrink-0 stroke-[1.75]" />
                           <span>{editability.reason}</span>
                         </p>
                       )}
@@ -454,18 +454,18 @@ export const SellerProductsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setPreviewProduct(product)}
-                      className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-10 px-3.5 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-xs sm:text-sm font-medium text-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Eye className="h-3.5 w-3.5 stroke-[1.5]" />
+                      <Eye className="h-4 w-4 stroke-[1.75]" />
                       <span>Xem</span>
                     </button>
 
                     {canEditOrDelete ? (
                       <Link
                         to={`/seller/products/${product.id}/edit`}
-                        className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
+                        className="h-10 px-3.5 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-xs sm:text-sm font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <Edit className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <Edit className="h-4 w-4 stroke-[1.75]" />
                         <span>Sửa</span>
                       </Link>
                     ) : (
@@ -473,9 +473,9 @@ export const SellerProductsPage: React.FC = () => {
                         type="button"
                         disabled
                         title={editability.reason}
-                        className="h-9 px-3 rounded-lg border border-hairline bg-stone text-xs font-medium text-muted inline-flex items-center gap-1.5 cursor-not-allowed"
+                        className="h-10 px-3.5 rounded-xl border border-hairline bg-surface-low text-xs sm:text-sm font-medium text-muted inline-flex items-center gap-1.5 cursor-not-allowed"
                       >
-                        <Edit className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <Edit className="h-4 w-4 stroke-[1.75]" />
                         <span>Sửa</span>
                       </button>
                     )}
@@ -483,9 +483,9 @@ export const SellerProductsPage: React.FC = () => {
                     {product.status === 'READY' && (
                       <Link
                         to={`/seller/auctions/new?productId=${product.id}`}
-                        className="h-9 px-3 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                        className="h-10 px-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
                       >
-                        <Gavel className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <Gavel className="h-4 w-4 stroke-[1.75]" />
                         <span>Tạo đấu giá</span>
                       </Link>
                     )}
@@ -500,9 +500,9 @@ export const SellerProductsPage: React.FC = () => {
                         setDeleteError(null);
                         setDeleteTarget(product);
                       }}
-                      className="h-9 px-3 rounded-lg border border-hairline bg-surface text-xs font-semibold text-vermilion hover:border-vermilion disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
+                      className="h-10 px-3.5 rounded-xl border border-hairline bg-surface text-xs sm:text-sm font-semibold text-danger-strong hover:border-danger-border hover:bg-danger-soft disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
                     >
-                      <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                      <Trash2 className="h-4 w-4 stroke-[1.75]" />
                       <span>Xóa</span>
                     </button>
                   </div>
@@ -529,7 +529,7 @@ export const SellerProductsPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1 || isPlaceholderData}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
                   Trước
@@ -538,7 +538,7 @@ export const SellerProductsPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage >= totalPages || isPlaceholderData}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Sau
                   <ChevronRight className="h-4 w-4 stroke-[1.5]" />

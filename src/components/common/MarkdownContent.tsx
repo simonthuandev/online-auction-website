@@ -35,8 +35,8 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
     <div
       className={`${
         compact
-          ? 'relative max-h-[4.6rem] overflow-hidden text-xs sm:text-sm text-ink leading-relaxed'
-          : 'text-sm text-ink leading-relaxed space-y-2.5'
+          ? 'relative max-h-[5.25rem] overflow-hidden text-sm sm:text-[15px] text-ink leading-relaxed'
+          : 'text-sm sm:text-[15px] text-ink leading-relaxed space-y-3'
       } ${className}`}
     >
       <ReactMarkdown
@@ -104,12 +104,12 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
           ),
           li: ({ children }) => <li className="leading-relaxed">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-vermilion/60 pl-3 py-0.5 text-muted italic bg-canvas/60 rounded-r">
+            <blockquote className="border-l-2 border-primary/60 pl-3 py-0.5 text-muted italic bg-surface-low/80 rounded-r">
               {children}
             </blockquote>
           ),
           code: ({ children }) => (
-            <code className="px-1.5 py-0.5 rounded bg-stone border border-hairline font-mono text-xs text-ink">
+            <code className="px-1.5 py-0.5 rounded bg-surface-low border border-hairline font-mono text-xs text-ink">
               {children}
             </code>
           ),
@@ -125,21 +125,21 @@ export const MarkdownContent: React.FC<MarkdownContentProps> = ({
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-vermilion underline hover:text-vermilion/80 break-all"
+                className="text-primary underline hover:text-primary-hover break-all"
               >
                 {children}
               </a>
             );
           },
           table: ({ children }) => (
-            <div className="overflow-x-auto my-2 border border-hairline rounded-md">
-              <table className="w-full text-xs text-left border-collapse">
+            <div className="overflow-x-auto my-2 border border-hairline rounded-lg">
+              <table className="w-full text-xs sm:text-sm text-left border-collapse">
                 {children}
               </table>
             </div>
           ),
           th: ({ children }) => (
-            <th className="px-3 py-1.5 bg-stone border-b border-hairline font-semibold text-ink">
+            <th className="px-3 py-2 bg-surface-low border-b border-hairline font-semibold text-ink">
               {children}
             </th>
           ),

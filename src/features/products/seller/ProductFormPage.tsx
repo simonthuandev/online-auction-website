@@ -539,11 +539,11 @@ export const ProductFormPage: React.FC = () => {
     return (
       <div className="max-w-3xl mx-auto space-y-6">
         <Skeleton className="h-7 w-48" />
-        <div className="bg-surface border border-hairline rounded-lg p-6 space-y-5">
-          <Skeleton className="h-11 w-full rounded-lg" />
-          <Skeleton className="h-11 w-full rounded-lg" />
-          <Skeleton className="h-28 w-full rounded-lg" />
-          <Skeleton className="h-24 w-full rounded-lg" />
+        <div className="bg-surface border border-hairline rounded-2xl p-6 space-y-5">
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-24 w-full rounded-xl" />
         </div>
       </div>
     );
@@ -554,21 +554,21 @@ export const ProductFormPage: React.FC = () => {
     (isProductNotFound || (!product && !isLoadingProduct && !isProductError))
   ) {
     return (
-      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-lg space-y-5">
-        <div className="w-12 h-12 mx-auto rounded-lg bg-amber/10 border border-amber/25 text-amber flex items-center justify-center">
-          <FileQuestion className="h-6 w-6 stroke-[1.5]" />
+      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-2xl space-y-5">
+        <div className="w-12 h-12 mx-auto rounded-xl bg-amber-soft border border-amber-border text-amber-strong flex items-center justify-center">
+          <FileQuestion className="h-6 w-6 stroke-[1.75]" />
         </div>
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-ink">Không tìm thấy sản phẩm</h2>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-sm text-muted">
             Sản phẩm này không tồn tại hoặc đã bị xóa trước đó.
           </p>
         </div>
         <Link
           to="/seller/products"
-          className="inline-flex items-center justify-center gap-2 h-10 px-5 bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold rounded-lg transition-colors"
+          className="inline-flex items-center justify-center gap-2 h-10 px-5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-xl transition-colors"
         >
-          <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+          <ArrowLeft className="h-4 w-4 stroke-[1.75]" />
           <span>Quay lại danh sách sản phẩm</span>
         </Link>
       </div>
@@ -577,15 +577,15 @@ export const ProductFormPage: React.FC = () => {
 
   if (isProductForbidden) {
     return (
-      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-lg space-y-5">
-        <div className="w-12 h-12 mx-auto rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion flex items-center justify-center">
-          <ShieldAlert className="h-6 w-6 stroke-[1.5]" />
+      <div className="max-w-md mx-auto my-12 p-8 text-center bg-surface border border-hairline rounded-2xl space-y-5">
+        <div className="w-12 h-12 mx-auto rounded-xl bg-danger-soft border border-danger-border text-danger-strong flex items-center justify-center">
+          <ShieldAlert className="h-6 w-6 stroke-[1.75]" />
         </div>
         <div className="space-y-1.5">
           <h2 className="text-xl font-bold text-ink">
             Bạn không có quyền chỉnh sửa sản phẩm này
           </h2>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-sm text-muted">
             {forbiddenError ||
               'Chỉ người bán đã tạo sản phẩm mới có thể chỉnh sửa hoặc xóa.'}
           </p>
@@ -593,15 +593,15 @@ export const ProductFormPage: React.FC = () => {
         <div className="flex items-center justify-center gap-3">
           <Link
             to="/seller/products"
-            className="inline-flex items-center gap-2 h-10 px-4 bg-vermilion hover:bg-vermilion/90 text-white text-xs sm:text-sm font-semibold rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 h-10 px-4 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-xl transition-colors"
           >
-            <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+            <ArrowLeft className="h-4 w-4 stroke-[1.75]" />
             <span>Về Kênh người bán</span>
           </Link>
           {id && (
             <Link
               to={`/products/${id}`}
-              className="inline-flex items-center gap-2 h-10 px-4 border border-hairline bg-surface hover:border-ink text-ink text-xs sm:text-sm font-medium rounded-lg transition-colors"
+              className="inline-flex items-center gap-2 h-10 px-4 border border-hairline bg-surface hover:border-ink/40 text-ink text-sm font-medium rounded-xl transition-colors"
             >
               Xem trang chi tiết
             </Link>
@@ -622,7 +622,7 @@ export const ProductFormPage: React.FC = () => {
         <div className="flex justify-center">
           <Link
             to="/seller/products"
-            className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
+            className="h-10 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-sm font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5 stroke-[1.5]" />
             <span>Quay lại</span>
@@ -707,7 +707,7 @@ export const ProductFormPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <Link
             to="/seller/products"
-            className="w-10 h-10 flex items-center justify-center rounded-lg border border-hairline bg-surface text-ink hover:border-ink transition-colors"
+            className="w-10 h-10 flex items-center justify-center rounded-xl border border-hairline bg-surface text-ink hover:border-ink/40 transition-colors"
             aria-label="Quay lại danh sách sản phẩm của người bán"
           >
             <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
@@ -737,9 +737,9 @@ export const ProductFormPage: React.FC = () => {
               setDeleteModalOpen(true);
             }}
             disabled={isReadOnly || deleteMutation.isPending}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface hover:border-vermilion text-vermilion text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-danger-border bg-surface hover:bg-danger-soft text-danger-strong text-xs sm:text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+            <Trash2 className="h-4 w-4 stroke-[1.75]" />
             <span>Xóa sản phẩm</span>
           </button>
         )}
@@ -748,12 +748,12 @@ export const ProductFormPage: React.FC = () => {
       {/* Read-only lock banner */}
       {isReadOnly && (
         <div
-          className="flex items-start gap-3 p-4 rounded-lg bg-amber/10 border border-amber/25 text-ink"
+          className="flex items-start gap-3 p-4 rounded-2xl bg-amber-soft border border-amber-border text-ink"
           role="status"
         >
-          <Lock className="h-5 w-5 text-amber shrink-0 mt-0.5 stroke-[1.5]" />
-          <div className="text-xs sm:text-sm space-y-0.5">
-            <p className="font-semibold text-amber">
+          <Lock className="h-5 w-5 text-amber-strong shrink-0 mt-0.5 stroke-[1.75]" />
+          <div className="text-sm space-y-0.5">
+            <p className="font-semibold text-amber-strong">
               Sản phẩm đang ở chế độ chỉ đọc
             </p>
             <p className="text-muted">{editability.reason}</p>
@@ -763,27 +763,27 @@ export const ProductFormPage: React.FC = () => {
 
       {serverError && (
         <div
-          className="flex items-start gap-2.5 p-4 rounded-lg bg-vermilion/5 border border-vermilion/30 text-xs sm:text-sm text-vermilion"
+          className="flex items-start gap-2.5 p-4 rounded-2xl bg-danger-soft border border-danger-border text-sm text-danger-strong"
           role="alert"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.75]" />
           <span>{serverError}</span>
         </div>
       )}
 
       {successMessage && (
         <div
-          className="flex items-center justify-between gap-2.5 p-4 rounded-lg bg-emerald/10 border border-emerald/25 text-xs sm:text-sm text-emerald"
+          className="flex items-center justify-between gap-2.5 p-4 rounded-2xl bg-emerald-soft border border-emerald-border text-sm text-emerald-strong"
           role="status"
         >
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.5]" />
+            <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.75]" />
             <span>{successMessage}</span>
           </div>
           {id && (
             <Link
               to={`/products/${id}`}
-              className="text-xs font-semibold underline shrink-0"
+              className="text-xs sm:text-sm font-semibold underline shrink-0"
             >
               Xem trang chi tiết
             </Link>
@@ -795,7 +795,7 @@ export const ProductFormPage: React.FC = () => {
       <form
         onSubmit={handleSubmit(onSubmit)}
         noValidate
-        className="bg-surface border border-hairline rounded-lg p-5 sm:p-7 space-y-6"
+        className="bg-surface border border-hairline rounded-2xl p-5 sm:p-7 space-y-6"
       >
         {/* Category Selector */}
         <div className="space-y-2">
@@ -804,13 +804,13 @@ export const ProductFormPage: React.FC = () => {
               htmlFor="product-category"
               className="block text-sm font-semibold text-ink"
             >
-              Danh mục sản phẩm <span className="text-vermilion">*</span>
+              Danh mục sản phẩm <span className="text-danger-strong">*</span>
             </label>
             {isCategoriesError && (
               <button
                 type="button"
                 onClick={() => void refetchCategories()}
-                className="text-xs font-semibold text-vermilion hover:underline"
+                className="text-xs font-semibold text-primary hover:underline"
               >
                 Tải lại danh mục
               </button>
@@ -848,7 +848,7 @@ export const ProductFormPage: React.FC = () => {
           />
 
           {errors.categoryId && (
-            <p className="text-xs font-medium text-vermilion" role="alert">
+            <p className="text-xs font-medium text-danger-strong" role="alert">
               {errors.categoryId.message}
             </p>
           )}
@@ -863,7 +863,7 @@ export const ProductFormPage: React.FC = () => {
             htmlFor="product-title"
             className="block text-sm font-semibold text-ink"
           >
-            Tiêu đề sản phẩm <span className="text-vermilion">*</span>
+            Tiêu đề sản phẩm <span className="text-danger-strong">*</span>
           </label>
           <input
             id="product-title"
@@ -872,14 +872,14 @@ export const ProductFormPage: React.FC = () => {
             aria-invalid={Boolean(errors.title)}
             placeholder="Ví dụ: Đồng hồ cơ cổ điển Seiko Presage..."
             {...register('title')}
-            className={`block w-full h-11 px-3.5 text-sm rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+            className={`block w-full h-11 px-3.5 text-sm rounded-xl border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
               errors.title
-                ? 'border-vermilion focus:border-vermilion'
-                : 'border-hairline focus:border-ink'
-            } disabled:bg-stone disabled:text-muted`}
+                ? 'border-danger focus:border-danger'
+                : 'border-hairline focus:border-primary'
+            } disabled:bg-surface-low disabled:text-muted`}
           />
           {errors.title && (
-            <p className="text-xs font-medium text-vermilion" role="alert">
+            <p className="text-xs font-medium text-danger-strong" role="alert">
               {errors.title.message}
             </p>
           )}
@@ -888,16 +888,16 @@ export const ProductFormPage: React.FC = () => {
         {/* Condition */}
         <div className="space-y-2">
           <span className="block text-sm font-semibold text-ink">
-            Tình trạng sản phẩm <span className="text-vermilion">*</span>
+            Tình trạng sản phẩm <span className="text-danger-strong">*</span>
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {PRODUCT_CONDITION_OPTIONS.map((opt) => (
               <label
                 key={opt.value}
-                className={`flex flex-col p-3 rounded-lg border cursor-pointer transition-colors ${
+                className={`flex flex-col p-3.5 rounded-xl border cursor-pointer transition-colors ${
                   isReadOnly
-                    ? 'opacity-65 cursor-not-allowed bg-stone'
-                    : 'bg-surface hover:border-ink'
+                    ? 'opacity-65 cursor-not-allowed bg-surface-low'
+                    : 'bg-surface hover:border-ink/40'
                 } border-hairline`}
               >
                 <div className="flex items-center gap-2">
@@ -906,20 +906,20 @@ export const ProductFormPage: React.FC = () => {
                     value={opt.value}
                     disabled={isReadOnly}
                     {...register('condition')}
-                    className="h-4 w-4 accent-[#D9381E]"
+                    className="h-4 w-4 accent-primary"
                   />
-                  <span className="text-xs font-semibold text-ink">
+                  <span className="text-xs sm:text-sm font-semibold text-ink">
                     {opt.label}
                   </span>
                 </div>
-                <span className="text-[11px] text-muted mt-1 pl-6">
+                <span className="text-xs text-muted mt-1 pl-6">
                   {opt.description}
                 </span>
               </label>
             ))}
           </div>
           {errors.condition && (
-            <p className="text-xs font-medium text-vermilion" role="alert">
+            <p className="text-xs font-medium text-danger-strong" role="alert">
               {errors.condition.message}
             </p>
           )}
@@ -933,14 +933,14 @@ export const ProductFormPage: React.FC = () => {
               className="block text-sm font-semibold text-ink"
             >
               Mô tả chi tiết (hỗ trợ Markdown){' '}
-              <span className="text-vermilion">*</span>
+              <span className="text-danger-strong">*</span>
             </label>
 
-            <div className="inline-flex rounded-lg border border-hairline bg-canvas p-0.5 text-xs">
+            <div className="inline-flex rounded-xl border border-hairline bg-surface-low p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setDescriptionTab('write')}
-                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                className={`px-3 py-1 rounded-lg font-medium transition-colors ${
                   descriptionTab === 'write'
                     ? 'bg-surface text-ink font-semibold shadow-2xs'
                     : 'text-muted hover:text-ink'
@@ -951,20 +951,20 @@ export const ProductFormPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDescriptionTab('preview')}
-                className={`px-2.5 py-1 rounded-md font-medium inline-flex items-center gap-1 transition-colors ${
+                className={`px-3 py-1 rounded-lg font-medium inline-flex items-center gap-1 transition-colors ${
                   descriptionTab === 'preview'
                     ? 'bg-surface text-ink font-semibold shadow-2xs'
                     : 'text-muted hover:text-ink'
                 }`}
               >
-                <Eye className="h-3 w-3 stroke-[1.5]" />
+                <Eye className="h-3.5 w-3.5 stroke-[1.5]" />
                 <span>Xem trước</span>
               </button>
             </div>
           </div>
 
           {descriptionTab === 'write' && !isReadOnly && (
-            <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-t-lg border border-b-0 border-hairline bg-stone/50">
+            <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-t-xl border border-b-0 border-hairline bg-surface-low">
               <button
                 type="button"
                 onClick={() => insertMarkdownSnippet('**', '**', 'chữ đậm')}
@@ -1030,21 +1030,21 @@ export const ProductFormPage: React.FC = () => {
                 descriptionRef.current = el;
               }}
               className={`block w-full p-3.5 text-sm ${
-                !isReadOnly ? 'rounded-b-lg rounded-t-none' : 'rounded-lg'
+                !isReadOnly ? 'rounded-b-xl rounded-t-none' : 'rounded-xl'
               } border bg-surface text-ink placeholder:text-muted outline-none transition-colors resize-y leading-relaxed ${
                 errors.description
-                  ? 'border-vermilion focus:border-vermilion'
-                  : 'border-hairline focus:border-ink'
-              } disabled:bg-stone disabled:text-muted`}
+                  ? 'border-danger focus:border-danger'
+                  : 'border-hairline focus:border-primary'
+              } disabled:bg-surface-low disabled:text-muted`}
             />
           ) : (
-            <div className="min-h-[156px] p-4 rounded-lg border border-hairline bg-canvas">
+            <div className="min-h-[156px] p-4 rounded-xl border border-hairline bg-surface-low">
               <MarkdownContent content={watchedDescription} />
             </div>
           )}
 
           {errors.description && (
-            <p className="text-xs font-medium text-vermilion" role="alert">
+            <p className="text-xs font-medium text-danger-strong" role="alert">
               {errors.description.message}
             </p>
           )}
@@ -1067,7 +1067,7 @@ export const ProductFormPage: React.FC = () => {
                 type="button"
                 onClick={() => appendSpec({ label: '', value: '' })}
                 disabled={specFields.length >= 30}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-hairline bg-canvas hover:border-ink text-xs font-semibold text-ink disabled:opacity-45 transition-colors"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-hairline bg-surface-low hover:border-ink/40 text-xs font-semibold text-ink disabled:opacity-45 transition-colors"
               >
                 <Plus className="h-3.5 w-3.5 stroke-[1.75]" />
                 <span>Thêm thông số ({specFields.length}/30)</span>
@@ -1092,14 +1092,14 @@ export const ProductFormPage: React.FC = () => {
                         disabled={isReadOnly}
                         placeholder="Tên thông số (VD: Chất liệu)"
                         {...register(`specifications.${index}.label`)}
-                        className={`block w-full h-9 px-3 text-xs rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                        className={`block w-full h-10 px-3 text-xs sm:text-sm rounded-xl border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
                           rowError?.label
-                            ? 'border-vermilion'
-                            : 'border-hairline focus:border-ink'
-                        } disabled:bg-stone disabled:text-muted`}
+                            ? 'border-danger'
+                            : 'border-hairline focus:border-primary'
+                        } disabled:bg-surface-low disabled:text-muted`}
                       />
                       {rowError?.label?.message && (
-                        <p className="text-[11px] text-vermilion">
+                        <p className="text-xs text-danger-strong">
                           {rowError.label.message}
                         </p>
                       )}
@@ -1111,14 +1111,14 @@ export const ProductFormPage: React.FC = () => {
                         disabled={isReadOnly}
                         placeholder="Giá trị (VD: Thép 904L)"
                         {...register(`specifications.${index}.value`)}
-                        className={`block w-full h-9 px-3 text-xs rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                        className={`block w-full h-10 px-3 text-xs sm:text-sm rounded-xl border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
                           rowError?.value
-                            ? 'border-vermilion'
-                            : 'border-hairline focus:border-ink'
-                        } disabled:bg-stone disabled:text-muted`}
+                            ? 'border-danger'
+                            : 'border-hairline focus:border-primary'
+                        } disabled:bg-surface-low disabled:text-muted`}
                       />
                       {rowError?.value?.message && (
-                        <p className="text-[11px] text-vermilion">
+                        <p className="text-xs text-danger-strong">
                           {rowError.value.message}
                         </p>
                       )}
@@ -1130,9 +1130,9 @@ export const ProductFormPage: React.FC = () => {
                           type="button"
                           onClick={() => removeSpec(index)}
                           aria-label={`Xóa thông số #${index + 1}`}
-                          className="h-9 w-9 flex items-center justify-center rounded-lg border border-hairline bg-surface text-muted hover:text-vermilion hover:border-vermilion transition-colors"
+                          className="h-10 w-10 flex items-center justify-center rounded-xl border border-hairline bg-surface text-muted hover:text-danger-strong hover:border-danger-border transition-colors"
                         >
-                          <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                          <Trash2 className="h-4 w-4 stroke-[1.75]" />
                         </button>
                       )}
                     </div>
@@ -1148,7 +1148,7 @@ export const ProductFormPage: React.FC = () => {
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
-                <FileCheck2 className="h-4 w-4 text-emerald stroke-[1.5]" />
+                <FileCheck2 className="h-4 w-4 text-emerald-strong stroke-[1.75]" />
                 <span className="text-sm font-semibold text-ink">
                   Biên bản / Chứng từ thẩm định (tùy chọn)
                 </span>
@@ -1171,7 +1171,7 @@ export const ProductFormPage: React.FC = () => {
                 });
               }}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-hidden disabled:opacity-50 ${
-                watchedHasAppraisal ? 'bg-emerald' : 'bg-hairline'
+                watchedHasAppraisal ? 'bg-emerald-strong' : 'bg-hairline'
               }`}
             >
               <span
@@ -1183,15 +1183,15 @@ export const ProductFormPage: React.FC = () => {
           </div>
 
           {watchedHasAppraisal && (
-            <div className="p-4 rounded-lg bg-canvas border border-hairline space-y-4">
+            <div className="p-4 rounded-xl bg-surface-low border border-hairline space-y-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label
                     htmlFor="appraisal-document-url"
-                    className="block text-xs font-semibold text-ink"
+                    className="block text-xs sm:text-sm font-semibold text-ink"
                   >
                     Đường dẫn tài liệu (Google Drive / PDF / Ảnh){' '}
-                    <span className="text-vermilion">*</span>
+                    <span className="text-danger-strong">*</span>
                   </label>
 
                   {!isReadOnly && (
@@ -1207,12 +1207,12 @@ export const ProductFormPage: React.FC = () => {
                         type="button"
                         onClick={() => appraisalFileInputRef.current?.click()}
                         disabled={isUploadingAppraisalDoc}
-                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded border border-hairline bg-surface hover:border-ink text-[11px] font-semibold text-ink disabled:opacity-50 transition-colors"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-hairline bg-surface hover:border-ink/40 text-xs font-semibold text-ink disabled:opacity-50 transition-colors"
                       >
                         {isUploadingAppraisalDoc ? (
-                          <Loader2 className="h-3 w-3 animate-spin stroke-[1.5]" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[1.75]" />
                         ) : (
-                          <Upload className="h-3 w-3 stroke-[1.5]" />
+                          <Upload className="h-3.5 w-3.5 stroke-[1.75]" />
                         )}
                         <span>Tải ảnh chứng từ</span>
                       </button>
@@ -1226,18 +1226,18 @@ export const ProductFormPage: React.FC = () => {
                   disabled={isReadOnly}
                   placeholder="https://drive.google.com/file/d/.../view hoặc link file .pdf / ảnh chứng từ"
                   {...register('appraisal.documentUrl')}
-                  className={`block w-full h-10 px-3 text-xs rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                  className={`block w-full h-10 px-3 text-xs sm:text-sm rounded-xl border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
                     errors.appraisal?.documentUrl
-                      ? 'border-vermilion'
-                      : 'border-hairline focus:border-ink'
-                  } disabled:bg-stone disabled:text-muted`}
+                      ? 'border-danger'
+                      : 'border-hairline focus:border-primary'
+                  } disabled:bg-surface-low disabled:text-muted`}
                 />
                 {errors.appraisal?.documentUrl?.message && (
-                  <p className="text-xs font-medium text-vermilion" role="alert">
+                  <p className="text-xs font-medium text-danger-strong" role="alert">
                     {errors.appraisal.documentUrl.message}
                   </p>
                 )}
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   Mẹo: Nếu dùng Google Drive, hãy bật quyền chia sẻ{' '}
                   <strong>&ldquo;Bất kỳ ai có đường liên kết đều có thể xem&rdquo;</strong>{' '}
                   để hệ thống hiển thị xem trước trực tiếp trên web.
@@ -1248,7 +1248,7 @@ export const ProductFormPage: React.FC = () => {
                 <div className="space-y-1">
                   <label
                     htmlFor="appraisal-title"
-                    className="block text-[11px] font-medium text-muted"
+                    className="block text-xs font-medium text-muted"
                   >
                     Tiêu đề / Số biên bản
                   </label>
@@ -1258,13 +1258,13 @@ export const ProductFormPage: React.FC = () => {
                     disabled={isReadOnly}
                     placeholder="VD: Biên bản số VN-2026-88"
                     {...register('appraisal.title')}
-                    className="block w-full h-9 px-3 text-xs rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-ink disabled:bg-stone disabled:text-muted"
+                    className="block w-full h-10 px-3 text-xs sm:text-sm rounded-xl border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-primary disabled:bg-surface-low disabled:text-muted"
                   />
                 </div>
                 <div className="space-y-1">
                   <label
                     htmlFor="appraisal-issuer"
-                    className="block text-[11px] font-medium text-muted"
+                    className="block text-xs font-medium text-muted"
                   >
                     Đơn vị / Chuyên gia cấp
                   </label>
@@ -1274,13 +1274,13 @@ export const ProductFormPage: React.FC = () => {
                     disabled={isReadOnly}
                     placeholder="VD: Viện Ngọc học"
                     {...register('appraisal.issuer')}
-                    className="block w-full h-9 px-3 text-xs rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-ink disabled:bg-stone disabled:text-muted"
+                    className="block w-full h-10 px-3 text-xs sm:text-sm rounded-xl border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-primary disabled:bg-surface-low disabled:text-muted"
                   />
                 </div>
                 <div className="space-y-1">
                   <label
                     htmlFor="appraisal-issued-at"
-                    className="block text-[11px] font-medium text-muted"
+                    className="block text-xs font-medium text-muted"
                   >
                     Ngày cấp
                   </label>
@@ -1290,7 +1290,7 @@ export const ProductFormPage: React.FC = () => {
                     disabled={isReadOnly}
                     placeholder="VD: 15/12/2026"
                     {...register('appraisal.issuedAt')}
-                    className="block w-full h-9 px-3 text-xs rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-ink disabled:bg-stone disabled:text-muted"
+                    className="block w-full h-10 px-3 text-xs sm:text-sm rounded-xl border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-primary disabled:bg-surface-low disabled:text-muted"
                   />
                 </div>
               </div>
@@ -1342,19 +1342,19 @@ export const ProductFormPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTargetStatus('DRAFT')}
-                className={`p-3.5 rounded-lg border text-left transition-colors ${
+                className={`p-4 rounded-xl border text-left transition-colors ${
                   effectiveTargetStatus === 'DRAFT'
-                    ? 'border-ink bg-stone/60'
-                    : 'border-hairline bg-surface hover:border-ink'
+                    ? 'border-primary bg-primary-container/40'
+                    : 'border-hairline bg-surface hover:border-ink/40'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink">
+                  <span className="text-sm font-semibold text-ink">
                     Lưu dưới dạng bản nháp
                   </span>
                   <StatusBadge status="DRAFT" size="sm" />
                 </div>
-                <p className="text-[11px] text-muted mt-1.5">
+                <p className="text-xs text-muted mt-1.5">
                   Ẩn khỏi danh sách công khai. Bạn có thể tiếp tục chỉnh sửa
                   sau.
                 </p>
@@ -1368,19 +1368,19 @@ export const ProductFormPage: React.FC = () => {
                     setTargetStatus('READY');
                   }
                 }}
-                className={`p-3.5 rounded-lg border text-left transition-colors ${
+                className={`p-4 rounded-xl border text-left transition-colors ${
                   effectiveTargetStatus === 'READY'
-                    ? 'border-ink bg-stone/60'
-                    : 'border-hairline bg-surface hover:border-ink'
-                } disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-stone/40`}
+                    ? 'border-primary bg-primary-container/40'
+                    : 'border-hairline bg-surface hover:border-ink/40'
+                } disabled:opacity-60 disabled:cursor-not-allowed disabled:bg-surface-low`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink">
+                  <span className="text-sm font-semibold text-ink">
                     Công khai lên sàn
                   </span>
                   <StatusBadge status="READY" size="sm" />
                 </div>
-                <p className="text-[11px] text-muted mt-1.5">
+                <p className="text-xs text-muted mt-1.5">
                   Hiển thị công khai và có thể tạo phiên đấu giá từ sản phẩm
                   này.
                 </p>
@@ -1388,7 +1388,7 @@ export const ProductFormPage: React.FC = () => {
             </div>
 
             {!readyCheck.allowed && readyCheck.reason && (
-              <p className="text-xs text-amber font-medium bg-amber/10 border border-amber/25 rounded-lg px-3 py-2">
+              <p className="text-xs sm:text-sm text-amber-strong font-medium bg-amber-soft border border-amber-border rounded-xl px-3.5 py-2.5">
                 {readyCheck.reason}
               </p>
             )}
@@ -1399,7 +1399,7 @@ export const ProductFormPage: React.FC = () => {
         <div className="pt-4 border-t border-hairline flex flex-wrap items-center justify-end gap-3">
           <Link
             to="/seller/products"
-            className="h-10 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs sm:text-sm font-medium text-ink inline-flex items-center transition-colors"
+            className="h-10 sm:h-11 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-sm font-medium text-ink inline-flex items-center transition-colors"
           >
             Hủy bỏ
           </Link>
@@ -1408,7 +1408,7 @@ export const ProductFormPage: React.FC = () => {
             <button
               type="submit"
               disabled={isMutating || (isEditMode && !hasEditChanges)}
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs sm:text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 h-10 sm:h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isEditMode ? (
                 <>
@@ -1440,15 +1440,15 @@ export const ProductFormPage: React.FC = () => {
       {/* Unsaved Changes Blocker Dialog */}
       {blocker.state === 'blocked' && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm bg-surface rounded-lg border border-ink p-5 space-y-4">
+          <div className="w-full max-w-sm bg-surface rounded-2xl border border-hairline shadow-xl p-6 space-y-4">
             <h3 className="text-base font-bold text-ink">
               Bạn có thay đổi chưa lưu
             </h3>
-            <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            <p className="text-sm text-muted leading-relaxed">
               Nếu rời khỏi trang lúc này, các thông tin bạn vừa chỉnh sửa sẽ bị
               mất.
             </p>
@@ -1456,14 +1456,14 @@ export const ProductFormPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => blocker.reset()}
-                className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink transition-colors"
+                className="h-10 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-sm font-medium text-ink transition-colors"
               >
                 Ở lại trang
               </button>
               <button
                 type="button"
                 onClick={() => blocker.proceed()}
-                className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold transition-colors"
+                className="h-10 px-4 rounded-xl bg-danger-strong hover:bg-danger text-white text-sm font-semibold transition-colors"
               >
                 Rời khỏi trang
               </button>

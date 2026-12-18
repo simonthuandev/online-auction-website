@@ -61,7 +61,11 @@ export const AuctionListPage: React.FC = () => {
     [filters, setSearchParams]
   );
 
-  const categories = categoryData?.items ?? [];
+  const categories = useMemo(() => categoryData?.items ?? [], [categoryData]);
+  const categoryNameById = useMemo(
+    () => new Map(categories.map((cat) => [cat.id, cat.name])),
+    [categories]
+  );
   const auctions = auctionPage?.items ?? [];
   const total = auctionPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / filters.pageSize));
@@ -69,27 +73,24 @@ export const AuctionListPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Row 1: Editorial Header (Title & Description + Total Count) */}
+      {/* Row 1: Editorial Header (Title & Description + Total Count Pill) */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline">
-        <div className="space-y-1.5 max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-            Sàn đấu giá trực tuyến
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink">
-            Sàn Đấu Giá Trực Tuyến
-          </h1>
-          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+        <div className="space-y-2 max-w-2xl">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] text-ink leading-tight">
+              Sàn Đấu Giá Trực Tuyến
+            </h1>
+            {!isLoading && !isError && (
+              <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary text-white text-xs sm:text-sm font-bold shadow-xs">
+                <span className="num">{total}</span>&nbsp;phiên
+              </span>
+            )}
+          </div>
+          <p className="text-sm sm:text-base text-muted leading-relaxed">
             Theo dõi thời gian đếm ngược theo thời gian thực, lọc nhanh theo
             danh mục, khoảng giá và tham gia trả giá minh bạch.
           </p>
         </div>
-
-        {!isLoading && !isError && (
-          <div className="text-sm text-muted shrink-0">
-            Tổng cộng:{' '}
-            <span className="num font-semibold text-ink">{total}</span> phiên
-          </div>
-        )}
       </div>
 
       {/* Row 2 & 3: Status Tabs + Search / Category / Sort / Price Range */}
@@ -141,13 +142,21 @@ export const AuctionListPage: React.FC = () => {
             }`}
           >
             {auctions.map((auction) => (
-              <AuctionCard key={auction.id} auction={auction} />
+              <AuctionCard
+                key={auction.id}
+                auction={auction}
+                categoryName={
+                  auction.categoryId
+                    ? categoryNameById.get(auction.categoryId)
+                    : undefined
+                }
+              />
             ))}
           </div>
 
           {totalPages > 1 && (
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-sm">
-              <span className="text-xs text-muted">
+              <span className="text-sm text-muted">
                 Trang{' '}
                 <span className="num font-semibold text-ink">{currentPage}</span>{' '}
                 / <span className="num font-semibold text-ink">{totalPages}</span>{' '}
@@ -160,14 +169,14 @@ export const AuctionListPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1 || isPlaceholderData}
-                  className="h-9 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="h-10 px-3.5 inline-flex items-center gap-1 text-sm font-medium rounded-lg border border-outline bg-surface text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Trang trước"
                 >
-                  <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
+                  <ChevronLeft className="h-4 w-4 stroke-[1.75]" />
                   <span>Trang trước</span>
                 </button>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   {Array.from({ length: totalPages }, (_, i) => i + 1)
                     .filter(
                       (p) =>
@@ -180,16 +189,16 @@ export const AuctionListPage: React.FC = () => {
                       return (
                         <React.Fragment key={p}>
                           {showEllipsis && (
-                            <span className="px-2 text-muted text-xs">…</span>
+                            <span className="px-2 text-muted text-sm">…</span>
                           )}
                           <button
                             type="button"
                             onClick={() => handlePageChange(p)}
                             disabled={isPlaceholderData}
-                            className={`num min-w-9 h-9 flex items-center justify-center text-xs rounded-lg transition-colors ${
+                            className={`num min-w-10 h-10 flex items-center justify-center text-sm rounded-lg transition-colors ${
                               p === currentPage
-                                ? 'bg-ink text-white font-semibold'
-                                : 'bg-surface border border-hairline text-ink hover:border-ink'
+                                ? 'bg-primary text-white font-bold shadow-xs'
+                                : 'bg-surface border border-hairline text-ink hover:border-primary'
                             }`}
                           >
                             {p}
@@ -203,11 +212,11 @@ export const AuctionListPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage >= totalPages || isPlaceholderData}
-                  className="h-9 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="h-10 px-3.5 inline-flex items-center gap-1 text-sm font-medium rounded-lg border border-outline bg-surface text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   aria-label="Trang sau"
                 >
                   <span>Trang sau</span>
-                  <ChevronRight className="h-4 w-4 stroke-[1.5]" />
+                  <ChevronRight className="h-4 w-4 stroke-[1.75]" />
                 </button>
               </div>
             </div>

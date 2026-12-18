@@ -236,7 +236,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
           <button
             type="button"
             onClick={onResetFilters}
-            className="ml-auto text-xs font-semibold text-vermilion hover:underline"
+            className="ml-auto text-xs font-semibold text-primary hover:underline"
           >
             Đặt lại bộ lọc
           </button>

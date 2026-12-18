@@ -270,9 +270,9 @@ export const CreateAuctionPage: React.FC = () => {
 
         <Link
           to="/seller/products"
-          className="h-9 px-3.5 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-semibold text-ink inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto"
+          className="h-10 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-xs sm:text-sm font-semibold text-ink inline-flex items-center gap-1.5 transition-colors self-start sm:self-auto"
         >
-          <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+          <ArrowLeft className="h-4 w-4 stroke-[1.75]" />
           <span>Sản phẩm của tôi</span>
         </Link>
       </div>
@@ -280,15 +280,15 @@ export const CreateAuctionPage: React.FC = () => {
       {/* Warning if URL product exists but is not READY */}
       {initialProduct && initialProduct.status !== 'READY' && (
         <div
-          className="flex items-start gap-3 p-4 bg-amber/10 border border-amber/25 rounded-lg text-ink"
+          className="flex items-start gap-3 p-4 bg-amber-soft border border-amber-border rounded-2xl text-ink"
           role="status"
         >
-          <AlertTriangle className="h-5 w-5 text-amber shrink-0 mt-0.5 stroke-[1.5]" />
+          <AlertTriangle className="h-5 w-5 text-amber-strong shrink-0 mt-0.5 stroke-[1.75]" />
           <div>
-            <h2 className="font-semibold text-sm text-amber">
+            <h2 className="font-semibold text-sm text-amber-strong">
               Sản phẩm &ldquo;{initialProduct.title}&rdquo; chưa sẵn sàng
             </h2>
-            <p className="text-xs text-muted mt-1">
+            <p className="text-xs sm:text-sm text-muted mt-1">
               Sản phẩm này hiện đang ở trạng thái{' '}
               <strong className="text-ink">
                 {getStatusMeta('product', initialProduct.status).label}
@@ -302,11 +302,11 @@ export const CreateAuctionPage: React.FC = () => {
       {/* Error Banner */}
       {errorMessage && (
         <div
-          className="flex items-start gap-3 p-4 bg-vermilion/5 border border-vermilion/30 rounded-lg text-vermilion"
+          className="flex items-start gap-3 p-4 bg-danger-soft border border-danger-border rounded-2xl text-danger-strong"
           role="alert"
         >
-          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.5]" />
-          <div className="flex-1 text-xs sm:text-sm">
+          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.75]" />
+          <div className="flex-1 text-sm">
             <h2 className="font-semibold">Không thể tạo phiên đấu giá</h2>
             <p className="mt-0.5">{errorMessage}</p>
           </div>
@@ -320,7 +320,7 @@ export const CreateAuctionPage: React.FC = () => {
         {/* Left Column (5 cols): Sticky Product Selection & Summary */}
         <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
           {selectedProduct ? (
-            <div className="bg-surface border border-hairline rounded-lg overflow-hidden">
+            <div className="bg-surface border border-hairline rounded-2xl overflow-hidden">
               <div className="px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold text-ink">
                   Sản phẩm đã chọn
@@ -328,13 +328,13 @@ export const CreateAuctionPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedProduct(null)}
-                  className="text-xs font-semibold text-vermilion hover:underline"
+                  className="text-xs sm:text-sm font-semibold text-primary hover:underline"
                 >
                   Đổi sản phẩm
                 </button>
               </div>
 
-              <div className="aspect-[4/3] bg-stone border-b border-hairline overflow-hidden">
+              <div className="aspect-[4/3] bg-surface-low border-b border-hairline overflow-hidden">
                 <AppImage
                   src={selectedThumb}
                   alt={selectedProduct.title ?? 'Sản phẩm'}
@@ -369,12 +369,12 @@ export const CreateAuctionPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+            <div className="bg-surface border border-hairline rounded-2xl p-5 space-y-4">
               <div>
-                <h2 className="text-sm font-semibold text-ink">
-                  Chọn sản phẩm Sẵn sàng <span className="text-vermilion">*</span>
+                <h2 className="text-base font-semibold text-ink">
+                  Chọn sản phẩm Sẵn sàng <span className="text-danger-strong">*</span>
                 </h2>
-                <p className="text-xs text-muted mt-0.5">
+                <p className="text-xs sm:text-sm text-muted mt-0.5">
                   Chỉ hiển thị các sản phẩm đã sẵn sàng để đấu giá.
                 </p>
               </div>
@@ -386,20 +386,20 @@ export const CreateAuctionPage: React.FC = () => {
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder="Tìm theo tên sản phẩm..."
-                  className="w-full h-10 pl-9 pr-3 bg-canvas border border-hairline rounded-lg text-sm text-ink placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors"
+                  className="w-full h-10 pl-9 pr-3 bg-surface-low border border-hairline rounded-xl text-sm text-ink placeholder:text-muted focus:bg-surface focus:border-primary outline-none transition-colors"
                 />
               </div>
 
               {isLoadingReadyProducts || isLoadingInitialProduct ? (
                 <div className="space-y-2.5">
                   {[1, 2, 3].map((n) => (
-                    <Skeleton key={n} className="h-16 w-full rounded-lg" />
+                    <Skeleton key={n} className="h-16 w-full rounded-xl" />
                   ))}
                 </div>
               ) : readyProducts.length === 0 ? (
-                <div className="p-6 text-center bg-canvas border border-dashed border-hairline rounded-lg space-y-2.5">
+                <div className="p-6 text-center bg-surface-low border border-dashed border-hairline rounded-xl space-y-2.5">
                   <Package className="h-7 w-7 mx-auto text-muted stroke-[1.5]" />
-                  <p className="text-xs font-semibold text-ink">
+                  <p className="text-sm font-semibold text-ink">
                     Không có sản phẩm nào ở trạng thái Sẵn sàng
                   </p>
                   <p className="text-xs text-muted">
@@ -408,7 +408,7 @@ export const CreateAuctionPage: React.FC = () => {
                   </p>
                   <Link
                     to="/seller/products/new"
-                    className="inline-flex items-center justify-center h-9 px-3.5 bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold rounded-lg transition-colors"
+                    className="inline-flex items-center justify-center h-10 px-4 bg-primary hover:bg-primary-hover text-white text-sm font-semibold rounded-xl transition-colors"
                   >
                     Tạo sản phẩm mới
                   </Link>
@@ -429,9 +429,9 @@ export const CreateAuctionPage: React.FC = () => {
                           setErrorMessage(null);
                           setIdempotencyKey(generateIdempotencyKey());
                         }}
-                        className="w-full flex items-center gap-3 p-2.5 bg-surface border border-hairline rounded-lg hover:border-ink transition-colors text-left"
+                        className="w-full flex items-center gap-3 p-2.5 bg-surface border border-hairline rounded-xl hover:border-primary transition-colors text-left"
                       >
-                        <div className="h-12 w-14 rounded bg-stone border border-hairline overflow-hidden shrink-0">
+                        <div className="h-12 w-14 rounded-lg bg-surface-low border border-hairline overflow-hidden shrink-0">
                           <AppImage
                             src={thumb}
                             alt={prod.title ?? 'Sản phẩm'}
@@ -458,12 +458,12 @@ export const CreateAuctionPage: React.FC = () => {
         </div>
 
         {/* Right Column (7 cols): Pricing & Schedule Configuration */}
-        <div className="lg:col-span-7 bg-surface border border-hairline rounded-lg p-6 sm:p-8 space-y-6">
+        <div className="lg:col-span-7 bg-surface border border-hairline rounded-2xl p-6 sm:p-8 space-y-6">
           <div>
-            <h2 className="text-base font-bold text-ink">
+            <h2 className="text-lg font-bold text-ink">
               Thiết lập giá &amp; thời gian phiên
             </h2>
-            <p className="text-xs text-muted mt-0.5">
+            <p className="text-xs sm:text-sm text-muted mt-0.5">
               Giá tiền nhập bằng số nguyên VND; thời gian gửi lên hệ thống tự
               động chuyển sang UTC.
             </p>
@@ -477,9 +477,9 @@ export const CreateAuctionPage: React.FC = () => {
                 className="text-sm font-semibold text-ink flex items-center justify-between gap-2"
               >
                 <span>
-                  Giá khởi điểm <span className="text-vermilion">*</span>
+                  Giá khởi điểm <span className="text-danger-strong">*</span>
                 </span>
-                <span className="num text-xs font-bold text-ink">
+                <span className="num text-xs sm:text-sm font-bold text-primary">
                   {formatVnd(startingPrice || '0')}
                 </span>
               </label>
@@ -492,7 +492,7 @@ export const CreateAuctionPage: React.FC = () => {
                   value={startingPrice}
                   onChange={(e) => handleStartingPriceChange(e.target.value)}
                   placeholder="1000000"
-                  className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-lg text-sm font-semibold text-ink focus:outline-none focus:border-ink transition-colors"
+                  className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-xl text-sm font-semibold text-ink focus:outline-none focus:border-primary transition-colors"
                 />
                 <span className="num absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">
                   ₫
@@ -505,10 +505,10 @@ export const CreateAuctionPage: React.FC = () => {
                     key={preset}
                     type="button"
                     onClick={() => handleStartingPriceChange(preset)}
-                    className={`num px-2.5 py-1 text-xs rounded border transition-colors ${
+                    className={`num px-2.5 py-1 text-xs rounded-lg border transition-colors ${
                       startingPrice === preset
-                        ? 'border-ink bg-stone font-semibold text-ink'
-                        : 'border-hairline bg-canvas text-ink hover:border-ink'
+                        ? 'border-primary bg-primary-container/60 font-semibold text-primary'
+                        : 'border-hairline bg-surface-low text-ink hover:border-ink/40'
                     }`}
                   >
                     {formatVnd(preset)}
@@ -524,9 +524,9 @@ export const CreateAuctionPage: React.FC = () => {
                 className="text-sm font-semibold text-ink flex items-center justify-between gap-2"
               >
                 <span>
-                  Bước giá tối thiểu <span className="text-vermilion">*</span>
+                  Bước giá tối thiểu <span className="text-danger-strong">*</span>
                 </span>
-                <span className="num text-xs font-bold text-emerald">
+                <span className="num text-xs sm:text-sm font-bold text-emerald-strong">
                   +{formatVnd(bidIncrement || '0')}
                 </span>
               </label>
@@ -539,7 +539,7 @@ export const CreateAuctionPage: React.FC = () => {
                   value={bidIncrement}
                   onChange={(e) => handleBidIncrementChange(e.target.value)}
                   placeholder="50000"
-                  className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-lg text-sm font-semibold text-ink focus:outline-none focus:border-ink transition-colors"
+                  className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-xl text-sm font-semibold text-ink focus:outline-none focus:border-primary transition-colors"
                 />
                 <span className="num absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-muted">
                   ₫
@@ -552,10 +552,10 @@ export const CreateAuctionPage: React.FC = () => {
                     key={preset}
                     type="button"
                     onClick={() => handleBidIncrementChange(preset)}
-                    className={`num px-2.5 py-1 text-xs rounded border transition-colors ${
+                    className={`num px-2.5 py-1 text-xs rounded-lg border transition-colors ${
                       bidIncrement === preset
-                        ? 'border-ink bg-stone font-semibold text-ink'
-                        : 'border-hairline bg-canvas text-ink hover:border-ink'
+                        ? 'border-primary bg-primary-container/60 font-semibold text-primary'
+                        : 'border-hairline bg-surface-low text-ink hover:border-ink/40'
                     }`}
                   >
                     +{formatVnd(preset)}
@@ -575,7 +575,7 @@ export const CreateAuctionPage: React.FC = () => {
                 <Calendar className="h-4 w-4 text-muted stroke-[1.5]" />
                 <span>
                   Thời gian bắt đầu (GMT+7){' '}
-                  <span className="text-vermilion">*</span>
+                  <span className="text-danger-strong">*</span>
                 </span>
               </label>
 
@@ -588,25 +588,25 @@ export const CreateAuctionPage: React.FC = () => {
                   setErrorMessage(null);
                   setIdempotencyKey(generateIdempotencyKey());
                 }}
-                className="num w-full h-11 px-3.5 bg-surface border border-hairline rounded-lg text-sm text-ink focus:outline-none focus:border-ink transition-colors"
+                className="num w-full h-11 px-3.5 bg-surface border border-hairline rounded-xl text-sm text-ink focus:outline-none focus:border-primary transition-colors"
               />
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-muted font-medium inline-flex items-center gap-1">
-                  <Zap className="h-3.5 w-3.5 text-amber stroke-[1.5]" />
+                  <Zap className="h-3.5 w-3.5 text-amber-strong stroke-[1.75]" />
                   <span>Chọn nhanh:</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => handlePresetStartTime(1)}
-                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
+                  className="px-3 py-1 text-xs font-medium bg-surface-low border border-hairline hover:border-ink/40 text-ink rounded-lg transition-colors"
                 >
                   +1 phút
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetStartTime(5)}
-                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
+                  className="px-3 py-1 text-xs font-medium bg-surface-low border border-hairline hover:border-ink/40 text-ink rounded-lg transition-colors"
                 >
                   +5 phút
                 </button>
@@ -622,7 +622,7 @@ export const CreateAuctionPage: React.FC = () => {
                 <Clock className="h-4 w-4 text-muted stroke-[1.5]" />
                 <span>
                   Thời gian kết thúc (GMT+7){' '}
-                  <span className="text-vermilion">*</span>
+                  <span className="text-danger-strong">*</span>
                 </span>
               </label>
 
@@ -635,7 +635,7 @@ export const CreateAuctionPage: React.FC = () => {
                   setErrorMessage(null);
                   setIdempotencyKey(generateIdempotencyKey());
                 }}
-                className="num w-full h-11 px-3.5 bg-surface border border-hairline rounded-lg text-sm text-ink focus:outline-none focus:border-ink transition-colors"
+                className="num w-full h-11 px-3.5 bg-surface border border-hairline rounded-xl text-sm text-ink focus:outline-none focus:border-primary transition-colors"
               />
 
               <div className="flex flex-wrap items-center gap-2">
@@ -646,21 +646,21 @@ export const CreateAuctionPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handlePresetEndTime(15)}
-                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
+                  className="px-3 py-1 text-xs font-medium bg-surface-low border border-hairline hover:border-ink/40 text-ink rounded-lg transition-colors"
                 >
                   +15 phút
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetEndTime(60)}
-                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
+                  className="px-3 py-1 text-xs font-medium bg-surface-low border border-hairline hover:border-ink/40 text-ink rounded-lg transition-colors"
                 >
                   +1 giờ
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePresetEndTime(24 * 60)}
-                  className="px-3 py-1 text-xs font-medium bg-canvas border border-hairline hover:border-ink text-ink rounded-md transition-colors"
+                  className="px-3 py-1 text-xs font-medium bg-surface-low border border-hairline hover:border-ink/40 text-ink rounded-lg transition-colors"
                 >
                   +1 ngày
                 </button>
@@ -671,7 +671,7 @@ export const CreateAuctionPage: React.FC = () => {
           <div className="pt-4 border-t border-hairline flex flex-col sm:flex-row items-center justify-end gap-3">
             <Link
               to="/seller/products"
-              className="w-full sm:w-auto h-11 px-5 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-sm font-medium inline-flex items-center justify-center transition-colors"
+              className="w-full sm:w-auto h-11 px-5 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-ink text-sm font-medium inline-flex items-center justify-center transition-colors"
             >
               Hủy bỏ
             </Link>
@@ -679,7 +679,7 @@ export const CreateAuctionPage: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting || !selectedProduct}
-              className="w-full sm:w-auto h-11 px-6 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="w-full sm:w-auto h-11 px-6 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isSubmitting ? (
                 <>

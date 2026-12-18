@@ -48,6 +48,9 @@ interface LookupResult {
   order: Order | null;
 }
 
+const formatShortUuid = (uuid: string): string =>
+  uuid.length > 16 ? `${uuid.slice(0, 8)}…${uuid.slice(-6)}` : uuid;
+
 export const CodConfirmPanel: React.FC = () => {
   const [statusTab, setStatusTab] = useState<CodStatusTab>('PENDING');
   const [page, setPage] = useState(1);
@@ -208,17 +211,17 @@ export const CodConfirmPanel: React.FC = () => {
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink disabled:opacity-60 transition-colors"
+          className="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-hairline bg-surface hover:border-ink/40 text-sm font-medium text-ink disabled:opacity-60 transition-colors"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
+            className={`h-4 w-4 stroke-[1.75] ${isFetching ? 'animate-spin' : ''}`}
           />
           <span>Làm mới</span>
         </button>
       </div>
 
       {/* Filter Toolbar */}
-      <section className="bg-surface border border-hairline rounded-lg p-4 space-y-4">
+      <section className="bg-surface border border-hairline rounded-2xl p-5 space-y-4">
         {/* Status Tabs */}
         <div
           className="flex flex-wrap items-center gap-1.5"
@@ -237,10 +240,10 @@ export const CodConfirmPanel: React.FC = () => {
                   setStatusTab(tab.value);
                   setPage(1);
                 }}
-                className={`h-8 px-3.5 rounded-lg text-xs border transition-colors ${
+                className={`h-9 px-4 rounded-xl text-sm border transition-colors ${
                   active
-                    ? 'bg-ink text-white border-ink font-semibold'
-                    : 'bg-canvas text-ink border-hairline hover:border-ink font-medium'
+                    ? 'bg-primary text-white border-primary font-semibold'
+                    : 'bg-surface-low text-ink border-hairline hover:border-ink/40 font-medium'
                 }`}
               >
                 {tab.label}
@@ -263,7 +266,7 @@ export const CodConfirmPanel: React.FC = () => {
               }}
               placeholder="Tìm theo mã đơn hàng hoặc mã giao dịch (UUID / tiền tố)..."
               aria-label="Tìm giao dịch COD"
-              className="num block w-full h-10 pl-9 pr-9 rounded-lg border border-hairline bg-canvas text-sm text-ink placeholder:font-sans placeholder:text-muted focus:bg-surface focus:border-ink outline-none transition-colors"
+              className="num block w-full h-10 pl-9 pr-9 rounded-xl border border-hairline bg-surface-low text-sm text-ink placeholder:font-sans placeholder:text-muted focus:bg-surface focus:border-primary outline-none transition-colors"
             />
             {searchInput && (
               <button
@@ -284,7 +287,7 @@ export const CodConfirmPanel: React.FC = () => {
           </div>
 
           {!isLoading && !isError && (
-            <span className="text-xs text-muted whitespace-nowrap">
+            <span className="text-sm text-muted whitespace-nowrap">
               <span className="num font-semibold text-ink">{total}</span> giao
               dịch COD
             </span>
@@ -294,16 +297,16 @@ export const CodConfirmPanel: React.FC = () => {
 
       {/* COD List / Table */}
       {isLoading ? (
-        <div className="bg-surface border border-hairline rounded-lg overflow-hidden">
+        <div className="bg-surface border border-hairline rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-stone border-b border-hairline text-xs font-semibold text-muted">
-                  <th className="py-3 px-4">Mã đơn hàng / GD</th>
-                  <th className="py-3 px-4 text-right">Số tiền (100%)</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 px-4">Thời gian</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
+                <tr className="bg-surface-low border-b border-hairline text-xs font-semibold text-muted">
+                  <th className="py-3 px-3.5">Mã đơn hàng / GD</th>
+                  <th className="py-3 px-3.5 text-right">Số tiền (100%)</th>
+                  <th className="py-3 px-3.5">Trạng thái</th>
+                  <th className="py-3 px-3.5">Thời gian</th>
+                  <th className="py-3 px-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -356,8 +359,8 @@ export const CodConfirmPanel: React.FC = () => {
 
           {/* Helpful fallback when admin pastes an exact order UUID that may be VNPay or 404 */}
           {isExactUuidSearch && (
-            <div className="bg-surface border border-hairline rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted">
+            <div className="bg-surface border border-hairline rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs sm:text-sm text-muted">
                 Bạn vừa nhập đúng định dạng UUID đơn hàng. Kiểm tra xem đơn này
                 có đang thanh toán qua <strong>VNPay</strong> hay chưa tạo thanh
                 toán?
@@ -366,7 +369,7 @@ export const CodConfirmPanel: React.FC = () => {
                 type="button"
                 disabled={lookupLoading}
                 onClick={() => void runDirectOrderLookup(debouncedSearch)}
-                className="h-9 px-3.5 rounded-lg border border-hairline bg-canvas hover:border-ink text-xs font-semibold text-ink disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl border border-hairline bg-surface-low hover:border-ink/40 text-xs sm:text-sm font-semibold text-ink disabled:opacity-50 transition-colors"
               >
                 {lookupLoading
                   ? 'Đang kiểm tra...'
@@ -377,10 +380,10 @@ export const CodConfirmPanel: React.FC = () => {
 
           {lookupError && (
             <div
-              className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#FBEBE8] border border-[#F2C3BB] text-xs sm:text-sm text-vermilion"
+              className="flex items-start gap-2.5 p-4 rounded-2xl bg-danger-soft border border-danger-border text-sm text-danger-strong"
               role="alert"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.75]" />
               <span>{lookupError}</span>
             </div>
           )}
@@ -413,20 +416,20 @@ export const CodConfirmPanel: React.FC = () => {
       ) : (
         <div className="space-y-4">
           <div
-            className={`bg-surface border border-hairline rounded-lg overflow-hidden transition-opacity ${
+            className={`bg-surface border border-hairline rounded-2xl overflow-hidden transition-opacity ${
               isFetching ? 'opacity-65' : 'opacity-100'
             }`}
           >
             {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden xl:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-stone border-b border-hairline text-xs font-semibold text-muted">
-                    <th className="py-3 px-4">Mã đơn hàng / Mã giao dịch</th>
-                    <th className="py-3 px-4 text-right">Số tiền (100%)</th>
-                    <th className="py-3 px-4">Trạng thái</th>
-                    <th className="py-3 px-4">Thời gian</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                  <tr className="bg-surface-low border-b border-hairline text-xs font-semibold text-muted">
+                    <th className="py-3 px-3.5">Mã đơn hàng / Mã giao dịch</th>
+                    <th className="py-3 px-3.5 text-right">Số tiền (100%)</th>
+                    <th className="py-3 px-3.5">Trạng thái</th>
+                    <th className="py-3 px-3.5">Thời gian</th>
+                    <th className="py-3 px-3.5 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -438,11 +441,14 @@ export const CodConfirmPanel: React.FC = () => {
                         key={item.id}
                         className="hover:bg-canvas/60 transition-colors"
                       >
-                        <td className="py-3.5 px-4 space-y-1">
+                        <td className="py-3.5 px-3.5 space-y-1 whitespace-nowrap">
                           <div className="flex items-center gap-1.5 text-xs">
                             <span className="text-muted">Đơn:</span>
-                            <span className="num font-semibold text-ink">
-                              {item.orderId}
+                            <span
+                              title={item.orderId}
+                              className="num font-semibold text-ink"
+                            >
+                              {formatShortUuid(item.orderId)}
                             </span>
                             <button
                               type="button"
@@ -452,12 +458,14 @@ export const CodConfirmPanel: React.FC = () => {
                               aria-label={`Sao chép mã đơn hàng ${item.orderId}`}
                               className="text-muted hover:text-ink transition-colors"
                             >
-                              <Copy className="h-3 w-3 stroke-[1.5]" />
+                              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                             </button>
                           </div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                          <div className="flex items-center gap-1.5 text-xs text-muted">
                             <span>GD:</span>
-                            <span className="num">{item.id}</span>
+                            <span title={item.id} className="num">
+                              {formatShortUuid(item.id)}
+                            </span>
                             <button
                               type="button"
                               onClick={() =>
@@ -466,23 +474,23 @@ export const CodConfirmPanel: React.FC = () => {
                               aria-label={`Sao chép mã giao dịch ${item.id}`}
                               className="hover:text-ink transition-colors"
                             >
-                              <Copy className="h-3 w-3 stroke-[1.5]" />
+                              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                             </button>
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
                           <span
                             className={`num text-sm font-bold ${
-                              isPending ? 'text-vermilion' : 'text-ink'
+                              isPending ? 'text-primary' : 'text-ink'
                             }`}
                           >
                             {formatVnd(item.amount)}
                           </span>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
+                        <td className="py-3.5 px-3.5 whitespace-nowrap">
+                          <div className="flex flex-col items-start gap-1">
                             <StatusBadge domain="paymentMethod" status="COD" />
                             <StatusBadge
                               domain="payment"
@@ -492,7 +500,7 @@ export const CodConfirmPanel: React.FC = () => {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-xs text-muted space-y-1 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-xs text-muted space-y-1 whitespace-nowrap">
                           <div>
                             Tạo:{' '}
                             <span className="num text-ink">
@@ -517,19 +525,19 @@ export const CodConfirmPanel: React.FC = () => {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
                           {isPending ? (
                             <button
                               type="button"
                               onClick={() => openConfirmModal(item)}
-                              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                             >
-                              <Banknote className="h-3.5 w-3.5 stroke-[1.5]" />
+                              <Banknote className="h-4 w-4 stroke-[1.75]" />
                               <span>Xác nhận thu tiền</span>
                             </button>
                           ) : item.status === 'SUCCESS' ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald">
-                              <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                            <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-strong">
+                              <CheckCircle2 className="h-4 w-4 stroke-[1.75]" />
                               <span>Đã thu tiền</span>
                             </span>
                           ) : (
@@ -545,8 +553,8 @@ export const CodConfirmPanel: React.FC = () => {
               </table>
             </div>
 
-            {/* Mobile Cards */}
-            <div className="lg:hidden divide-y divide-hairline">
+            {/* Compact / Tablet & Mobile Cards */}
+            <div className="xl:hidden divide-y divide-hairline">
               {items.map((item) => {
                 const isPending = item.status === 'PENDING';
                 return (
@@ -562,7 +570,7 @@ export const CodConfirmPanel: React.FC = () => {
                       </div>
                       <span
                         className={`num text-base font-bold ${
-                          isPending ? 'text-vermilion' : 'text-ink'
+                          isPending ? 'text-primary' : 'text-ink'
                         }`}
                       >
                         {formatVnd(item.amount)}
@@ -606,9 +614,9 @@ export const CodConfirmPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openConfirmModal(item)}
-                        className="w-full h-9 px-3.5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                        className="w-full h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <Banknote className="h-3.5 w-3.5 stroke-[1.5]" />
+                        <Banknote className="h-4 w-4 stroke-[1.75]" />
                         <span>Xác nhận thu tiền</span>
                       </button>
                     )}
@@ -634,7 +642,7 @@ export const CodConfirmPanel: React.FC = () => {
                   type="button"
                   onClick={() => setPage(currentPage - 1)}
                   disabled={currentPage <= 1 || isFetching}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
                   Trước
@@ -643,7 +651,7 @@ export const CodConfirmPanel: React.FC = () => {
                   type="button"
                   onClick={() => setPage(currentPage + 1)}
                   disabled={currentPage >= totalPages || isFetching}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Sau
                   <ChevronRight className="h-4 w-4 stroke-[1.5]" />
@@ -657,7 +665,7 @@ export const CodConfirmPanel: React.FC = () => {
       {/* Confirm COD Modal */}
       {selectedCod && (
         <div
-          className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink/45 backdrop-blur-[2px] flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="confirm-cod-modal-title"
@@ -667,7 +675,7 @@ export const CodConfirmPanel: React.FC = () => {
             }
           }}
         >
-          <div className="bg-surface border border-ink rounded-lg max-w-md w-full p-6 space-y-4">
+          <div className="bg-surface border border-hairline shadow-xl rounded-2xl max-w-md w-full p-6 space-y-4">
             <h2
               id="confirm-cod-modal-title"
               className="text-lg font-bold text-ink"
@@ -705,7 +713,7 @@ export const CodConfirmPanel: React.FC = () => {
                 <span className="text-muted shrink-0">
                   Số tiền thu (100%):
                 </span>
-                <span className="num text-sm font-bold text-vermilion">
+                <span className="num text-base font-bold text-primary">
                   {formatVnd(selectedCod.amount)}
                 </span>
               </div>
@@ -713,7 +721,7 @@ export const CodConfirmPanel: React.FC = () => {
 
             {confirmError && (
               <div
-                className="p-3 rounded-lg bg-[#FBEBE8] border border-[#F2C3BB] text-xs text-vermilion"
+                className="p-3.5 rounded-xl bg-danger-soft border border-danger-border text-sm text-danger-strong"
                 role="alert"
               >
                 {confirmError}
@@ -725,7 +733,7 @@ export const CodConfirmPanel: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedCod(null)}
                 disabled={confirmCodMutation.isPending}
-                className="h-9 px-4 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl border border-hairline bg-surface text-sm font-medium text-ink hover:border-ink/40 disabled:opacity-50 transition-colors"
               >
                 Hủy
               </button>
@@ -733,7 +741,7 @@ export const CodConfirmPanel: React.FC = () => {
                 type="button"
                 onClick={() => void handleConfirmCod()}
                 disabled={confirmCodMutation.isPending}
-                className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                className="h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold disabled:opacity-50 transition-colors"
               >
                 {confirmCodMutation.isPending
                   ? 'Đang xác nhận...'

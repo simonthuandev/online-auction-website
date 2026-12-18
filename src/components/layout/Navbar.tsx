@@ -78,37 +78,37 @@ export const Navbar: React.FC = () => {
   };
 
   const navLinkClass = (active: boolean) =>
-    `whitespace-nowrap text-sm transition-colors ${
+    `whitespace-nowrap text-[15px] transition-colors ${
       active
-        ? 'text-vermilion font-semibold'
-        : 'text-ink font-medium hover:text-vermilion'
+        ? 'text-primary font-semibold'
+        : 'text-ink font-medium hover:text-primary'
     }`;
 
   return (
-    <header className="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+    <header className="sticky top-0 z-50 h-[68px] bg-surface border-b border-hairline shadow-2xs">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-full flex items-center justify-between gap-4 lg:gap-6 flex-nowrap">
         {/* Left & Center-Left: Brand Anchor + Search Input */}
         <div className="flex items-center gap-6 flex-nowrap min-w-0">
           <Link
             to="/"
-            className="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink shrink-0"
+            className="flex items-center whitespace-nowrap font-display text-xl sm:text-[22px] font-extrabold tracking-[-0.02em] text-ink shrink-0"
           >
             AuctionHub
             <span
-              className="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"
+              className="w-2 h-2 rounded-full bg-primary inline-block ml-1"
               aria-hidden="true"
             />
           </Link>
 
           <form onSubmit={handleSearch} className="hidden md:block">
-            <label className="flex items-center gap-2 w-64 lg:w-72 xl:w-80 h-9 px-3 rounded-lg bg-canvas border border-hairline focus-within:border-ink transition-colors">
-              <Search className="w-4 h-4 text-muted stroke-[1.5] shrink-0" />
+            <label className="flex items-center gap-2 w-64 lg:w-72 xl:w-80 h-10 px-3.5 rounded-xl bg-surface-low border border-hairline focus-within:bg-surface focus-within:border-primary transition-colors">
+              <Search className="w-4 h-4 text-muted stroke-[1.75] shrink-0" />
               <input
                 type="text"
                 placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none"
+                className="w-full bg-transparent text-sm text-ink placeholder:text-subtle outline-none"
               />
             </label>
           </form>
@@ -159,15 +159,15 @@ export const Navbar: React.FC = () => {
                 {sellerMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute left-0 mt-2 w-52 bg-surface border border-hairline rounded-lg py-1 text-sm z-50"
+                    className="absolute left-0 mt-2 w-56 bg-surface border border-hairline rounded-xl shadow-lg shadow-slate-900/10 py-1.5 text-sm z-50"
                   >
                     <Link
                       to="/seller/products"
                       role="menuitem"
                       onClick={() => setSellerMenuOpen(false)}
-                      className={`flex items-center gap-2.5 px-3.5 py-2 hover:bg-canvas transition-colors ${
+                      className={`flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-low transition-colors ${
                         location.pathname.startsWith('/seller/products')
-                          ? 'text-vermilion font-semibold'
+                          ? 'text-primary font-semibold bg-primary-container/40'
                           : 'text-ink'
                       }`}
                     >
@@ -178,9 +178,9 @@ export const Navbar: React.FC = () => {
                       to="/seller/auctions"
                       role="menuitem"
                       onClick={() => setSellerMenuOpen(false)}
-                      className={`flex items-center gap-2.5 px-3.5 py-2 hover:bg-canvas transition-colors ${
+                      className={`flex items-center gap-2.5 px-3.5 py-2.5 hover:bg-surface-low transition-colors ${
                         location.pathname.startsWith('/seller/auctions')
-                          ? 'text-vermilion font-semibold'
+                          ? 'text-primary font-semibold bg-primary-container/40'
                           : 'text-ink'
                       }`}
                     >
@@ -216,20 +216,20 @@ export const Navbar: React.FC = () => {
                   onClick={() => setUserMenuOpen((prev) => !prev)}
                   aria-expanded={userMenuOpen}
                   aria-haspopup="menu"
-                  className="flex items-center gap-2.5 py-1 px-2 rounded-md hover:bg-canvas transition-colors focus:outline-hidden"
+                  className="flex items-center gap-2.5 py-1.5 px-2.5 rounded-xl hover:bg-surface-low transition-colors focus:outline-hidden"
                 >
                   <AppImage
                     src={user?.avatarUrl}
                     alt={displayName}
                     variant="avatar"
                     fallbackText={displayName}
-                    className="w-8 h-8 rounded-full object-cover border border-hairline shrink-0"
+                    className="w-9 h-9 rounded-full object-cover border border-outline shrink-0"
                   />
                   <span className="hidden sm:flex flex-col text-left leading-tight">
-                    <span className="text-sm font-medium text-ink max-w-[140px] truncate">
+                    <span className="text-sm font-semibold text-ink max-w-[150px] truncate">
                       {displayName}
                     </span>
-                    <span className="text-[11px] text-muted">{roleLabel}</span>
+                    <span className="text-xs text-muted">{roleLabel}</span>
                   </span>
                   <ChevronDown className="w-4 h-4 text-muted stroke-[1.5] hidden sm:block" />
                 </button>
@@ -237,13 +237,13 @@ export const Navbar: React.FC = () => {
                 {userMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-56 bg-surface border border-hairline rounded-lg py-1 text-sm z-50"
+                    className="absolute right-0 mt-2 w-60 bg-surface border border-hairline rounded-xl shadow-lg shadow-slate-900/10 py-1.5 text-sm z-50"
                   >
                     <Link
                       to="/profile"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-canvas transition-colors"
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
                     >
                       <UserIcon className="w-4 h-4 text-muted stroke-[1.5]" />
                       <span>Hồ sơ cá nhân</span>
@@ -252,7 +252,7 @@ export const Navbar: React.FC = () => {
                       to="/orders"
                       role="menuitem"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-canvas transition-colors"
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
                     >
                       <Receipt className="w-4 h-4 text-muted stroke-[1.5]" />
                       <span>Đơn hàng của tôi</span>
@@ -262,20 +262,20 @@ export const Navbar: React.FC = () => {
                         to="/seller/products"
                         role="menuitem"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-canvas transition-colors"
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
                       >
                         <Store className="w-4 h-4 text-muted stroke-[1.5]" />
                         <span>Kênh người bán</span>
                       </Link>
                     )}
 
-                    <div className="border-t border-hairline my-1" />
+                    <div className="border-t border-hairline my-1.5" />
 
                     <button
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-vermilion hover:bg-canvas text-left transition-colors"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-danger-strong hover:bg-danger-soft text-left font-medium transition-colors"
                     >
                       <LogOut className="w-4 h-4 stroke-[1.5]" />
                       <span>Đăng xuất</span>
@@ -284,16 +284,16 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="hidden sm:flex items-center gap-2 whitespace-nowrap">
+              <div className="hidden sm:flex items-center gap-2.5 whitespace-nowrap">
                 <Link
                   to="/login"
-                  className="h-9 px-3 inline-flex items-center text-sm font-medium text-ink hover:text-vermilion transition-colors"
+                  className="h-10 px-3.5 inline-flex items-center text-sm font-semibold text-ink hover:text-primary transition-colors"
                 >
                   Đăng nhập
                 </Link>
                 <Link
                   to="/register"
-                  className="h-9 px-3.5 inline-flex items-center text-sm font-semibold bg-vermilion hover:bg-vermilion/90 text-white rounded-lg transition-colors"
+                  className="h-10 px-4 inline-flex items-center text-sm font-semibold bg-primary hover:bg-primary-hover text-white rounded-lg transition-colors"
                 >
                   Đăng ký
                 </Link>
@@ -322,14 +322,14 @@ export const Navbar: React.FC = () => {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-surface border-b border-hairline px-4 py-4 space-y-3">
           <form onSubmit={handleSearch}>
-            <label className="flex items-center gap-2 w-full h-10 px-3 rounded-lg bg-canvas border border-hairline focus-within:border-ink">
+            <label className="flex items-center gap-2 w-full h-11 px-3.5 rounded-xl bg-surface-low border border-hairline focus-within:border-primary">
               <Search className="w-4 h-4 text-muted stroke-[1.5] shrink-0" />
               <input
                 type="text"
                 placeholder="Tìm kiếm phiên đấu giá, sản phẩm..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-transparent text-sm text-ink placeholder:text-muted outline-none"
+                className="w-full bg-transparent text-sm text-ink placeholder:text-subtle outline-none"
               />
             </label>
           </form>
@@ -338,47 +338,47 @@ export const Navbar: React.FC = () => {
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+              className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Khám phá
             </Link>
             <Link
               to="/auctions"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+              className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Đấu giá
             </Link>
             <Link
               to="/products"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+              className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Sản phẩm
             </Link>
             <Link
               to="/orders"
               onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md"
+              className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Đơn hàng
             </Link>
             {isSeller && (
               <div className="pt-1 border-t border-hairline mt-1 space-y-1">
-                <p className="px-3 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-wider text-muted">
                   Kênh người bán
                 </p>
                 <Link
                   to="/seller/products"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md block"
+                  className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg block"
                 >
                   Sản phẩm của tôi
                 </Link>
                 <Link
                   to="/seller/auctions"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-3 py-2 text-sm font-medium text-ink hover:bg-canvas rounded-md block"
+                  className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg block"
                 >
                   Phiên đấu giá của tôi
                 </Link>
@@ -388,7 +388,7 @@ export const Navbar: React.FC = () => {
               <Link
                 to="/admin"
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2 text-sm font-medium text-vermilion hover:bg-canvas rounded-md"
+                className="px-3 py-2.5 text-sm font-semibold text-primary hover:bg-surface-low rounded-lg"
               >
                 Quản trị
               </Link>
@@ -400,14 +400,14 @@ export const Navbar: React.FC = () => {
               <Link
                 to="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 h-10 inline-flex items-center justify-center text-sm font-medium text-ink border border-hairline rounded-lg hover:border-ink"
+                className="flex-1 h-11 inline-flex items-center justify-center text-sm font-semibold text-ink border border-outline rounded-lg hover:border-primary"
               >
                 Đăng nhập
               </Link>
               <Link
                 to="/register"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 h-10 inline-flex items-center justify-center text-sm font-semibold bg-vermilion text-white rounded-lg"
+                className="flex-1 h-11 inline-flex items-center justify-center text-sm font-semibold bg-primary text-white rounded-lg"
               >
                 Đăng ký
               </Link>

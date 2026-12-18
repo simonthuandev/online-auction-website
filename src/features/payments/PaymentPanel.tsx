@@ -272,19 +272,19 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
   })();
 
   return (
-    <div className="bg-surface border border-ink rounded-lg p-5 space-y-5">
+    <div className="bg-surface border border-hairline rounded-2xl shadow-md shadow-slate-900/5 p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-hairline">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-vermilion stroke-[1.5]" />
-            <h2 className="text-base font-bold text-ink">
-              Thanh toán đơn hàng
+            <CreditCard className="h-5 w-5 text-primary stroke-[1.75]" />
+            <h2 className="text-lg font-bold text-ink">
+              Phương thức thanh toán
             </h2>
           </div>
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             Tổng cần thanh toán (100%):{' '}
-            <span className="num text-base font-bold text-vermilion">
+            <span className="num text-lg font-extrabold text-primary">
               {formatOrderAmount(order.totalAmount)}
             </span>
           </p>
@@ -295,10 +295,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             type="button"
             onClick={() => void handleRefreshStatus()}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-outline bg-surface text-xs sm:text-sm font-semibold text-ink hover:border-primary disabled:opacity-60 transition-colors"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 stroke-[1.75] ${isFetching ? 'animate-spin' : ''}`}
             />
             Làm mới
           </button>
@@ -307,19 +307,19 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
 
       {/* Existing Payment Status Box */}
       {hasExistingPayment && payment && statusMeta && (
-        <div className="rounded-lg border border-hairline bg-canvas p-4 space-y-3">
+        <div className="rounded-xl border border-hairline bg-surface-low p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {resolvedMethod && (
                 <StatusBadge domain="paymentMethod" status={resolvedMethod} />
               )}
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-semibold border whitespace-nowrap ${statusMeta.className}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap ${statusMeta.className}`}
               >
                 {payment.status === 'SUCCESS' ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 stroke-[1.75]" />
                 ) : (
-                  <Clock className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <Clock className="h-3.5 w-3.5 stroke-[1.75]" />
                 )}
                 {statusMeta.label}
               </span>
@@ -327,21 +327,21 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
 
             <span className="text-xs text-muted">
               Mã GD:{' '}
-              <strong className="num text-ink font-medium">{payment.id}</strong>
+              <strong className="num text-ink font-semibold">{payment.id}</strong>
             </span>
           </div>
 
-          <p className="text-xs sm:text-sm text-ink/85 leading-relaxed">
+          <p className="text-sm text-ink/90 leading-relaxed">
             {existingStatusDescription}
           </p>
 
           {payment.status === 'PENDING' && expiresAt && (
-            <p className="text-xs text-muted">
-              Thời hạn thanh toán:{' '}
-              <span className="num font-semibold text-ink">
+            <div className="p-3 rounded-lg bg-amber-soft border border-amber-border text-xs sm:text-sm text-amber-strong flex items-center justify-between gap-2">
+              <span className="font-medium">Thời hạn hoàn tất:</span>
+              <span className="num font-bold text-ink">
                 {formatLocalTime(expiresAt)}
               </span>
-            </p>
+            </div>
           )}
 
           {hasVnpayPendingUrl && payment.paymentUrl && (
@@ -352,10 +352,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
                   saveVnpayPendingOrderId(order.id);
                   window.location.assign(payment.paymentUrl as string);
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-ink hover:bg-ink/90 text-white text-xs sm:text-sm font-semibold transition-colors"
+                className="w-full h-12 inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm sm:text-base font-bold transition-colors shadow-xs"
               >
                 <span>Tiếp tục thanh toán VNPay</span>
-                <ExternalLink className="h-4 w-4 stroke-[1.5]" />
+                <ExternalLink className="h-4 w-4 stroke-[2]" />
               </button>
             </div>
           )}
@@ -365,18 +365,18 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       {/* Submit Error Banner */}
       {submitError && (
         <div
-          className="flex flex-col gap-2 p-3.5 rounded-lg bg-vermilion/10 border border-vermilion/25 text-xs sm:text-sm text-vermilion"
+          className="flex flex-col gap-2 p-3.5 rounded-xl bg-danger-soft border border-danger-border text-sm text-danger-strong"
           role="alert"
         >
           <div className="flex items-start gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.75]" />
             <span>{submitError}</span>
           </div>
           {orderMissingError && (
             <div>
               <Link
                 to="/orders"
-                className="inline-flex items-center gap-1 text-xs font-semibold underline hover:text-ink"
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold underline hover:text-ink"
               >
                 Quay về danh sách đơn hàng
               </Link>
@@ -388,18 +388,18 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       {/* Payment Method Selection Form (when 404 or FAILED/EXPIRED) */}
       {canCreateNewPayment && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <fieldset className="space-y-2.5">
-            <legend className="text-xs font-semibold uppercase tracking-wider text-muted">
+          <fieldset className="space-y-3">
+            <legend className="text-xs font-bold uppercase tracking-wider text-muted">
               Chọn phương thức thanh toán
             </legend>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {/* COD Option */}
               <label
-                className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
                   selectedMethod === 'COD'
-                    ? 'border-ink bg-stone/60'
-                    : 'border-hairline hover:border-ink/50 bg-surface'
+                    ? 'border-primary bg-surface-low'
+                    : 'border-hairline hover:border-outline bg-surface'
                 }`}
               >
                 <input
@@ -409,29 +409,34 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
                   checked={selectedMethod === 'COD'}
                   onChange={() => handleMethodSelect('COD')}
                   disabled={createPaymentMutation.isPending}
-                  className="mt-0.5 h-4 w-4 accent-ink"
+                  className="mt-1 h-4 w-4 accent-[#2563EB]"
                 />
                 <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <Banknote className="h-4 w-4 text-emerald stroke-[1.5]" />
-                    <span className="text-sm font-semibold text-ink">
-                      Thanh toán khi nhận hàng (COD)
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Banknote className="h-4 w-4 text-emerald-strong stroke-[1.75]" />
+                      <span className="text-sm sm:text-base font-bold text-ink">
+                        Thanh toán khi nhận hàng (COD)
+                      </span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-xs font-bold">
+                      100% giá trị
                     </span>
                   </div>
-                  <p className="text-xs text-muted leading-relaxed">
-                    Thanh toán 100% giá trị bằng tiền mặt trực tiếp; Quản trị viên xác nhận sau khi thu tiền.
+                  <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                    Thanh toán toàn bộ bằng tiền mặt trực tiếp; Quản trị viên xác nhận trên hệ thống sau khi thu tiền.
                   </p>
                 </div>
               </label>
 
               {/* VNPay Option */}
               <label
-                className={`flex items-start gap-3 p-3.5 rounded-lg border transition-colors ${
+                className={`flex items-start gap-3 p-4 rounded-xl border-2 transition-all ${
                   !vnpayEnabled
-                    ? 'border-hairline bg-canvas opacity-65 cursor-not-allowed'
+                    ? 'border-hairline bg-surface-low/50 opacity-65 cursor-not-allowed'
                     : selectedMethod === 'VNPAY'
-                      ? 'border-ink bg-stone/60 cursor-pointer'
-                      : 'border-hairline hover:border-ink/50 bg-surface cursor-pointer'
+                      ? 'border-primary bg-surface-low cursor-pointer'
+                      : 'border-hairline hover:border-outline bg-surface cursor-pointer'
                 }`}
               >
                 <input
@@ -441,24 +446,24 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
                   checked={selectedMethod === 'VNPAY'}
                   onChange={() => handleMethodSelect('VNPAY')}
                   disabled={!vnpayEnabled || createPaymentMutation.isPending}
-                  className="mt-0.5 h-4 w-4 accent-ink disabled:cursor-not-allowed"
+                  className="mt-1 h-4 w-4 accent-[#2563EB] disabled:cursor-not-allowed"
                 />
                 <div className="space-y-1 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-4 w-4 text-ink stroke-[1.5]" />
-                      <span className="text-sm font-semibold text-ink">
-                        VNPay
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-primary stroke-[1.75]" />
+                      <span className="text-sm sm:text-base font-bold text-ink">
+                        Cổng thanh toán VNPay
                       </span>
                     </div>
                     {!vnpayEnabled && (
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-stone text-muted border border-hairline">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-container text-muted border border-outline">
                         Sắp hỗ trợ
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted leading-relaxed">
-                    Thanh toán trực tuyến qua cổng VNPay (thẻ nội địa / QR).
+                  <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                    Thanh toán trực tuyến qua cổng VNPay (QR Pay / Thẻ ATM nội địa / Thẻ quốc tế).
                   </p>
                 </div>
               </label>
@@ -471,14 +476,14 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
               createPaymentMutation.isPending ||
               (selectedMethod === 'VNPAY' && !vnpayEnabled)
             }
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs sm:text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full h-12 inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-base font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
           >
-            <CreditCard className="h-4 w-4 stroke-[1.5]" />
+            <CreditCard className="h-5 w-5 stroke-[1.75]" />
             <span>
               {createPaymentMutation.isPending
                 ? 'Đang khởi tạo thanh toán...'
                 : selectedMethod === 'COD'
-                  ? 'Xác nhận thanh toán COD'
+                  ? 'Xác nhận yêu cầu COD'
                   : 'Thanh toán qua VNPay'}
             </span>
           </button>
@@ -488,7 +493,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       {/* COD Selection Confirmation Modal */}
       {codConfirmOpen && (
         <div
-          className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="buyer-cod-confirm-title"
@@ -498,25 +503,25 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             }
           }}
         >
-          <div className="w-full max-w-md bg-surface border border-ink rounded-lg p-6 space-y-4">
+          <div className="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-xl p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-[#FBF0E4] border border-[#EED1B3] text-amber shrink-0">
-                <Banknote className="h-5 w-5 stroke-[1.5]" />
+              <div className="p-2.5 rounded-xl bg-amber-soft border border-amber-border text-amber-strong shrink-0">
+                <Banknote className="h-5 w-5 stroke-[1.75]" />
               </div>
               <div className="space-y-1">
                 <h3
                   id="buyer-cod-confirm-title"
-                  className="text-base sm:text-lg font-bold text-ink"
+                  className="text-lg font-bold text-ink"
                 >
                   Xác nhận chọn thanh toán COD
                 </h3>
-                <p className="text-xs text-muted">
+                <p className="text-xs sm:text-sm text-muted">
                   Vui lòng kiểm tra kỹ thông tin trước khi xác nhận.
                 </p>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-2 text-xs">
+            <div className="p-4 rounded-xl bg-surface-low border border-hairline space-y-2.5 text-xs sm:text-sm">
               {order.productTitle && (
                 <div className="flex justify-between gap-3">
                   <span className="text-muted shrink-0">Sản phẩm:</span>
@@ -527,21 +532,21 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
               )}
               <div className="flex justify-between gap-3">
                 <span className="text-muted shrink-0">Mã đơn hàng:</span>
-                <span className="num font-medium text-ink truncate">
+                <span className="num font-semibold text-ink truncate">
                   {order.id}
                 </span>
               </div>
-              <div className="flex justify-between gap-3 pt-1.5 border-t border-hairline">
+              <div className="flex justify-between gap-3 pt-2 border-t border-hairline">
                 <span className="text-muted shrink-0">
                   Số tiền thanh toán (100%):
                 </span>
-                <span className="num text-sm font-bold text-vermilion">
+                <span className="num text-base font-extrabold text-primary">
                   {formatOrderAmount(order.totalAmount)}
                 </span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg bg-[#FBF0E4] border border-[#EED1B3] text-xs text-ink leading-relaxed">
+            <div className="p-4 rounded-xl bg-amber-soft border border-amber-border text-xs sm:text-sm text-ink leading-relaxed">
               Do đây là đơn hàng thắng đấu giá, sau khi xác nhận chọn{' '}
               <strong>thanh toán COD</strong>, phương thức này sẽ được khóa
               trong thời hạn chờ thu tiền (7 ngày) và{' '}
@@ -553,7 +558,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
                 type="button"
                 onClick={() => setCodConfirmOpen(false)}
                 disabled={createPaymentMutation.isPending}
-                className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink disabled:opacity-50 transition-colors"
+                className="h-11 px-4 rounded-xl border border-outline bg-surface hover:border-primary text-sm font-semibold text-ink disabled:opacity-50 transition-colors"
               >
                 Quay lại
               </button>
@@ -561,7 +566,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
                 type="button"
                 onClick={() => void executeCreatePayment()}
                 disabled={createPaymentMutation.isPending}
-                className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                className="h-11 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold disabled:opacity-50 transition-colors"
               >
                 {createPaymentMutation.isPending
                   ? 'Đang khởi tạo...'

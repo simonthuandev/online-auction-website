@@ -21,7 +21,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-hairline border-t-vermilion" />
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-hairline border-t-primary" />
       </div>
     );
   }
@@ -51,7 +51,7 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles, children }) 
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-hairline border-t-vermilion" />
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-hairline border-t-primary" />
       </div>
     );
   }
@@ -71,8 +71,8 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles, children }) 
 
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-4">
-        <div className="w-full max-w-md bg-surface border border-hairline rounded-lg p-8 text-center">
-          <div className="mx-auto mb-4 w-12 h-12 rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion flex items-center justify-center">
+        <div className="w-full max-w-md bg-surface border border-hairline rounded-2xl shadow-sm p-8 text-center">
+          <div className="mx-auto mb-4 w-12 h-12 rounded-xl bg-danger-soft border border-danger-border text-danger-strong flex items-center justify-center">
             <ShieldAlert className="h-6 w-6 stroke-[1.5]" />
           </div>
           <h1 className="text-xl font-bold tracking-[-0.02em] text-ink">
@@ -86,7 +86,7 @@ export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRoles, children }) 
           <div className="mt-6">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold transition-colors"
             >
               <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
               <span>Quay về Trang chủ</span>

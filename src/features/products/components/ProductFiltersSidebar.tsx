@@ -61,13 +61,13 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
       <button
         type="button"
         onClick={() => setMobileOpen((prev) => !prev)}
-        className="w-full lg:hidden flex items-center justify-between gap-2 px-4 py-3 rounded-lg bg-surface border border-hairline text-xs font-semibold text-ink"
+        className="w-full lg:hidden flex items-center justify-between gap-2 px-4 py-3.5 rounded-xl bg-surface border border-hairline shadow-xs text-sm font-bold text-ink"
       >
         <span className="inline-flex items-center gap-2">
-          <SlidersHorizontal className="h-4 w-4 stroke-[1.5]" />
+          <SlidersHorizontal className="h-4 w-4 text-primary stroke-[1.75]" />
           <span>Bộ lọc chuyên sâu</span>
           {activeFilterCount > 0 && (
-            <span className="num px-1.5 py-0.5 rounded-full bg-vermilion text-white text-[10px]">
+            <span className="num px-2 py-0.5 rounded-full bg-primary text-white text-xs font-bold">
               {activeFilterCount}
             </span>
           )}
@@ -83,21 +83,21 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
       <div
         className={`${
           mobileOpen ? 'block' : 'hidden'
-        } lg:block bg-surface border border-hairline rounded-lg overflow-hidden`}
+        } lg:block bg-surface border border-hairline rounded-2xl shadow-xs overflow-hidden`}
       >
         {/* Header */}
-        <div className="px-4 py-3.5 border-b border-hairline bg-stone/50 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
-            <SlidersHorizontal className="h-3.5 w-3.5 stroke-[1.75]" />
+        <div className="px-5 py-4 border-b border-hairline flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-ink">
+            <SlidersHorizontal className="h-4 w-4 text-primary stroke-[1.75]" />
             <span>Bộ lọc chuyên sâu</span>
           </div>
           {activeFilterCount > 0 && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-vermilion hover:underline"
+              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary hover:underline"
             >
-              <RotateCcw className="h-3 w-3 stroke-[1.75]" />
+              <RotateCcw className="h-3.5 w-3.5 stroke-[1.75]" />
               <span>Đặt lại</span>
             </button>
           )}
@@ -105,28 +105,31 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
 
         <div className="divide-y divide-hairline">
           {/* 1. Category vertical list with scrollbar */}
-          <div className="p-4 space-y-2.5">
+          <div className="p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-ink">
+              <span className="text-sm font-bold text-ink">
                 Danh mục tài sản
               </span>
-              <Folder className="h-3.5 w-3.5 text-muted stroke-[1.5]" />
+              <Folder className="h-4 w-4 text-muted stroke-[1.5]" />
             </div>
 
             {isLoadingCategories ? (
-              <p className="text-xs text-muted py-2">Đang tải danh mục...</p>
+              <p className="text-sm text-muted py-2">Đang tải danh mục...</p>
             ) : (
-              <div className="max-h-52 overflow-y-auto custom-scrollbar pr-1 space-y-1">
+              <div className="max-h-56 overflow-y-auto custom-scrollbar pr-1 space-y-1">
                 <button
                   type="button"
                   onClick={() => onCategoryChange(undefined)}
-                  className={`w-full text-left px-2.5 py-2 rounded-md text-xs transition-colors flex items-center justify-between gap-2 ${
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-colors flex items-center justify-between gap-2 ${
                     !selectedCategoryId
-                      ? 'bg-ink text-white font-semibold'
-                      : 'text-ink hover:bg-canvas'
+                      ? 'bg-primary-container text-primary font-bold'
+                      : 'text-ink hover:bg-surface-low font-medium'
                   }`}
                 >
                   <span className="truncate">Tất cả danh mục</span>
+                  {!selectedCategoryId && (
+                    <Check className="h-4 w-4 shrink-0 stroke-[2]" />
+                  )}
                 </button>
 
                 {categories.map((cat) => {
@@ -136,15 +139,15 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
                       key={cat.id}
                       type="button"
                       onClick={() => onCategoryChange(cat.id)}
-                      className={`w-full text-left px-2.5 py-2 rounded-md text-xs transition-colors flex items-center justify-between gap-2 ${
+                      className={`w-full text-left px-3 py-2.5 rounded-xl text-sm transition-colors flex items-center justify-between gap-2 ${
                         isActive
-                          ? 'bg-ink text-white font-semibold'
-                          : 'text-ink hover:bg-canvas'
+                          ? 'bg-primary-container text-primary font-bold'
+                          : 'text-ink hover:bg-surface-low font-medium'
                       }`}
                     >
                       <span className="truncate">{cat.name}</span>
                       {isActive && (
-                        <Check className="h-3.5 w-3.5 shrink-0 stroke-[2]" />
+                        <Check className="h-4 w-4 shrink-0 stroke-[2]" />
                       )}
                     </button>
                   );
@@ -154,8 +157,8 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
           </div>
 
           {/* 2. Transaction Status (Multi-select Checkboxes) */}
-          <div className="p-4 space-y-2.5">
-            <span className="block text-xs font-semibold text-ink">
+          <div className="p-5 space-y-3">
+            <span className="block text-sm font-bold text-ink">
               Trạng thái giao dịch
             </span>
             <div className="space-y-2">
@@ -165,23 +168,20 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
                 return (
                   <label
                     key={status}
-                    className="flex items-center justify-between gap-2 cursor-pointer text-xs text-ink group"
+                    className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl cursor-pointer text-sm transition-colors ${
+                      checked
+                        ? 'bg-primary-container/70 text-on-primary-container font-semibold'
+                        : 'bg-surface-low/80 hover:bg-surface-container/70 text-ink'
+                    }`}
                   >
                     <span className="inline-flex items-center gap-2.5 min-w-0">
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => onToggleStatus(status)}
-                        className="h-4 w-4 rounded border-hairline accent-[#D9381E] cursor-pointer"
+                        className="h-4 w-4 rounded border-outline accent-[#2563EB] cursor-pointer"
                       />
-                      <span className="truncate group-hover:text-vermilion transition-colors">
-                        {meta.label}
-                      </span>
-                    </span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${meta.badgeClass}`}
-                    >
-                      {status}
+                      <span className="truncate">{meta.label}</span>
                     </span>
                   </label>
                 );
@@ -190,8 +190,8 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
           </div>
 
           {/* 3. Item Condition (Radio) */}
-          <div className="p-4 space-y-2.5">
-            <span className="block text-xs font-semibold text-ink">
+          <div className="p-5 space-y-3">
+            <span className="block text-sm font-bold text-ink">
               Tình trạng hiện vật
             </span>
             <div className="space-y-2">
@@ -200,18 +200,18 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
                 return (
                   <label
                     key={opt.label}
-                    className="flex items-center gap-2.5 cursor-pointer text-xs text-ink group"
+                    className="flex items-center gap-2.5 py-1 cursor-pointer text-sm text-ink group"
                   >
                     <input
                       type="radio"
                       name="product-condition-filter"
                       checked={checked}
                       onChange={() => onConditionChange(opt.value)}
-                      className="h-4 w-4 accent-[#D9381E] cursor-pointer"
+                      className="h-4 w-4 accent-[#2563EB] cursor-pointer"
                     />
                     <span
-                      className={`group-hover:text-vermilion transition-colors ${
-                        checked ? 'font-semibold text-ink' : 'text-ink/85'
+                      className={`group-hover:text-primary transition-colors ${
+                        checked ? 'font-bold text-ink' : 'text-muted'
                       }`}
                     >
                       {opt.label}
@@ -223,19 +223,25 @@ export const ProductFiltersSidebar: React.FC<ProductFiltersSidebarProps> = ({
           </div>
 
           {/* 4. Appraisal Certificate Filter */}
-          <div className="p-4 space-y-2.5">
-            <span className="block text-xs font-semibold text-ink">
+          <div className="p-5 space-y-3">
+            <span className="block text-sm font-bold text-ink">
               Hồ sơ thẩm định
             </span>
-            <label className="flex items-center gap-2.5 cursor-pointer text-xs text-ink group">
+            <label
+              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border cursor-pointer text-sm transition-colors ${
+                hasAppraisal
+                  ? 'bg-emerald-soft border-emerald-border text-emerald-strong font-semibold'
+                  : 'bg-surface-low/80 border-hairline text-ink hover:bg-emerald-soft/50'
+              }`}
+            >
               <input
                 type="checkbox"
                 checked={hasAppraisal}
                 onChange={onToggleHasAppraisal}
-                className="h-4 w-4 rounded border-hairline accent-[#15803D] cursor-pointer"
+                className="h-4 w-4 rounded border-outline accent-[#047857] cursor-pointer"
               />
-              <span className="inline-flex items-center gap-1.5 group-hover:text-emerald transition-colors">
-                <FileCheck2 className="h-3.5 w-3.5 text-emerald stroke-[1.75]" />
+              <span className="inline-flex items-center gap-1.5">
+                <FileCheck2 className="h-4 w-4 text-emerald-strong stroke-[1.75]" />
                 <span>Có biên bản thẩm định</span>
               </span>
             </label>

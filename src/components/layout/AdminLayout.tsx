@@ -27,29 +27,29 @@ export const AdminLayout: React.FC = () => {
   const isUsersActive = location.pathname.startsWith('/admin/users');
 
   const navItemClass = (active: boolean) =>
-    `flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
+    `flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm whitespace-nowrap transition-colors ${
       active
-        ? 'bg-stone text-vermilion font-semibold'
-        : 'text-ink hover:bg-canvas font-medium'
+        ? 'bg-primary-container/70 text-primary font-bold'
+        : 'text-ink hover:bg-surface-low font-medium'
     }`;
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       {/* Admin Topbar */}
-      <header className="sticky top-0 z-50 h-16 bg-surface border-b border-hairline">
+      <header className="sticky top-0 z-50 h-[68px] bg-surface border-b border-hairline shadow-2xs">
         <div className="w-full h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               to="/admin"
-              className="flex items-center whitespace-nowrap text-xl font-bold tracking-[-0.02em] text-ink"
+              className="flex items-center whitespace-nowrap font-display text-xl sm:text-[22px] font-extrabold tracking-[-0.02em] text-ink"
             >
               AuctionHub
               <span
-                className="w-2 h-2 rounded-full bg-vermilion inline-block ml-1"
+                className="w-2 h-2 rounded-full bg-primary inline-block ml-1"
                 aria-hidden="true"
               />
             </Link>
-            <span className="px-2 py-0.5 rounded bg-stone border border-hairline text-xs font-semibold text-muted whitespace-nowrap">
+            <span className="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container text-xs font-bold whitespace-nowrap">
               Admin Console
             </span>
           </div>
@@ -57,9 +57,9 @@ export const AdminLayout: React.FC = () => {
           <div className="flex items-center gap-3 sm:gap-4">
             <Link
               to="/"
-              className="text-sm font-medium text-muted hover:text-ink inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="text-sm font-semibold text-muted hover:text-primary inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
-              <ArrowLeft className="w-4 h-4 stroke-[1.5]" />
+              <ArrowLeft className="w-4 h-4 stroke-[1.75]" />
               <span className="hidden sm:inline">Về sàn đấu giá</span>
             </Link>
 
@@ -69,14 +69,14 @@ export const AdminLayout: React.FC = () => {
             />
 
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center shrink-0">
-                <Shield className="w-4 h-4 stroke-[1.5]" />
+              <div className="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center shrink-0">
+                <Shield className="w-4 h-4 stroke-[1.75]" />
               </div>
               <div className="hidden sm:flex flex-col leading-tight">
-                <span className="text-sm font-medium text-ink max-w-[140px] truncate">
+                <span className="text-sm font-semibold text-ink max-w-[140px] truncate">
                   {user?.name || 'Quản trị viên'}
                 </span>
-                <span className="text-[11px] text-vermilion font-semibold">
+                <span className="text-xs text-primary font-bold">
                   {getRoleLabel(user?.role)}
                 </span>
               </div>
@@ -86,9 +86,9 @@ export const AdminLayout: React.FC = () => {
               type="button"
               onClick={() => void performLogout({ callApi: true })}
               aria-label="Đăng xuất"
-              className="h-9 px-2.5 rounded-lg border border-hairline hover:border-ink text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors"
+              className="h-10 px-3.5 rounded-xl border border-outline hover:border-danger-strong hover:text-danger-strong text-xs sm:text-sm font-semibold text-ink inline-flex items-center gap-1.5 transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5 stroke-[1.5]" />
+              <LogOut className="w-4 h-4 stroke-[1.75]" />
               <span className="hidden md:inline">Đăng xuất</span>
             </button>
           </div>
@@ -97,8 +97,8 @@ export const AdminLayout: React.FC = () => {
 
       {/* Sidebar + Main Workspace */}
       <div className="flex-1 flex flex-col md:flex-row">
-        <aside className="w-full md:w-[240px] shrink-0 bg-surface border-b md:border-b-0 md:border-r border-hairline p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted px-3 mb-2">
+        <aside className="w-full md:w-[250px] shrink-0 bg-surface border-b md:border-b-0 md:border-r border-hairline p-4">
+          <div className="text-xs font-bold uppercase tracking-wider text-subtle px-3.5 mb-2.5">
             Quản trị hệ thống
           </div>
           <nav
@@ -130,7 +130,7 @@ export const AdminLayout: React.FC = () => {
         </aside>
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-          <div className="max-w-[1080px] mx-auto">
+          <div className="max-w-[1280px] mx-auto">
             <Outlet />
           </div>
         </main>

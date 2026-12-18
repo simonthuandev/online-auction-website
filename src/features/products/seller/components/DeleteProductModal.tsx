@@ -27,20 +27,20 @@ export const DeleteProductModal: React.FC<DeleteProductModalProps> = ({
       aria-modal="true"
       aria-labelledby="delete-product-modal-title"
     >
-      <div className="w-full max-w-md bg-surface rounded-lg border border-ink overflow-hidden">
+      <div className="w-full max-w-md bg-surface rounded-2xl border border-hairline shadow-xl overflow-hidden">
         <div className="flex items-start justify-between p-5 border-b border-hairline">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion">
-              <AlertTriangle className="h-5 w-5 stroke-[1.5]" />
+            <div className="p-2.5 rounded-xl bg-danger-soft border border-danger-border text-danger-strong">
+              <AlertTriangle className="h-5 w-5 stroke-[1.75]" />
             </div>
             <div>
               <h3
                 id="delete-product-modal-title"
-                className="text-base font-bold text-ink"
+                className="text-base sm:text-lg font-bold text-ink"
               >
                 Xác nhận xóa sản phẩm
               </h3>
-              <p className="text-xs text-muted">
+              <p className="text-xs sm:text-sm text-muted">
                 Hành động này không thể hoàn tác
               </p>
             </div>
@@ -51,7 +51,7 @@ export const DeleteProductModal: React.FC<DeleteProductModalProps> = ({
             onClick={onCancel}
             disabled={isDeleting}
             aria-label="Đóng hộp thoại"
-            className="p-1 text-muted hover:text-ink rounded transition-colors disabled:opacity-50"
+            className="p-1.5 text-muted hover:text-ink rounded-lg transition-colors disabled:opacity-50"
           >
             <X className="h-4 w-4 stroke-[1.5]" />
           </button>
@@ -68,7 +68,7 @@ export const DeleteProductModal: React.FC<DeleteProductModalProps> = ({
 
           {errorMessage && (
             <div
-              className="p-3 rounded-lg bg-vermilion/5 border border-vermilion/30 text-xs text-vermilion"
+              className="p-3.5 rounded-xl bg-danger-soft border border-danger-border text-xs sm:text-sm text-danger-strong"
               role="alert"
             >
               {errorMessage}
@@ -76,12 +76,12 @@ export const DeleteProductModal: React.FC<DeleteProductModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 px-5 py-4 bg-stone/50 border-t border-hairline">
+        <div className="flex items-center justify-end gap-2.5 px-5 py-4 bg-surface-low border-t border-hairline">
           <button
             type="button"
             onClick={onCancel}
             disabled={isDeleting}
-            className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink transition-colors disabled:opacity-50"
+            className="h-10 px-4 rounded-xl border border-outline bg-surface hover:border-primary text-sm font-semibold text-ink transition-colors disabled:opacity-50"
           >
             Hủy bỏ
           </button>
@@ -89,7 +89,7 @@ export const DeleteProductModal: React.FC<DeleteProductModalProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={isDeleting}
-            className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="h-10 px-4 rounded-xl bg-danger-strong hover:bg-danger-strong/90 text-white text-sm font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
             <span>{isDeleting ? 'Đang xóa...' : 'Xóa sản phẩm'}</span>

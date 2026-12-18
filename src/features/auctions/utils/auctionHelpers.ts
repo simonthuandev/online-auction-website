@@ -268,37 +268,38 @@ export function getAuctionStatusMeta(status?: AuctionStatus): AuctionStatusMeta 
     case 'ACTIVE':
       return {
         label: 'Đang diễn ra',
-        badgeClass: 'bg-vermilion text-white border-vermilion',
+        badgeClass: 'bg-danger-strong text-white border-danger-strong',
         dotClass: 'bg-white animate-pulse',
       };
     case 'PENDING':
       return {
         label: 'Sắp mở',
-        badgeClass: 'bg-stone text-ink border-hairline',
-        dotClass: 'bg-muted',
+        badgeClass:
+          'bg-primary-container text-on-primary-container border-primary/25',
+        dotClass: 'bg-primary',
       };
     case 'ENDED':
       return {
         label: 'Đã kết thúc',
-        badgeClass: 'bg-stone text-muted border-hairline',
-        dotClass: 'bg-muted',
+        badgeClass: 'bg-slate-700 text-white border-slate-700',
+        dotClass: 'bg-slate-300',
       };
     case 'CANCELLED':
       return {
         label: 'Đã hủy',
-        badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/25',
-        dotClass: 'bg-vermilion',
+        badgeClass: 'bg-danger-soft text-danger-strong border-danger-border',
+        dotClass: 'bg-danger-strong',
       };
     case 'INITIALIZING':
       return {
         label: 'Đang khởi tạo',
-        badgeClass: 'bg-amber/10 text-amber border-amber/25',
+        badgeClass: 'bg-amber-soft text-amber-strong border-amber-border',
         dotClass: 'bg-amber animate-pulse',
       };
     default:
       return {
         label: 'Không xác định',
-        badgeClass: 'bg-stone text-muted border-hairline',
+        badgeClass: 'bg-surface-low text-muted border-hairline',
         dotClass: 'bg-muted',
       };
   }

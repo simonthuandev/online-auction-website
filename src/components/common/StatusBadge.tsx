@@ -22,7 +22,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 }) => {
   const meta = getStatusMeta(domain, status);
   const sizeClass =
-    size === 'md' ? 'px-3 py-1 text-xs' : 'px-2.5 py-0.5 text-[11px]';
+    size === 'md' ? 'px-3 py-1 text-xs sm:text-sm' : 'px-2.5 py-0.5 text-xs';
 
   return (
     <span

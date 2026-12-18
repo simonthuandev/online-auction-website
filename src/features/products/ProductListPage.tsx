@@ -142,14 +142,14 @@ export const ProductListPage: React.FC = () => {
     <div className="space-y-6 sm:space-y-8 pb-12">
       {/* Top 2-Column Editorial Header (Title/Description left, Search + Sort right) */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 pb-6 border-b border-hairline">
-        <div className="space-y-1.5 max-w-xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted">
+        <div className="space-y-2 max-w-2xl">
+          <span className="inline-flex items-center px-3 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold uppercase tracking-wider">
             Kho sản phẩm công khai
-          </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink">
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] text-ink leading-tight">
             Kho Sản Phẩm &amp; Vật Phẩm Đấu Giá
           </h1>
-          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+          <p className="text-sm sm:text-base text-muted leading-relaxed">
             Khám phá các vật phẩm sẵn sàng lên sàn, đang được đấu giá hoặc đã
             chốt phiên trên AuctionHub.
           </p>
@@ -157,16 +157,16 @@ export const ProductListPage: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
           {/* Search box */}
-          <div className="relative w-full sm:w-72">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted">
-              <Search className="h-4 w-4 stroke-[1.5]" />
+          <div className="relative w-full sm:w-80">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted">
+              <Search className="h-4 w-4 stroke-[1.75]" />
             </div>
             <input
               type="text"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="Tìm theo tên hoặc mô tả sản phẩm..."
-              className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted focus:border-ink outline-none transition-colors"
+              className="block w-full h-11 pl-10 pr-10 text-sm rounded-xl border border-hairline bg-surface-low text-ink placeholder:text-subtle focus:bg-surface focus:border-primary outline-none transition-colors"
               aria-label="Tìm kiếm sản phẩm"
             />
             {localSearch && (
@@ -176,25 +176,25 @@ export const ProductListPage: React.FC = () => {
                   setLocalSearch('');
                   applyFilterUpdates({ search: undefined });
                 }}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-muted hover:text-ink transition-colors"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-muted hover:text-ink transition-colors"
                 aria-label="Xóa từ khóa tìm kiếm"
               >
-                <X className="h-4 w-4 stroke-[1.5]" />
+                <X className="h-4 w-4 stroke-[1.75]" />
               </button>
             )}
           </div>
 
           {/* Sort dropdown */}
-          <div className="w-full sm:w-52 shrink-0">
+          <div className="w-full sm:w-56 shrink-0">
             <AppSelect
               value={filters.sort}
               onChange={(val) =>
                 applyFilterUpdates({ sort: val as ProductSortOption })
               }
               options={sortOptions}
-              prefixIcon={<ArrowUpDown className="h-4 w-4 stroke-[1.5]" />}
+              prefixIcon={<ArrowUpDown className="h-4 w-4 stroke-[1.75]" />}
               ariaLabel="Sắp xếp sản phẩm"
-              triggerClassName="h-10 bg-surface"
+              triggerClassName="h-11 bg-surface text-sm rounded-xl"
             />
           </div>
         </div>
@@ -229,7 +229,7 @@ export const ProductListPage: React.FC = () => {
 
         <div className="lg:col-span-9 space-y-5">
           {/* Active Filter Pills & Result Count */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-hairline rounded-lg px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-surface border border-hairline rounded-xl shadow-xs px-4 py-3 text-xs sm:text-sm">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               {activeFilterCount === 0 ? (
                 <span className="text-muted">
@@ -240,8 +240,8 @@ export const ProductListPage: React.FC = () => {
                   <span className="text-muted font-medium">Đang áp dụng:</span>
 
                   {filters.sellerId && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
-                      <Store className="h-3 w-3 text-vermilion stroke-[1.5]" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-primary-container text-on-primary-container rounded-full font-medium">
+                      <Store className="h-3.5 w-3.5 text-primary stroke-[1.75]" />
                       <span>
                         Gian hàng:{' '}
                         {sellerProfile?.name ||
@@ -253,15 +253,15 @@ export const ProductListPage: React.FC = () => {
                           applyFilterUpdates({ sellerId: undefined })
                         }
                         aria-label="Bỏ lọc gian hàng"
-                        className="text-muted hover:text-ink"
+                        className="text-on-primary-container/70 hover:text-ink"
                       >
-                        <X className="h-3 w-3 stroke-[1.5]" />
+                        <X className="h-3.5 w-3.5 stroke-[1.75]" />
                       </button>
                     </span>
                   )}
 
                   {filters.categoryId && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium">
                       <span>
                         Danh mục:{' '}
                         {categories.find((c) => c.id === filters.categoryId)
@@ -273,9 +273,9 @@ export const ProductListPage: React.FC = () => {
                           applyFilterUpdates({ categoryId: undefined })
                         }
                         aria-label="Bỏ lọc danh mục"
-                        className="text-muted hover:text-ink"
+                        className="text-on-primary-container/70 hover:text-ink"
                       >
-                        <X className="h-3 w-3 stroke-[1.5]" />
+                        <X className="h-3.5 w-3.5 stroke-[1.75]" />
                       </button>
                     </span>
                   )}
@@ -283,22 +283,22 @@ export const ProductListPage: React.FC = () => {
                   {filters.statuses.map((st) => (
                     <span
                       key={st}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium"
                     >
                       <span>{getStatusMeta('product', st).label}</span>
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(st)}
                         aria-label={`Bỏ lọc ${st}`}
-                        className="text-muted hover:text-ink"
+                        className="text-on-primary-container/70 hover:text-ink"
                       >
-                        <X className="h-3 w-3 stroke-[1.5]" />
+                        <X className="h-3.5 w-3.5 stroke-[1.75]" />
                       </button>
                     </span>
                   ))}
 
                   {filters.condition && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium">
                       <span>{CONDITION_LABELS[filters.condition]}</span>
                       <button
                         type="button"
@@ -306,15 +306,15 @@ export const ProductListPage: React.FC = () => {
                           applyFilterUpdates({ condition: undefined })
                         }
                         aria-label="Bỏ lọc tình trạng"
-                        className="text-muted hover:text-ink"
+                        className="text-on-primary-container/70 hover:text-ink"
                       >
-                        <X className="h-3 w-3 stroke-[1.5]" />
+                        <X className="h-3.5 w-3.5 stroke-[1.75]" />
                       </button>
                     </span>
                   )}
 
                   {filters.hasAppraisal && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#EAF5EE] text-emerald rounded-md font-medium border border-[#CBE5D4]">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-soft text-emerald-strong rounded-full font-medium border border-emerald-border">
                       <span>Có biên bản thẩm định</span>
                       <button
                         type="button"
@@ -324,13 +324,13 @@ export const ProductListPage: React.FC = () => {
                         aria-label="Bỏ lọc biên bản thẩm định"
                         className="hover:text-ink"
                       >
-                        <X className="h-3 w-3 stroke-[1.5]" />
+                        <X className="h-3.5 w-3.5 stroke-[1.75]" />
                       </button>
                     </span>
                   )}
 
                   {filters.search && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-stone text-ink rounded-md font-medium border border-hairline">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-surface-container text-on-primary-container rounded-full font-medium">
                       <span>&ldquo;{filters.search}&rdquo;</span>
                       <button
                         type="button"
@@ -339,9 +339,9 @@ export const ProductListPage: React.FC = () => {
                           applyFilterUpdates({ search: undefined });
                         }}
                         aria-label="Bỏ lọc từ khóa"
-                        className="text-muted hover:text-ink"
+                        className="text-on-primary-container/70 hover:text-ink"
                       >
-                        <X className="h-3 w-3 stroke-[1.5]" />
+                        <X className="h-3.5 w-3.5 stroke-[1.75]" />
                       </button>
                     </span>
                   )}
@@ -349,7 +349,7 @@ export const ProductListPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="font-semibold text-vermilion hover:underline ml-1"
+                    className="font-semibold text-primary hover:underline ml-1"
                   >
                     Xóa tất cả
                   </button>
@@ -406,7 +406,7 @@ export const ProductListPage: React.FC = () => {
 
               {totalPages > 1 && (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-hairline text-sm">
-                  <span className="text-xs text-muted">
+                  <span className="text-sm text-muted">
                     Trang{' '}
                     <span className="num font-semibold text-ink">
                       {currentPage}
@@ -425,14 +425,14 @@ export const ProductListPage: React.FC = () => {
                       type="button"
                       onClick={() => handlePageChange(currentPage - 1)}
                       disabled={currentPage <= 1 || isPlaceholderData}
-                      className="h-9 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="h-10 px-3.5 inline-flex items-center gap-1 text-sm font-medium rounded-lg border border-outline bg-surface text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                       aria-label="Trang trước"
                     >
-                      <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
+                      <ChevronLeft className="h-4 w-4 stroke-[1.75]" />
                       <span>Trang trước</span>
                     </button>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       {Array.from({ length: totalPages }, (_, i) => i + 1)
                         .filter(
                           (p) =>
@@ -445,7 +445,7 @@ export const ProductListPage: React.FC = () => {
                           return (
                             <React.Fragment key={p}>
                               {showEllipsis && (
-                                <span className="px-2 text-muted text-xs">
+                                <span className="px-2 text-muted text-sm">
                                   …
                                 </span>
                               )}
@@ -453,10 +453,10 @@ export const ProductListPage: React.FC = () => {
                                 type="button"
                                 onClick={() => handlePageChange(p)}
                                 disabled={isPlaceholderData}
-                                className={`num min-w-9 h-9 flex items-center justify-center text-xs rounded-lg transition-colors ${
+                                className={`num min-w-10 h-10 flex items-center justify-center text-sm rounded-lg transition-colors ${
                                   p === currentPage
-                                    ? 'bg-ink text-white font-semibold'
-                                    : 'bg-surface border border-hairline text-ink hover:border-ink'
+                                    ? 'bg-primary text-white font-bold shadow-xs'
+                                    : 'bg-surface border border-hairline text-ink hover:border-primary'
                                 }`}
                               >
                                 {p}
@@ -470,11 +470,11 @@ export const ProductListPage: React.FC = () => {
                       type="button"
                       onClick={() => handlePageChange(currentPage + 1)}
                       disabled={currentPage >= totalPages || isPlaceholderData}
-                      className="h-9 px-3 inline-flex items-center gap-1 text-xs font-medium rounded-lg border border-hairline bg-surface text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="h-10 px-3.5 inline-flex items-center gap-1 text-sm font-medium rounded-lg border border-outline bg-surface text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                       aria-label="Trang sau"
                     >
                       <span>Trang sau</span>
-                      <ChevronRight className="h-4 w-4 stroke-[1.5]" />
+                      <ChevronRight className="h-4 w-4 stroke-[1.75]" />
                     </button>
                   </div>
                 </div>

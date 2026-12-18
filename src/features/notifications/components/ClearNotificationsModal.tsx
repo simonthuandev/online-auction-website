@@ -38,15 +38,15 @@ export const ClearNotificationsModal: React.FC<
         }
       }}
     >
-      <div className="w-full max-w-sm bg-surface rounded-lg border border-ink p-5 space-y-4">
+      <div className="w-full max-w-sm bg-surface rounded-2xl border border-hairline shadow-xl p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-vermilion/10 border border-vermilion/25 text-vermilion shrink-0">
-              <Trash2 className="h-4 w-4 stroke-[1.5]" />
+            <div className="p-2.5 rounded-xl bg-danger-soft border border-danger-border text-danger-strong shrink-0">
+              <Trash2 className="h-4 w-4 stroke-[1.75]" />
             </div>
             <h2
               id="clear-notifications-title"
-              className="text-base font-bold text-ink"
+              className="text-base sm:text-lg font-bold text-ink"
             >
               Xóa tất cả thông báo?
             </h2>
@@ -57,23 +57,23 @@ export const ClearNotificationsModal: React.FC<
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Đóng"
-            className="p-1 text-muted hover:text-ink rounded transition-colors disabled:opacity-40"
+            className="p-1.5 text-muted hover:text-ink rounded-lg transition-colors disabled:opacity-40"
           >
             <X className="h-4 w-4 stroke-[1.5]" />
           </button>
         </div>
 
-        <p className="text-xs sm:text-sm text-muted leading-relaxed">
+        <p className="text-sm text-muted leading-relaxed">
           Toàn bộ thông báo hiện có trong hộp thư của bạn sẽ bị xóa vĩnh viễn và
           không thể khôi phục.
         </p>
 
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex items-center justify-end gap-2.5 pt-1">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-semibold text-ink hover:border-ink transition-colors disabled:opacity-50"
+            className="h-10 px-4 rounded-xl border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary transition-colors disabled:opacity-50"
           >
             Hủy bỏ
           </button>
@@ -81,7 +81,7 @@ export const ClearNotificationsModal: React.FC<
             type="button"
             onClick={onConfirm}
             disabled={isSubmitting}
-            className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            className="h-10 px-4 rounded-xl bg-danger-strong hover:bg-danger-strong/90 text-white text-sm font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
           >
             {isSubmitting ? (
               <>

@@ -19,7 +19,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, currentUserId }) =>
   return (
     <Link
       to={`/orders/${order.id}`}
-      className="group block bg-surface border border-hairline rounded-lg p-4 sm:p-5 hover:border-ink/40 transition-colors"
+      className="group block bg-surface border border-hairline rounded-2xl shadow-xs p-5 hover:border-primary/40 hover:shadow-md transition-all"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Left: Thumbnail + Info */}
@@ -27,7 +27,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, currentUserId }) =>
           <AppImage
             src={order.productThumbnail}
             alt={order.productTitle ?? 'Sản phẩm đấu giá'}
-            containerClassName="w-20 h-16 rounded-md border border-hairline shrink-0"
+            containerClassName="w-20 h-16 rounded-xl border border-hairline bg-surface-low shrink-0"
             className="group-hover:scale-[1.03] transition-transform duration-200"
           />
 
@@ -37,17 +37,17 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, currentUserId }) =>
               <OrderStatusBadge status={order.status} size="sm" />
             </div>
 
-            <h2 className="text-sm sm:text-base font-semibold text-ink truncate group-hover:text-vermilion transition-colors">
+            <h2 className="text-base font-bold text-ink truncate group-hover:text-primary transition-colors">
               {order.productTitle ?? 'Sản phẩm đấu giá'}
             </h2>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-              <span className="num text-[11px]">
+              <span className="num">
                 Mã đơn: #{order.id.slice(0, 8)}
               </span>
               {createdAt && (
-                <span className="inline-flex items-center gap-1 num text-[11px]">
-                  <Calendar className="h-3 w-3 stroke-[1.5]" />
+                <span className="inline-flex items-center gap-1 num">
+                  <Calendar className="h-3.5 w-3.5 stroke-[1.5]" />
                   {formatLocalTime(createdAt)}
                 </span>
               )}
@@ -58,17 +58,17 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, currentUserId }) =>
         {/* Right: Amount + Action */}
         <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-hairline shrink-0">
           <div className="text-left sm:text-right">
-            <span className="block text-[11px] font-medium text-muted">
+            <span className="block text-xs font-medium text-muted">
               Tổng thanh toán
             </span>
-            <span className="num text-base sm:text-lg font-bold text-ink">
+            <span className="num text-lg sm:text-xl font-extrabold text-primary">
               {formatOrderAmount(order.totalAmount)}
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted group-hover:text-vermilion transition-colors">
+          <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary group-hover:underline">
             Chi tiết
-            <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform stroke-[1.5]" />
+            <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform stroke-[1.75]" />
           </span>
         </div>
       </div>

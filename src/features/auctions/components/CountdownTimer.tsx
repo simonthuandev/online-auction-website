@@ -7,6 +7,7 @@ export interface CountdownTimerProps {
   label?: string;
   onZero?: () => void;
   size?: 'sm' | 'md' | 'lg';
+  variant?: 'default' | 'overlay' | 'hero-blocks';
   showIcon?: boolean;
   className?: string;
   autoRefetchDelayMs?: number;
@@ -17,6 +18,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   label,
   onZero,
   size = 'md',
+  variant = 'default',
   showIcon = true,
   className = '',
   autoRefetchDelayMs = 1500,
@@ -108,13 +110,13 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   const toneClass = isZero
     ? 'text-muted'
     : isUrgent
-    ? 'text-vermilion'
+    ? 'text-danger-strong'
     : 'text-ink';
 
   const iconToneClass = isZero
     ? 'text-muted'
     : isUrgent
-    ? 'text-vermilion'
+    ? 'text-danger-strong'
     : 'text-muted';
 
   const timeString =
@@ -123,6 +125,74 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
           .toString()
           .padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
       : formatted;
+
+  if (variant === 'overlay') {
+    return (
+      <div
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-xs ${
+          isZero
+            ? 'bg-slate-800/85 text-slate-200'
+            : isUrgent
+            ? 'bg-danger-strong/95 text-white'
+            : 'bg-slate-900/85 text-white'
+        } ${className}`}
+        role="timer"
+        aria-label={label ?? 'Thời gian đếm ngược'}
+      >
+        {showIcon && <Clock className="h-3.5 w-3.5 stroke-[2] shrink-0" />}
+        <span className="num">{isZero ? '00:00:00' : timeString}</span>
+      </div>
+    );
+  }
+
+  if (variant === 'hero-blocks') {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    const blocks = [
+      ...(days > 0 ? [{ val: String(days), unit: 'Ngày' }] : []),
+      { val: isZero ? '00' : pad(hours), unit: 'Giờ' },
+      { val: isZero ? '00' : pad(minutes), unit: 'Phút' },
+      { val: isZero ? '00' : pad(seconds), unit: 'Giây' },
+    ];
+
+    return (
+      <div
+        className={`inline-flex items-center justify-center gap-2 sm:gap-3 ${className}`}
+        role="timer"
+        aria-label={label ?? 'Thời gian đếm ngược'}
+      >
+        {blocks.map((block, idx) => (
+          <React.Fragment key={block.unit}>
+            {idx > 0 && (
+              <span
+                className={`num text-2xl sm:text-3xl font-extrabold -mt-4 ${
+                  isUrgent ? 'text-danger-strong' : 'text-ink'
+                }`}
+                aria-hidden="true"
+              >
+                :
+              </span>
+            )}
+            <div className="flex flex-col items-center min-w-[3.25rem]">
+              <span
+                className={`num text-2xl sm:text-3xl font-extrabold leading-none ${
+                  isZero
+                    ? 'text-muted'
+                    : isUrgent
+                    ? 'text-danger-strong'
+                    : 'text-ink'
+                }`}
+              >
+                {block.val}
+              </span>
+              <span className="text-xs font-medium text-muted mt-1">
+                {block.unit}
+              </span>
+            </div>
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div
