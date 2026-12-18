@@ -14,9 +14,7 @@ export interface OrderCardProps {
 }
 
 export const OrderCard: React.FC<OrderCardProps> = ({ order, currentUserId }) => {
-  // Defensive optional read: createdAt is not in OpenAPI Order schema,
-  // display only if BE includes it in runtime payload.
-  const createdAt = (order as Order & { createdAt?: string }).createdAt;
+  const createdAt = order.createdAt;
 
   return (
     <Link

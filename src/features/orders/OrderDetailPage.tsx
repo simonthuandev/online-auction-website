@@ -158,13 +158,8 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
   const isSellerPending =
     orderRole === 'SELLER' && order.status === 'PENDING_PAYMENT';
 
-  // Defensive optional timestamp reads
-  const orderWithMeta = order as Order & {
-    createdAt?: string;
-    updatedAt?: string;
-  };
-  const orderCreatedAt = orderWithMeta.createdAt;
-  const orderUpdatedAt = orderWithMeta.updatedAt;
+  const orderCreatedAt = order.createdAt;
+  const orderUpdatedAt = order.updatedAt;
   const paymentPaidAt = payment
     ? (payment as Payment & { paidAt?: string; updatedAt?: string }).paidAt ||
       (payment as Payment & { updatedAt?: string }).updatedAt

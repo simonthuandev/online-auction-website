@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import type { Order } from '@/contracts/api.generated';
 import { useAppSelector } from '@/store';
 import { formatLocalTime } from '@/lib/time';
 import {
@@ -284,8 +283,7 @@ export const OrderListPage: React.FC = () => {
                 <tbody className="divide-y divide-hairline">
                   {filteredOrders.map((order) => {
                     const role = getOrderRole(order, user?.id);
-                    const createdAt = (order as Order & { createdAt?: string })
-                      .createdAt;
+                    const createdAt = order.createdAt;
                     const needsBuyerPayment =
                       role === 'BUYER' && order.status === 'PENDING_PAYMENT';
 
@@ -373,8 +371,7 @@ export const OrderListPage: React.FC = () => {
             <div className="md:hidden divide-y divide-hairline">
               {filteredOrders.map((order) => {
                 const role = getOrderRole(order, user?.id);
-                const createdAt = (order as Order & { createdAt?: string })
-                  .createdAt;
+                const createdAt = order.createdAt;
                 const needsBuyerPayment =
                   role === 'BUYER' && order.status === 'PENDING_PAYMENT';
 

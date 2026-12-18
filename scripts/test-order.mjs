@@ -145,6 +145,8 @@ async function testOrderModule() {
               status: 'PENDING_PAYMENT',
               productTitle: 'Đồng hồ cổ điển',
               productThumbnail: null,
+              createdAt: '2026-12-18T10:00:00.000Z',
+              updatedAt: '2026-12-18T10:00:00.000Z',
             },
           ],
           page: 1,
@@ -169,6 +171,8 @@ async function testOrderModule() {
           status: 'PAID',
           productTitle: 'Đồng hồ cổ điển',
           productThumbnail: null,
+          createdAt: '2026-12-18T10:00:00.000Z',
+          updatedAt: '2026-12-18T10:05:00.000Z',
         })
       );
       return;
@@ -209,15 +213,18 @@ async function testOrderModule() {
     const { orderApi } = await import('../src/api/order.api.ts');
     apiClient.defaults.baseURL = 'http://127.0.0.1:9881';
 
-    // List orders (ensure no userId sent)
+    // List orders (ensure no userId sent and timestamps received)
     const listRes = await orderApi.getOrders({ page: 1, pageSize: 20, status: 'PENDING_PAYMENT' });
     assert.strictEqual(listRes.items.length, 1);
     assert.strictEqual(capturedOrdersQuery.includes('userId='), false, 'Must NOT send userId');
+    assert.strictEqual(listRes.items[0].createdAt, '2026-12-18T10:00:00.000Z');
 
     // Get detail
     const detail = await orderApi.getOrder('ord-100');
     assert.strictEqual(detail.id, 'ord-100');
     assert.strictEqual(detail.totalAmount, '2500000');
+    assert.strictEqual(detail.createdAt, '2026-12-18T10:00:00.000Z');
+    assert.strictEqual(detail.updatedAt, '2026-12-18T10:05:00.000Z');
 
     // 404 Not Found
     let err404 = null;

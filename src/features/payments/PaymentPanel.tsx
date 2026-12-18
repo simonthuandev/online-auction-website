@@ -48,6 +48,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [orderMissingError, setOrderMissingError] = useState(false);
+  const [codConfirmOpen, setCodConfirmOpen] = useState(false);
 
   const {
     data: payment,
@@ -87,8 +88,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
     await invalidateOrderQueries(queryClient, order.id);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeCreatePayment = async () => {
     if (createPaymentMutation.isPending) return;
     if (selectedMethod === 'VNPAY' && !vnpayEnabled) return;
 
@@ -112,6 +112,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
 
       // Reset key after a completed request so next distinct attempt gets a fresh key
       setKeyState(getOrCreatePaymentKey(null, order.id, selectedMethod));
+      setCodConfirmOpen(false);
 
       if (
         selectedMethod === 'VNPAY' &&
@@ -126,6 +127,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
         'Đã tạo yêu cầu thanh toán COD. Chờ Admin xác nhận sau khi thu tiền mặt.'
       );
     } catch (err: unknown) {
+      setCodConfirmOpen(false);
       const status = getOrderErrorStatusCode(err);
 
       if (status === 409) {
@@ -177,6 +179,37 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       setSubmitError(msg);
       toast.error(msg);
     }
+  };
+
+  useEffect(() => {
+    if (!codConfirmOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !createPaymentMutation.isPending) {
+        setCodConfirmOpen(false);
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [codConfirmOpen, createPaymentMutation.isPending]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (createPaymentMutation.isPending) return;
+    if (selectedMethod === 'VNPAY' && !vnpayEnabled) return;
+
+    if (selectedMethod === 'COD') {
+      setSubmitError(null);
+      setOrderMissingError(false);
+      setCodConfirmOpen(true);
+      return;
+    }
+
+    await executeCreatePayment();
   };
 
   // 1. Loading State
@@ -450,6 +483,93 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             </span>
           </button>
         </form>
+      )}
+
+      {/* COD Selection Confirmation Modal */}
+      {codConfirmOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-ink/45 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="buyer-cod-confirm-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !createPaymentMutation.isPending) {
+              setCodConfirmOpen(false);
+            }
+          }}
+        >
+          <div className="w-full max-w-md bg-surface border border-ink rounded-lg p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-lg bg-[#FBF0E4] border border-[#EED1B3] text-amber shrink-0">
+                <Banknote className="h-5 w-5 stroke-[1.5]" />
+              </div>
+              <div className="space-y-1">
+                <h3
+                  id="buyer-cod-confirm-title"
+                  className="text-base sm:text-lg font-bold text-ink"
+                >
+                  Xác nhận chọn thanh toán COD
+                </h3>
+                <p className="text-xs text-muted">
+                  Vui lòng kiểm tra kỹ thông tin trước khi xác nhận.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-2 text-xs">
+              {order.productTitle && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted shrink-0">Sản phẩm:</span>
+                  <span className="font-semibold text-ink text-right truncate">
+                    {order.productTitle}
+                  </span>
+                </div>
+              )}
+              <div className="flex justify-between gap-3">
+                <span className="text-muted shrink-0">Mã đơn hàng:</span>
+                <span className="num font-medium text-ink truncate">
+                  {order.id}
+                </span>
+              </div>
+              <div className="flex justify-between gap-3 pt-1.5 border-t border-hairline">
+                <span className="text-muted shrink-0">
+                  Số tiền thanh toán (100%):
+                </span>
+                <span className="num text-sm font-bold text-vermilion">
+                  {formatOrderAmount(order.totalAmount)}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-[#FBF0E4] border border-[#EED1B3] text-xs text-ink leading-relaxed">
+              Do đây là đơn hàng thắng đấu giá, sau khi xác nhận chọn{' '}
+              <strong>thanh toán COD</strong>, phương thức này sẽ được khóa
+              trong thời hạn chờ thu tiền (7 ngày) và{' '}
+              <strong>không thể tự hủy hoặc chuyển sang VNPay</strong>.
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setCodConfirmOpen(false)}
+                disabled={createPaymentMutation.isPending}
+                className="h-9 px-4 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink disabled:opacity-50 transition-colors"
+              >
+                Quay lại
+              </button>
+              <button
+                type="button"
+                onClick={() => void executeCreatePayment()}
+                disabled={createPaymentMutation.isPending}
+                className="h-9 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+              >
+                {createPaymentMutation.isPending
+                  ? 'Đang khởi tạo...'
+                  : 'Đồng ý chọn COD'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
