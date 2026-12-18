@@ -30,7 +30,9 @@ import {
   AlertTriangle,
   ArrowLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
+  FileCheck2,
   RefreshCw,
   ShieldCheck,
   Tag,
@@ -163,12 +165,12 @@ export const AuctionDetailPage: React.FC = () => {
   return (
     <div className="space-y-6 pb-16">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-xs text-muted overflow-x-auto whitespace-nowrap">
-        <Link to="/auctions" className="hover:text-ink transition-colors">
+      <nav className="flex items-center gap-1.5 text-xs sm:text-sm text-muted overflow-x-auto whitespace-nowrap">
+        <Link to="/auctions" className="hover:text-primary transition-colors">
           Đấu giá
         </Link>
-        <ChevronRight className="h-3.5 w-3.5 shrink-0 stroke-[1.5]" />
-        <span className="num text-ink font-medium truncate">
+        <ChevronRight className="h-4 w-4 shrink-0 stroke-[1.5]" />
+        <span className="num text-ink font-semibold truncate">
           #{auction.id.slice(0, 8)}
         </span>
       </nav>
@@ -176,13 +178,15 @@ export const AuctionDetailPage: React.FC = () => {
       {/* CANCELLED Notice Banner */}
       {isCancelled && (
         <div
-          className="flex items-start gap-3 p-4 bg-vermilion/5 border border-vermilion/30 rounded-lg text-vermilion"
+          className="flex items-start gap-3 p-4 bg-danger-soft border border-danger-border rounded-xl text-danger-strong"
           role="alert"
         >
-          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.5]" />
+          <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.75]" />
           <div>
-            <h2 className="font-semibold text-sm">Phiên đấu giá đã bị hủy</h2>
-            <p className="text-xs mt-0.5">
+            <h2 className="font-bold text-sm sm:text-base">
+              Phiên đấu giá đã bị hủy
+            </h2>
+            <p className="text-xs sm:text-sm mt-0.5">
               Phiên đấu giá bị hủy do không thể giữ sản phẩm hoặc xảy ra xung
               đột trong hệ thống.
             </p>
@@ -193,15 +197,15 @@ export const AuctionDetailPage: React.FC = () => {
       {/* INITIALIZING Notice Banner (2s polling) */}
       {isInitializing && (
         <div
-          className="flex items-start gap-3 p-4 bg-amber/10 border border-amber/25 rounded-lg text-ink"
+          className="flex items-start gap-3 p-4 bg-amber-soft border border-amber-border rounded-xl text-ink"
           role="status"
         >
-          <RefreshCw className="h-5 w-5 text-amber shrink-0 mt-0.5 animate-spin stroke-[1.5]" />
+          <RefreshCw className="h-5 w-5 text-amber-strong shrink-0 mt-0.5 animate-spin stroke-[1.75]" />
           <div>
-            <h2 className="font-semibold text-sm text-amber">
+            <h2 className="font-bold text-sm sm:text-base text-amber-strong">
               Đang giữ sản phẩm và khởi tạo phiên...
             </h2>
-            <p className="text-xs text-muted mt-0.5">
+            <p className="text-xs sm:text-sm text-muted mt-0.5">
               Hệ thống đang xác nhận giữ sản phẩm và sẽ tự động chuyển sang trạng
               thái Sắp mở ngay khi hoàn tất.
             </p>
@@ -212,16 +216,16 @@ export const AuctionDetailPage: React.FC = () => {
       {/* Winner Banner */}
       {isWinner && (
         <div
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-emerald/10 border border-emerald/25 rounded-lg text-emerald"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 bg-emerald-soft border border-emerald-border rounded-2xl text-emerald-strong"
           role="status"
         >
           <div className="flex items-start gap-3">
-            <Trophy className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.5]" />
+            <Trophy className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.75]" />
             <div>
-              <h2 className="font-semibold text-sm sm:text-base">
+              <h2 className="font-bold text-base sm:text-lg">
                 Chúc mừng! Bạn đã thắng phiên đấu giá này
               </h2>
-              <p className="text-xs mt-0.5">
+              <p className="text-xs sm:text-sm mt-0.5">
                 Giá chốt phiên:{' '}
                 <strong className="num">
                   {formatVnd(auction.finalPrice ?? auction.currentPrice ?? '0')}
@@ -232,7 +236,7 @@ export const AuctionDetailPage: React.FC = () => {
           </div>
           <Link
             to="/orders"
-            className="h-9 px-4 rounded-lg bg-emerald hover:bg-emerald/90 text-white text-xs font-semibold inline-flex items-center justify-center shrink-0 transition-colors"
+            className="h-10 px-4 rounded-xl bg-emerald-strong hover:bg-emerald-strong/90 text-white text-sm font-bold inline-flex items-center justify-center shrink-0 transition-colors"
           >
             Xem đơn hàng của bạn
           </Link>
@@ -241,7 +245,7 @@ export const AuctionDetailPage: React.FC = () => {
 
       {/* Asymmetric 7/5 Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column (7 cols): Gallery, Session Metadata, Seller Card, Details & Bid History */}
+        {/* Left Column (7 cols): Gallery, Title/Session Metadata, Seller Card, Details Tabs */}
         <div className="lg:col-span-7 space-y-6">
           {product?.images && product.images.length > 0 ? (
             <ProductGallery
@@ -249,7 +253,7 @@ export const AuctionDetailPage: React.FC = () => {
               productTitle={product.title ?? auction.productTitle ?? undefined}
             />
           ) : (
-            <div className="aspect-[4/3] bg-stone border border-hairline rounded-lg overflow-hidden">
+            <div className="aspect-[4/3] bg-surface-low border border-hairline rounded-2xl shadow-xs overflow-hidden">
               <AppImage
                 src={auction.productThumbnail}
                 alt={auction.productTitle ?? 'Sản phẩm đấu giá'}
@@ -260,58 +264,64 @@ export const AuctionDetailPage: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-surface border border-hairline rounded-lg p-6 space-y-5">
-            <div className="space-y-2">
+          <div className="bg-surface border border-hairline rounded-2xl shadow-xs p-6 space-y-5">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <AuctionStatusBadge status={auction.status} size="sm" />
                 {product?.condition && (
                   <ConditionBadge condition={product.condition} size="sm" />
                 )}
                 {product?.category?.name && (
-                  <span className="inline-flex items-center gap-1 text-xs text-ink font-medium bg-stone border border-hairline px-2 py-0.5 rounded">
-                    <Tag className="h-3 w-3 text-muted stroke-[1.5]" />
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-primary-container bg-primary-container/70 border border-primary/15 px-2.5 py-0.5 rounded-full">
+                    <Tag className="h-3.5 w-3.5 text-primary stroke-[1.75]" />
                     {product.category.name}
                   </span>
                 )}
-                <span className="num text-xs text-muted bg-canvas border border-hairline px-2 py-0.5 rounded">
+                {product?.appraisal?.documentUrl && (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-strong bg-emerald-soft border border-emerald-border px-2.5 py-0.5 rounded-full">
+                    <FileCheck2 className="h-3.5 w-3.5 stroke-[1.75]" />
+                    Có biên bản thẩm định
+                  </span>
+                )}
+                <span className="num text-xs text-muted bg-surface-low border border-hairline px-2.5 py-0.5 rounded-full">
                   #{auction.id.slice(0, 8)}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-ink leading-tight">
                 {auction.productTitle ?? 'Chưa có tiêu đề'}
               </h1>
             </div>
 
-            <div className="pt-5 border-t border-hairline">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted mb-3">
+            <div className="pt-4 border-t border-hairline">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-muted mb-3">
                 Thông tin phiên đấu giá
               </h2>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 text-sm">
-                <div className="flex items-center justify-between py-2 border-b border-hairline">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-low border border-hairline">
                   <dt className="text-muted">Mã phiên</dt>
-                  <dd className="num text-xs font-semibold text-ink">
+                  <dd className="num text-xs sm:text-sm font-bold text-ink">
                     {auction.id.slice(0, 8)}...
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2 border-b border-hairline">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-low border border-hairline">
                   <dt className="text-muted">Người bán</dt>
-                  <dd className="font-medium text-ink truncate max-w-[180px]">
+                  <dd className="font-bold text-ink truncate max-w-[180px]">
                     {publicSeller?.name ??
                       maskBidderId(auction.sellerId, currentUser?.id)}
                     {isSeller ? ' (Bạn)' : ''}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2 border-b border-hairline sm:border-b-0">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-low border border-hairline">
                   <dt className="text-muted">Thời gian mở</dt>
-                  <dd className="num text-xs font-medium text-ink">
+                  <dd className="num text-xs sm:text-sm font-semibold text-ink">
                     {auction.startTime
                       ? formatLocalTime(auction.startTime)
                       : 'Chưa xác định'}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-surface-low border border-hairline">
                   <dt className="text-muted">Thời gian đóng</dt>
-                  <dd className="num text-xs font-medium text-ink">
+                  <dd className="num text-xs sm:text-sm font-semibold text-ink">
                     {auction.endTime
                       ? formatLocalTime(auction.endTime)
                       : 'Chưa xác định'}
@@ -324,7 +334,6 @@ export const AuctionDetailPage: React.FC = () => {
           <SellerInfoCard
             sellerId={auction.sellerId}
             currentUserId={currentUser?.id}
-            compact
           />
 
           {product ? (
@@ -335,134 +344,141 @@ export const AuctionDetailPage: React.FC = () => {
             />
           ) : (
             auction.productId && (
-              <div className="bg-surface border border-hairline rounded-lg p-5 flex items-center justify-between gap-3">
-                <span className="text-xs text-muted">
+              <div className="bg-surface border border-hairline rounded-2xl shadow-xs p-5 flex items-center justify-between gap-3">
+                <span className="text-sm text-muted">
                   Xem đầy đủ mô tả, thông số và thông tin chi tiết sản phẩm.
                 </span>
                 <Link
                   to={`/products/${auction.productId}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-vermilion hover:underline shrink-0"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline shrink-0"
                 >
                   <span>Xem chi tiết sản phẩm</span>
-                  <ExternalLink className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <ExternalLink className="h-4 w-4 stroke-[1.75]" />
                 </Link>
               </div>
             )
           )}
-
-          <BidHistoryList
-            auctionId={auction.id}
-            currentUserId={currentUser?.id}
-            isEnded={isEnded}
-            winnerId={auction.winnerId}
-          />
         </div>
 
-        {/* Right Column (5 cols): Sticky Bidding Cockpit */}
+        {/* Right Column (5 cols): Sticky Live Bidding Cockpit (Countdown + BidBox + Live History) */}
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-24 space-y-5">
             <section
-              className={`bg-surface border border-ink rounded-lg p-6 space-y-5 ${
+              className={`bg-surface border border-hairline rounded-2xl shadow-md shadow-slate-900/5 p-6 space-y-5 ${
                 isPriceUpdated ? 'flash' : ''
               }`}
             >
-              {/* Status + Realtime Connection */}
-              <div className="flex items-center justify-between gap-3">
+              {/* Status + Realtime Connection + Bid Count */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <AuctionStatusBadge status={auction.status} size="md" />
-                {isActive && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                      isRealtimeReady ? 'text-emerald' : 'text-muted'
-                    }`}
-                  >
+                <div className="flex items-center gap-3">
+                  {isActive && (
                     <span
-                      className={`w-2 h-2 rounded-full ${
-                        isRealtimeReady
-                          ? 'bg-emerald animate-pulse'
-                          : 'bg-muted'
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                        isRealtimeReady ? 'text-emerald-strong' : 'text-muted'
                       }`}
-                      aria-hidden="true"
-                    />
-                    <span>
-                      {isRealtimeReady
-                        ? 'Kết nối trực tiếp'
-                        : 'Đang kết nối...'}
+                    >
+                      <span
+                        className={`w-2 h-2 rounded-full ${
+                          isRealtimeReady
+                            ? 'bg-emerald animate-pulse'
+                            : 'bg-muted'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>
+                        {isRealtimeReady
+                          ? 'Kết nối trực tiếp'
+                          : 'Đang kết nối...'}
+                      </span>
                     </span>
+                  )}
+                  <span className="text-xs sm:text-sm text-muted">
+                    Lượt đấu:{' '}
+                    <strong className="num text-ink">{totalKnownBids}</strong>{' '}
+                    lượt
                   </span>
-                )}
+                </div>
               </div>
 
-              {/* Countdown Bar */}
-              <div className="bg-canvas border border-hairline rounded-lg px-4 py-3 flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-muted">
-                  {isActive
-                    ? 'Thời gian còn lại'
-                    : isPending
-                    ? 'Mở sau'
-                    : 'Trạng thái'}
+              {/* Amber Countdown Hero Box */}
+              <div className="bg-amber-soft border border-amber-border rounded-xl p-4 text-center space-y-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-strong">
+                  <Clock className="h-3.5 w-3.5 stroke-[2]" />
+                  <span>
+                    {isActive
+                      ? 'Thời gian còn lại trong phiên'
+                      : isPending
+                      ? 'Phiên sẽ mở sau'
+                      : 'Trạng thái phiên đấu giá'}
+                  </span>
                 </span>
 
-                {isActive && (
-                  <CountdownTimer
-                    targetTime={auction.endTime}
-                    size="lg"
-                    onZero={handleCountdownZero}
-                  />
-                )}
-                {isPending && (
-                  <CountdownTimer
-                    targetTime={auction.startTime}
-                    size="lg"
-                    onZero={handleCountdownZero}
-                  />
-                )}
-                {isEnded && (
-                  <span className="text-xs font-semibold text-ink">
-                    Phiên đã kết thúc
-                  </span>
-                )}
-                {isInitializing && (
-                  <span className="text-xs font-semibold text-amber">
-                    Đang khởi tạo
-                  </span>
-                )}
-                {isCancelled && (
-                  <span className="text-xs font-semibold text-vermilion">
-                    Đã hủy
-                  </span>
-                )}
+                <div>
+                  {isActive && (
+                    <CountdownTimer
+                      variant="hero-blocks"
+                      targetTime={auction.endTime}
+                      onZero={handleCountdownZero}
+                    />
+                  )}
+                  {isPending && (
+                    <CountdownTimer
+                      variant="hero-blocks"
+                      targetTime={auction.startTime}
+                      onZero={handleCountdownZero}
+                    />
+                  )}
+                  {isEnded && (
+                    <p className="text-base font-bold text-ink">
+                      Phiên đã kết thúc
+                    </p>
+                  )}
+                  {isInitializing && (
+                    <p className="text-base font-bold text-amber-strong">
+                      Đang khởi tạo phiên
+                    </p>
+                  )}
+                  {isCancelled && (
+                    <p className="text-base font-bold text-danger-strong">
+                      Phiên đã bị hủy
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {/* Current Price & Increments */}
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    {isEnded ? 'Giá chốt phiên' : 'Giá hiện tại'}
-                  </p>
-                  {isPriceUpdated && (
-                    <span className="text-[11px] font-semibold text-vermilion">
-                      Vừa cập nhật
-                    </span>
-                  )}
-                </div>
-                <div className="num text-3xl sm:text-[34px] leading-tight font-bold text-ink mt-1">
-                  {formatVnd(
-                    isEnded
-                      ? auction.finalPrice ?? auction.currentPrice ?? '0'
-                      : auction.currentPrice ?? '0'
-                  )}
+              {/* Current Price & Start/Increment Box */}
+              <div className="space-y-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted">
+                      {isEnded ? 'Giá chốt phiên' : 'Giá đấu hiện tại'}
+                    </p>
+                    {isPriceUpdated && (
+                      <span className="px-2 py-0.5 rounded-full bg-primary-container text-primary text-xs font-bold">
+                        Vừa cập nhật
+                      </span>
+                    )}
+                  </div>
+                  <div className="num text-3xl sm:text-4xl leading-tight font-extrabold text-primary mt-1">
+                    {formatVnd(
+                      isEnded
+                        ? auction.finalPrice ?? auction.currentPrice ?? '0'
+                        : auction.currentPrice ?? '0'
+                    )}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 pt-4 mt-4 border-t border-hairline">
+                <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-surface-low border border-hairline">
                   <div>
                     <p className="text-xs text-muted">Giá khởi điểm</p>
-                    <p className="num text-sm font-semibold text-ink mt-0.5">
+                    <p className="num text-sm sm:text-base font-bold text-ink mt-0.5">
                       {formatVnd(auction.startingPrice ?? '0')}
                     </p>
                   </div>
                   <div>
                     <p className="text-xs text-muted">Bước giá tối thiểu</p>
-                    <p className="num text-sm font-semibold text-ink mt-0.5">
+                    <p className="num text-sm sm:text-base font-bold text-ink mt-0.5">
                       +{formatVnd(auction.bidIncrement ?? '0')}
                     </p>
                   </div>
@@ -471,27 +487,27 @@ export const AuctionDetailPage: React.FC = () => {
 
               {/* Leading / Ended Status Strip */}
               {!isEnded && isLeading && (
-                <div className="flex items-center gap-2.5 p-3 rounded-lg bg-emerald/10 border border-emerald/25 text-emerald text-xs font-semibold">
-                  <UserCheck className="h-4 w-4 shrink-0 stroke-[1.5]" />
+                <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-emerald-soft border border-emerald-border text-emerald-strong text-sm font-bold">
+                  <UserCheck className="h-4 w-4 shrink-0 stroke-[2]" />
                   <span>Bạn đang dẫn đầu phiên đấu giá này</span>
                 </div>
               )}
 
               {!isEnded && !isLeading && effectiveLeadingBidderId && (
-                <div className="flex items-center justify-between p-3 rounded-lg bg-canvas border border-hairline text-xs">
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-surface-low border border-hairline text-xs sm:text-sm">
                   <span className="text-muted">Người dẫn đầu hiện tại</span>
-                  <span className="font-semibold text-ink">
+                  <span className="font-bold text-ink">
                     {maskBidderId(effectiveLeadingBidderId, currentUser?.id)}
                   </span>
                 </div>
               )}
 
               {isEnded && (
-                <div className="p-3.5 rounded-lg bg-canvas border border-hairline space-y-2 text-xs">
+                <div className="p-4 rounded-xl bg-surface-low border border-hairline space-y-2.5 text-xs sm:text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-muted">Người thắng cuộc</span>
-                    <span className="font-semibold text-ink inline-flex items-center gap-1">
-                      <ShieldCheck className="h-4 w-4 text-emerald stroke-[1.5]" />
+                    <span className="font-bold text-ink inline-flex items-center gap-1.5">
+                      <ShieldCheck className="h-4 w-4 text-emerald-strong stroke-[1.75]" />
                       <span>
                         {auction.winnerId
                           ? maskBidderId(auction.winnerId, currentUser?.id)
@@ -499,9 +515,9 @@ export const AuctionDetailPage: React.FC = () => {
                       </span>
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-hairline">
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-hairline">
                     <span className="text-muted">Giá chiến thắng</span>
-                    <span className="num font-bold text-ink">
+                    <span className="num font-extrabold text-primary text-base">
                       {formatVnd(
                         auction.finalPrice ?? auction.currentPrice ?? '0'
                       )}
@@ -524,6 +540,15 @@ export const AuctionDetailPage: React.FC = () => {
                   void refetchAuction();
                   void refetchBids();
                 }}
+              />
+
+              {/* Live Bid History inside Cockpit */}
+              <BidHistoryList
+                embedded
+                auctionId={auction.id}
+                currentUserId={currentUser?.id}
+                isEnded={isEnded}
+                winnerId={auction.winnerId}
               />
             </section>
           </div>

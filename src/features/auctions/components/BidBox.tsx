@@ -5,7 +5,13 @@ import type { Auction, Bid } from '@/contracts/api.generated';
 import { ApiError } from '@/api/client';
 import { auctionApi } from '@/api/auction.api';
 import { useAppSelector } from '@/store';
-import { compareVnd, formatVnd, isValidVnd } from '@/lib/money';
+import {
+  addVnd,
+  compareVnd,
+  formatVnd,
+  isValidVnd,
+  subtractVnd,
+} from '@/lib/money';
 import { isPast } from '@/lib/time';
 import { generateIdempotencyKey } from '@/lib/idempotency';
 import {
@@ -20,6 +26,8 @@ import {
   Info,
   Lock,
   LogIn,
+  Minus,
+  Plus,
   RefreshCw,
   UserCheck,
 } from 'lucide-react';
@@ -122,6 +130,42 @@ export const BidBox: React.FC<BidBoxProps> = ({
     setIdempotencyKey(generateIdempotencyKey());
   };
 
+  const bidIncrementStr = isValidVnd(auction.bidIncrement ?? '')
+    ? (auction.bidIncrement as string)
+    : '0';
+
+  const canDecreaseBid =
+    !isSubmitting &&
+    bidIncrementStr !== '0' &&
+    isValidVnd(amountInput) &&
+    compareVnd(amountInput, minBidAmount) > 0;
+
+  const handleDecreaseBid = () => {
+    if (!canDecreaseBid) return;
+    let next: string;
+    try {
+      const candidate = subtractVnd(amountInput, bidIncrementStr);
+      next = compareVnd(candidate, minBidAmount) < 0 ? minBidAmount : candidate;
+    } catch {
+      next = minBidAmount;
+    }
+    setAmountInput(next);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIdempotencyKey(generateIdempotencyKey());
+  };
+
+  const handleIncreaseBid = () => {
+    if (isSubmitting) return;
+    const base = isValidVnd(amountInput) ? amountInput : minBidAmount;
+    const step = bidIncrementStr === '0' ? '1' : bidIncrementStr;
+    const next = addVnd(base, step);
+    setAmountInput(next);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIdempotencyKey(generateIdempotencyKey());
+  };
+
   const isGuest = !currentUser;
   const isSeller = Boolean(
     currentUser?.id && auction.sellerId === currentUser.id
@@ -214,32 +258,34 @@ export const BidBox: React.FC<BidBoxProps> = ({
   );
 
   const wrapperClass = embedded
-    ? `pt-5 border-t border-hairline space-y-4 ${className}`
-    : `bg-surface border border-hairline rounded-lg p-5 sm:p-6 space-y-4 ${className}`;
+    ? `pt-4 border-t border-hairline space-y-4 ${className}`
+    : `bg-surface border border-hairline rounded-2xl shadow-xs p-5 sm:p-6 space-y-4 ${className}`;
 
   return (
     <div className={wrapperClass}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-          Đặt giá trực tiếp
+        <span className="text-xs font-bold uppercase tracking-wider text-muted">
+          Mức giá trả tiếp theo
         </span>
-        <span className="text-xs text-muted">
+        <span className="text-xs sm:text-sm text-muted">
           Tối thiểu:{' '}
-          <strong className="num text-ink">{formatVnd(minBidAmount)}</strong>
+          <strong className="num text-ink font-bold">
+            {formatVnd(minBidAmount)}
+          </strong>
         </span>
       </div>
 
       {/* Guest Mode */}
       {isGuest && (
-        <div className="p-4 bg-canvas border border-hairline rounded-lg text-center space-y-3">
-          <p className="text-xs text-muted">
+        <div className="p-4 bg-surface-low border border-hairline rounded-xl text-center space-y-3">
+          <p className="text-sm text-muted">
             Bạn cần đăng nhập tài khoản để tham gia đặt giá phiên đấu giá này.
           </p>
           <Link
             to={`/login?redirect=${encodeURIComponent(`/auctions/${auction.id}`)}`}
-            className="w-full h-11 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-12 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-base font-bold inline-flex items-center justify-center gap-2 transition-colors"
           >
-            <LogIn className="h-4 w-4 stroke-[1.5]" />
+            <LogIn className="h-4 w-4 stroke-[1.75]" />
             <span>Đăng nhập để đặt giá</span>
           </Link>
         </div>
@@ -247,20 +293,20 @@ export const BidBox: React.FC<BidBoxProps> = ({
 
       {/* Seller Lock */}
       {!isGuest && isSeller && (
-        <div className="flex items-center gap-2.5 p-3.5 bg-stone border border-hairline rounded-lg text-ink text-xs">
-          <Lock className="h-4 w-4 text-muted shrink-0 stroke-[1.5]" />
+        <div className="flex items-center gap-2.5 p-4 bg-surface-low border border-hairline rounded-xl text-ink text-sm">
+          <Lock className="h-4 w-4 text-muted shrink-0 stroke-[1.75]" />
           <span>Bạn là người bán phiên đấu giá này (không thể tự đặt giá).</span>
         </div>
       )}
 
-      {/* Leading-Bidder Lock (Mandatory Guardrail per DESIGN.md section 9) */}
+      {/* Leading-Bidder Lock (Mandatory Guardrail per DESIGN.md) */}
       {!isGuest && !isSeller && isLeading && isActive && !isExpired && (
         <div className="space-y-3">
-          <div className="flex items-start gap-2.5 p-3.5 bg-emerald/10 border border-emerald/25 rounded-lg text-emerald text-xs">
-            <UserCheck className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+          <div className="flex items-start gap-2.5 p-4 bg-emerald-soft border border-emerald-border rounded-xl text-emerald-strong text-sm">
+            <UserCheck className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.75]" />
             <div>
-              <div className="font-semibold">Bạn đang dẫn đầu</div>
-              <div className="mt-0.5 opacity-90">
+              <div className="font-bold">Bạn đang dẫn đầu</div>
+              <div className="mt-0.5 text-xs sm:text-sm opacity-90">
                 Lượt trả giá của bạn hiện cao nhất. Nút đặt giá được khóa để
                 tránh tự vượt giá.
               </div>
@@ -269,9 +315,9 @@ export const BidBox: React.FC<BidBoxProps> = ({
           <button
             type="button"
             disabled
-            className="w-full h-12 px-4 rounded-lg bg-stone border border-hairline text-muted text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-not-allowed"
+            className="w-full h-12 px-4 rounded-xl bg-surface-container border border-hairline text-muted text-sm font-bold inline-flex items-center justify-center gap-2 cursor-not-allowed"
           >
-            <Lock className="h-4 w-4 stroke-[1.5]" />
+            <Lock className="h-4 w-4 stroke-[1.75]" />
             <span>Đặt giá ngay (Bạn đang dẫn đầu)</span>
           </button>
         </div>
@@ -279,8 +325,8 @@ export const BidBox: React.FC<BidBoxProps> = ({
 
       {/* Non-Active or Expired Lock */}
       {!isGuest && !isSeller && (!isActive || isExpired) && (
-        <div className="flex items-center gap-2.5 p-3.5 bg-stone border border-hairline rounded-lg text-muted text-xs">
-          <Info className="h-4 w-4 shrink-0 stroke-[1.5]" />
+        <div className="flex items-center gap-2.5 p-4 bg-surface-low border border-hairline rounded-xl text-muted text-sm">
+          <Info className="h-4 w-4 shrink-0 stroke-[1.75]" />
           <span>
             {auction.status === 'PENDING'
               ? 'Phiên đấu giá chưa mở. Vui lòng chờ đến giờ mở phiên.'
@@ -294,106 +340,119 @@ export const BidBox: React.FC<BidBoxProps> = ({
       {/* Active Bidding Form */}
       {!isFormLocked && (
         <form onSubmit={handleSubmitBid} className="space-y-4">
-          {/* Quick Increment Pills */}
+          {/* Amount Input with BigInt Stepper Controls (- / +) */}
           <div className="space-y-2">
-            <span className="block text-xs font-medium text-muted">
-              Chọn nhanh bước giá
-            </span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex items-center border border-outline rounded-xl bg-surface overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all">
               <button
                 type="button"
-                onClick={() => handleQuickStepSelect(quickSteps.step1)}
-                disabled={isSubmitting}
-                className={`py-2 px-2 rounded-lg border text-center transition-colors ${
-                  amountInput === quickSteps.step1
-                    ? 'bg-stone border-ink text-ink font-semibold'
-                    : 'bg-canvas border-hairline text-ink hover:border-ink'
-                }`}
+                onClick={handleDecreaseBid}
+                disabled={!canDecreaseBid}
+                aria-label="Giảm 1 bước giá"
+                className="w-12 h-12 flex items-center justify-center bg-surface-low hover:bg-primary-container text-ink border-r border-hairline disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
               >
-                <span className="block text-xs font-semibold">+1 bước</span>
-                <span className="num block text-[11px] text-muted mt-0.5">
-                  {formatVnd(quickSteps.step1)}
-                </span>
+                <Minus className="h-4 w-4 stroke-[2]" />
               </button>
+
+              <div className="flex-1 relative">
+                <input
+                  id="bid-amount-input"
+                  type="text"
+                  inputMode="numeric"
+                  value={amountInput}
+                  onChange={(e) => handleAmountChange(e.target.value)}
+                  disabled={isSubmitting}
+                  placeholder={minBidAmount}
+                  aria-label="Số tiền đặt (VND)"
+                  className="num w-full h-12 px-3 bg-transparent text-center text-lg font-extrabold text-ink focus:outline-none disabled:opacity-60"
+                />
+              </div>
 
               <button
                 type="button"
-                onClick={() => handleQuickStepSelect(quickSteps.step2)}
+                onClick={handleIncreaseBid}
                 disabled={isSubmitting}
-                className={`py-2 px-2 rounded-lg border text-center transition-colors ${
-                  amountInput === quickSteps.step2
-                    ? 'bg-stone border-ink text-ink font-semibold'
-                    : 'bg-canvas border-hairline text-ink hover:border-ink'
-                }`}
+                aria-label="Tăng 1 bước giá"
+                className="w-12 h-12 flex items-center justify-center bg-surface-low hover:bg-primary-container text-ink border-l border-hairline disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0"
               >
-                <span className="block text-xs font-semibold">+2 bước</span>
-                <span className="num block text-[11px] text-muted mt-0.5">
-                  {formatVnd(quickSteps.step2)}
-                </span>
+                <Plus className="h-4 w-4 stroke-[2]" />
               </button>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => handleQuickStepSelect(quickSteps.step5)}
-                disabled={isSubmitting}
-                className={`py-2 px-2 rounded-lg border text-center transition-colors ${
-                  amountInput === quickSteps.step5
-                    ? 'bg-stone border-ink text-ink font-semibold'
-                    : 'bg-canvas border-hairline text-ink hover:border-ink'
-                }`}
-              >
-                <span className="block text-xs font-semibold">+5 bước</span>
-                <span className="num block text-[11px] text-muted mt-0.5">
-                  {formatVnd(quickSteps.step5)}
-                </span>
-              </button>
+            <div className="flex items-center justify-between text-xs text-muted px-0.5">
+              <span>Giá trị hiển thị</span>
+              <span className="num font-bold text-primary text-sm">
+                {formatVnd(amountInput || '0')}
+              </span>
             </div>
           </div>
 
-          {/* Custom Amount Input */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="bid-amount-input"
-              className="text-xs font-medium text-muted flex items-center justify-between gap-2"
+          {/* Quick Increment Pills */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => handleQuickStepSelect(quickSteps.step1)}
+              disabled={isSubmitting}
+              className={`py-2.5 px-2 rounded-xl border text-center transition-all ${
+                amountInput === quickSteps.step1
+                  ? 'bg-primary-container border-primary text-on-primary-container font-bold'
+                  : 'bg-surface-low border-hairline text-ink hover:border-primary'
+              }`}
             >
-              <span>Số tiền đặt (VND)</span>
-              <span className="num font-semibold text-ink">
-                {formatVnd(amountInput || '0')}
+              <span className="block text-xs font-bold">+1 bước</span>
+              <span className="num block text-xs text-muted mt-0.5 font-semibold">
+                {formatVnd(quickSteps.step1)}
               </span>
-            </label>
-            <div className="relative">
-              <input
-                id="bid-amount-input"
-                type="text"
-                inputMode="numeric"
-                value={amountInput}
-                onChange={(e) => handleAmountChange(e.target.value)}
-                disabled={isSubmitting}
-                placeholder={minBidAmount}
-                className="num w-full h-11 pl-3.5 pr-9 bg-surface border border-hairline rounded-lg text-sm font-bold text-ink focus:outline-none focus:border-ink disabled:bg-stone disabled:opacity-60 transition-colors"
-              />
-              <span className="num absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted">
-                ₫
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleQuickStepSelect(quickSteps.step2)}
+              disabled={isSubmitting}
+              className={`py-2.5 px-2 rounded-xl border text-center transition-all ${
+                amountInput === quickSteps.step2
+                  ? 'bg-primary-container border-primary text-on-primary-container font-bold'
+                  : 'bg-surface-low border-hairline text-ink hover:border-primary'
+              }`}
+            >
+              <span className="block text-xs font-bold">+2 bước</span>
+              <span className="num block text-xs text-muted mt-0.5 font-semibold">
+                {formatVnd(quickSteps.step2)}
               </span>
-            </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleQuickStepSelect(quickSteps.step5)}
+              disabled={isSubmitting}
+              className={`py-2.5 px-2 rounded-xl border text-center transition-all ${
+                amountInput === quickSteps.step5
+                  ? 'bg-primary-container border-primary text-on-primary-container font-bold'
+                  : 'bg-surface-low border-hairline text-ink hover:border-primary'
+              }`}
+            >
+              <span className="block text-xs font-bold">+5 bước</span>
+              <span className="num block text-xs text-muted mt-0.5 font-semibold">
+                {formatVnd(quickSteps.step5)}
+              </span>
+            </button>
           </div>
 
           {errorMessage && (
             <div
-              className="flex items-start gap-2 p-3 bg-vermilion/5 border border-vermilion/30 rounded-lg text-vermilion text-xs"
+              className="flex items-start gap-2 p-3.5 bg-danger-soft border border-danger-border rounded-xl text-danger-strong text-xs sm:text-sm"
               role="alert"
             >
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.5]" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 stroke-[1.75]" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
             <div
-              className="flex items-center gap-2 p-3 bg-emerald/10 border border-emerald/25 rounded-lg text-emerald text-xs font-medium"
+              className="flex items-center gap-2 p-3.5 bg-emerald-soft border border-emerald-border rounded-xl text-emerald-strong text-xs sm:text-sm font-semibold"
               role="status"
             >
-              <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.5]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 stroke-[1.75]" />
               <span>{successMessage}</span>
             </div>
           )}
@@ -402,20 +461,20 @@ export const BidBox: React.FC<BidBoxProps> = ({
           <button
             type="submit"
             disabled={isSubmitting || !amountInput}
-            className="w-full h-12 px-4 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full h-12 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-base font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
           >
             {isSubmitting ? (
               <>
-                <RefreshCw className="h-4 w-4 animate-spin stroke-[1.5]" />
+                <RefreshCw className="h-4 w-4 animate-spin stroke-[2]" />
                 <span>Đang xử lý đặt giá...</span>
               </>
             ) : (
               <>
-                <Gavel className="h-4 w-4 stroke-[1.5]" />
+                <Gavel className="h-4 w-4 stroke-[2]" />
                 <span>
-                  Đặt giá ngay{' '}
+                  Đặt Giá Ngay —{' '}
                   <span className="num">
-                    ({formatVnd(amountInput || '0')})
+                    {formatVnd(amountInput || minBidAmount)}
                   </span>
                 </span>
               </>
