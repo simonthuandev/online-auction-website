@@ -239,6 +239,22 @@ export interface paths {
         patch: operations["auth_patch__api_auth_me"];
         trace?: never;
     };
+    "/api/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auth_get__api_admin_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{id}/role": {
         parameters: {
             query?: never;
@@ -253,6 +269,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["auth_patch__api_admin_users_id_role"];
+        trace?: never;
+    };
+    "/api/admin/users/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["auth_patch__api_admin_users_id_status"];
         trace?: never;
     };
     "/internal/auth/users/{id}/contact": {
@@ -527,6 +559,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/payments/cod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["payment_get__api_admin_payments_cod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/product/health": {
         parameters: {
             query?: never;
@@ -752,6 +800,28 @@ export interface components {
             avatarUrl?: string | null;
             isActive?: boolean;
         };
+        AdminUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            name: string;
+            /** @enum {unknown} */
+            role: "USER" | "SELLER" | "ADMIN";
+            avatarUrl: string | null;
+            /** @enum {unknown} */
+            provider: "LOCAL" | "GOOGLE";
+            isActive: boolean;
+            isEmailVerified: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminUserPage: {
+            items: components["schemas"]["AdminUser"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
         Tokens: {
             accessToken: string;
             refreshToken: string;
@@ -805,6 +875,8 @@ export interface components {
             status: "PENDING_PAYMENT" | "PAID" | "CANCELLED" | "COMPLETED";
             productTitle: string;
             productThumbnail: string | null;
+            createdAt?: string | null;
+            updatedAt?: string | null;
         };
         PaymentContext: {
             /** Format: uuid */
@@ -842,6 +914,32 @@ export interface components {
             paymentUrl?: string | null;
             paymentMethod?: ("COD" | "VNPAY") | null;
             expiresAt?: string | null;
+        };
+        CodPaymentItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            userId: string;
+            /** @example 100000 */
+            amount: string;
+            /** @constant */
+            currency: "VND";
+            /** @enum {unknown} */
+            status: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
+            /** @constant */
+            paymentMethod: "COD";
+            expiresAt?: string | null;
+            paidAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CodPaymentPage: {
+            items: components["schemas"]["CodPaymentItem"][];
+            page: number;
+            pageSize: number;
+            total: number;
         };
         Category: {
             /** Format: uuid */
@@ -2350,6 +2448,87 @@ export interface operations {
             };
         };
     };
+    auth_get__api_admin_users: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                search?: string;
+                role?: "USER" | "SELLER" | "ADMIN";
+                isActive?: "true" | "false";
+                isEmailVerified?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPage"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     auth_patch__api_admin_users_id_role: {
         parameters: {
             query?: never;
@@ -2375,6 +2554,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    auth_patch__api_admin_users_id_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    isActive: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
                 };
             };
             /** @description Invalid request */
@@ -3677,6 +3938,85 @@ export interface operations {
                         RspCode: string;
                         Message: string;
                     };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    payment_get__api_admin_payments_cod: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+                status?: "PENDING" | "SUCCESS" | "FAILED" | "EXPIRED";
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodPaymentPage"];
                 };
             };
             /** @description Invalid request */
