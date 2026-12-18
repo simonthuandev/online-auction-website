@@ -544,6 +544,67 @@ async function testPaymentModule() {
     vnpayReturnServer.close();
   }
 
+  // ----------------------------------------------------
+  // Test 10: Admin COD Payment List Endpoint (GET /api/admin/payments/cod)
+  // ----------------------------------------------------
+  console.log('👉 [10/10] Testing Admin COD Payments List API Client...');
+  let capturedAdminCodUrl = '';
+  const adminCodServer = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url?.startsWith('/api/admin/payments/cod') && req.method === 'GET') {
+      capturedAdminCodUrl = req.url;
+      res.writeHead(200);
+      res.end(
+        JSON.stringify({
+          items: [
+            {
+              id: uuidA,
+              orderId: uuidB,
+              userId: uuidC,
+              amount: '1500000',
+              currency: 'VND',
+              status: 'PENDING',
+              paymentMethod: 'COD',
+              expiresAt: '2026-12-25T10:00:00.000Z',
+              paidAt: null,
+              createdAt: '2026-12-18T10:00:00.000Z',
+            },
+          ],
+          page: 1,
+          pageSize: 15,
+          total: 1,
+        })
+      );
+      return;
+    }
+    res.writeHead(404);
+    res.end(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found', requestId: 'r404' }));
+  });
+
+  await new Promise((resolve) => adminCodServer.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = adminCodServer.address().port;
+    const { apiClient } = await import('../src/api/client.ts');
+    const { adminApi } = await import('../src/api/admin.api.ts');
+    apiClient.defaults.baseURL = `http://127.0.0.1:${port}`;
+
+    const codPage = await adminApi.getCodPayments({
+      page: 1,
+      pageSize: 15,
+      status: 'PENDING',
+      search: uuidB,
+    });
+    assert.strictEqual(codPage.total, 1);
+    assert.strictEqual(codPage.items[0].orderId, uuidB);
+    assert.strictEqual(codPage.items[0].status, 'PENDING');
+    assert.ok(capturedAdminCodUrl.includes('status=PENDING'));
+    assert.ok(capturedAdminCodUrl.includes(`search=${uuidB}`));
+    console.log('  ✅ adminApi.getCodPayments verified!\n');
+  } finally {
+    adminCodServer.close();
+  }
+
   console.log('====================================================');
   console.log('🎉 ALL PAYMENT MODULE TESTS PASSED SUCCESSFULLY!');
   console.log('====================================================');
