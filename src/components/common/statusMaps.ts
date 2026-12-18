@@ -30,7 +30,7 @@ export interface StatusMeta {
 const AUCTION_STATUS_MAP: Record<AuctionStatus, StatusMeta> = {
   INITIALIZING: {
     label: 'Đang khởi tạo',
-    badgeClass: 'bg-amber/10 text-amber border-amber/25',
+    badgeClass: 'bg-[#FBF0E4] text-amber border-[#EED1B3]',
     dotClass: 'bg-amber animate-pulse',
   },
   PENDING: {
@@ -50,7 +50,7 @@ const AUCTION_STATUS_MAP: Record<AuctionStatus, StatusMeta> = {
   },
   CANCELLED: {
     label: 'Đã hủy',
-    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/25',
+    badgeClass: 'bg-[#FBEBE8] text-vermilion border-[#F2C3BB]',
     dotClass: 'bg-vermilion',
   },
 };
@@ -62,15 +62,15 @@ const PRODUCT_STATUS_MAP: Record<ProductStatus, StatusMeta> = {
   },
   READY: {
     label: 'Sẵn sàng',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
   },
   RESERVED: {
     label: 'Đang giữ chỗ',
-    badgeClass: 'bg-amber/10 text-amber border-amber/25',
+    badgeClass: 'bg-[#FBF0E4] text-amber border-[#EED1B3]',
   },
   IN_AUCTION: {
     label: 'Đang đấu giá',
-    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/25',
+    badgeClass: 'bg-[#FBEBE8] text-vermilion border-[#F2C3BB]',
   },
   SOLD: {
     label: 'Đã bán',
@@ -81,7 +81,7 @@ const PRODUCT_STATUS_MAP: Record<ProductStatus, StatusMeta> = {
 const PRODUCT_CONDITION_MAP: Record<ProductCondition, StatusMeta> = {
   NEW: {
     label: 'Mới 100%',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
   },
   LIKE_NEW: {
     label: 'Như mới',
@@ -96,17 +96,17 @@ const PRODUCT_CONDITION_MAP: Record<ProductCondition, StatusMeta> = {
 const ORDER_STATUS_MAP: Record<OrderStatus, StatusMeta> = {
   PENDING_PAYMENT: {
     label: 'Chờ thanh toán',
-    badgeClass: 'bg-amber/10 text-amber border-amber/25',
+    badgeClass: 'bg-[#FBF0E4] text-amber border-[#EED1B3]',
     dotClass: 'bg-amber',
   },
   PAID: {
     label: 'Đã thanh toán',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
     dotClass: 'bg-emerald',
   },
   COMPLETED: {
     label: 'Hoàn tất',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
     dotClass: 'bg-emerald',
   },
   CANCELLED: {
@@ -119,15 +119,15 @@ const ORDER_STATUS_MAP: Record<OrderStatus, StatusMeta> = {
 const PAYMENT_STATUS_MAP: Record<PaymentStatus, StatusMeta> = {
   PENDING: {
     label: 'Chờ xác nhận',
-    badgeClass: 'bg-amber/10 text-amber border-amber/25',
+    badgeClass: 'bg-[#FBF0E4] text-amber border-[#EED1B3]',
   },
   SUCCESS: {
     label: 'Thành công',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
   },
   FAILED: {
     label: 'Thất bại',
-    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/25',
+    badgeClass: 'bg-[#FBEBE8] text-vermilion border-[#F2C3BB]',
   },
   EXPIRED: {
     label: 'Đã hết hạn',
@@ -149,11 +149,11 @@ const PAYMENT_METHOD_MAP: Record<PaymentMethod, StatusMeta> = {
 const NOTIFICATION_TYPE_MAP: Record<NotificationType, StatusMeta> = {
   OUTBID: {
     label: 'Bị vượt giá',
-    badgeClass: 'bg-amber/10 text-amber border-amber/25',
+    badgeClass: 'bg-[#FBF0E4] text-amber border-[#EED1B3]',
   },
   AUCTION_WON: {
     label: 'Thắng đấu giá',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
   },
   AUCTION_ENDED: {
     label: 'Phiên kết thúc',
@@ -161,14 +161,14 @@ const NOTIFICATION_TYPE_MAP: Record<NotificationType, StatusMeta> = {
   },
   PAYMENT_SUCCESS: {
     label: 'Thanh toán thành công',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
   },
 };
 
 const NOTIFICATION_READ_MAP: Record<NotificationFilterStatus, StatusMeta> = {
   UNREAD: {
     label: 'Chưa đọc',
-    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/25',
+    badgeClass: 'bg-[#FBEBE8] text-vermilion border-[#F2C3BB]',
   },
   READ: {
     label: 'Đã đọc',
@@ -183,11 +183,11 @@ const USER_ROLE_MAP: Record<UserRole, StatusMeta> = {
   },
   SELLER: {
     label: 'Người bán',
-    badgeClass: 'bg-emerald/10 text-emerald border-emerald/25',
+    badgeClass: 'bg-[#E8F5EC] text-emerald border-[#B8DFC4]',
   },
   ADMIN: {
     label: 'Quản trị viên',
-    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/25',
+    badgeClass: 'bg-[#FBEBE8] text-vermilion border-[#F2C3BB]',
   },
 };
 

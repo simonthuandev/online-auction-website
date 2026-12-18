@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 import type { User, UserRole } from '@/contracts/api.generated';
 import { ApiError } from '@/api/client';
-import { getRoleLabel, StatusBadge } from '@/components/common';
+import { AppSelect, getRoleLabel, StatusBadge } from '@/components/common';
 import { useUpdateUserRole } from '../hooks/useAdmin';
 import { AlertCircle, CheckCircle2, Info, UserCog } from 'lucide-react';
 
@@ -93,19 +93,18 @@ export const UserRolePanel: React.FC = () => {
             >
               Vai trò mới
             </label>
-            <select
+            <AppSelect
               id="admin-role-select"
               value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value as UserRole)}
+              onChange={(val) => setSelectedRole(val as UserRole)}
+              options={ROLE_OPTIONS.map((role) => ({
+                value: role,
+                label: getRoleLabel(role),
+              }))}
               disabled={updateRoleMutation.isPending}
-              className="w-full h-10 px-3 rounded-lg bg-canvas border border-hairline text-sm text-ink focus:outline-hidden focus:border-ink transition-colors"
-            >
-              {ROLE_OPTIONS.map((role) => (
-                <option key={role} value={role}>
-                  {getRoleLabel(role)}
-                </option>
-              ))}
-            </select>
+              ariaLabel="Vai trò mới"
+              triggerClassName="h-10 bg-canvas"
+            />
           </div>
 
           <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-stone/60 border border-hairline text-xs text-muted leading-relaxed">

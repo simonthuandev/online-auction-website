@@ -18,17 +18,18 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ConditionBadge } from '../components/ConditionBadge';
 import {
   AppImage,
+  AppSelect,
   EmptyState,
   ErrorState,
   Skeleton,
   getStatusMeta,
 } from '@/components/common';
 import { DeleteProductModal } from './components/DeleteProductModal';
+import { SellerProductPreviewModal } from './components/SellerProductPreviewModal';
 import { useDeleteProduct } from './hooks/useSellerProductMutations';
 import { isProductEditable } from './utils/productFormHelpers';
 import {
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Edit,
@@ -60,6 +61,7 @@ export const SellerProductsPage: React.FC = () => {
 
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
 
   const flashToast = (
     location.state as { toastMessage?: string } | null
@@ -287,28 +289,31 @@ export const SellerProductsPage: React.FC = () => {
             )}
           </div>
 
-          <div className="relative sm:col-span-4">
-            <Folder className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none stroke-[1.5]" />
-            <select
+          <div className="sm:col-span-4">
+            <AppSelect
               value={filters.categoryId ?? ''}
-              onChange={(e) =>
+              onChange={(val) =>
                 updateFilters({
-                  categoryId: e.target.value || undefined,
+                  categoryId: val || undefined,
                   page: 1,
                 })
               }
+              options={[
+                { value: '', label: 'Tất cả danh mục' },
+                ...categories.map((cat) => ({
+                  value: cat.id,
+                  label: cat.name,
+                })),
+              ]}
+              searchable
+              placeholder="Tất cả danh mục"
+              searchPlaceholder="Tìm danh mục..."
+              emptyMessage="Không tìm thấy danh mục phù hợp."
               disabled={isLoadingCategories}
-              aria-label="Lọc theo danh mục"
-              className="block w-full h-10 pl-9 pr-9 text-sm rounded-lg border border-hairline bg-surface text-ink focus:border-ink outline-none transition-colors appearance-none cursor-pointer disabled:bg-stone"
-            >
-              <option value="">Tất cả danh mục</option>
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="h-4 w-4 text-muted stroke-[1.5] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              prefixIcon={<Folder className="h-4 w-4 stroke-[1.5]" />}
+              ariaLabel="Lọc theo danh mục"
+              triggerClassName="h-10 bg-surface"
+            />
           </div>
 
           <div className="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
@@ -397,14 +402,19 @@ export const SellerProductsPage: React.FC = () => {
                   className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-canvas/50 transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-4 min-w-0">
-                    <div className="h-20 w-24 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewProduct(product)}
+                      aria-label={`Xem nhanh ${product.title ?? 'sản phẩm'}`}
+                      className="h-20 w-24 rounded-lg bg-stone border border-hairline overflow-hidden shrink-0 hover:border-ink transition-colors cursor-pointer"
+                    >
                       <AppImage
                         src={primaryImage}
                         alt={product.title ?? 'Sản phẩm'}
                         variant="product"
                         className="h-full w-full object-cover"
                       />
-                    </div>
+                    </button>
 
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
@@ -421,12 +431,13 @@ export const SellerProductsPage: React.FC = () => {
                       </div>
 
                       <h2 className="text-sm sm:text-base font-semibold text-ink truncate">
-                        <Link
-                          to={`/products/${product.id}`}
-                          className="hover:text-vermilion transition-colors"
+                        <button
+                          type="button"
+                          onClick={() => setPreviewProduct(product)}
+                          className="text-left hover:text-vermilion transition-colors truncate max-w-full cursor-pointer"
                         >
                           {product.title ?? 'Chưa có tiêu đề'}
-                        </Link>
+                        </button>
                       </h2>
 
                       {!canEditOrDelete && editability.reason && (
@@ -440,13 +451,14 @@ export const SellerProductsPage: React.FC = () => {
 
                   {/* Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <Link
-                      to={`/products/${product.id}`}
-                      className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors"
+                    <button
+                      type="button"
+                      onClick={() => setPreviewProduct(product)}
+                      className="h-9 px-3 rounded-lg border border-hairline bg-surface hover:border-ink text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5 stroke-[1.5]" />
                       <span>Xem</span>
-                    </Link>
+                    </button>
 
                     {canEditOrDelete ? (
                       <Link
@@ -544,6 +556,11 @@ export const SellerProductsPage: React.FC = () => {
         errorMessage={deleteError}
         onCancel={() => setDeleteTarget(null)}
         onConfirm={() => void handleConfirmDelete()}
+      />
+
+      <SellerProductPreviewModal
+        product={previewProduct}
+        onClose={() => setPreviewProduct(null)}
       />
     </div>
   );

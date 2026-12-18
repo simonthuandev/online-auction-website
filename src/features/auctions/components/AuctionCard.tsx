@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import type { Auction } from '@/contracts/api.generated';
 import { AppImage } from '@/components/common';
 import { useAppSelector } from '@/store';
+import { AUCTION_QUERY_KEYS } from '../hooks/useAuctions';
 import { AuctionStatusBadge } from './AuctionStatusBadge';
 import { CountdownTimer } from './CountdownTimer';
 import { formatVnd } from '@/lib/money';
@@ -10,13 +12,28 @@ import { ArrowRight, ShieldCheck, UserCheck } from 'lucide-react';
 
 export interface AuctionCardProps {
   auction: Auction;
+  onCountdownZero?: () => void;
 }
 
 export const DEFAULT_AUCTION_PLACEHOLDER =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 24 24" fill="none" stroke="%235C5C58" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
 
-export const AuctionCard: React.FC<AuctionCardProps> = ({ auction }) => {
+export const AuctionCard: React.FC<AuctionCardProps> = ({
+  auction,
+  onCountdownZero,
+}) => {
+  const queryClient = useQueryClient();
   const currentUser = useAppSelector((state) => state.auth.user);
+
+  const handleCountdownZero = useCallback(() => {
+    onCountdownZero?.();
+    void queryClient.invalidateQueries({
+      queryKey: AUCTION_QUERY_KEYS.lists(),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: AUCTION_QUERY_KEYS.sellerAll,
+    });
+  }, [onCountdownZero, queryClient]);
   const isPending = auction.status === 'PENDING';
   const isActive = auction.status === 'ACTIVE';
   const isEnded = auction.status === 'ENDED';
@@ -58,14 +75,22 @@ export const AuctionCard: React.FC<AuctionCardProps> = ({ auction }) => {
             {isActive && (
               <>
                 <span className="text-muted">Còn lại</span>
-                <CountdownTimer targetTime={auction.endTime} size="sm" />
+                <CountdownTimer
+                  targetTime={auction.endTime}
+                  size="sm"
+                  onZero={handleCountdownZero}
+                />
               </>
             )}
 
             {isPending && (
               <>
                 <span className="text-muted">Mở sau</span>
-                <CountdownTimer targetTime={auction.startTime} size="sm" />
+                <CountdownTimer
+                  targetTime={auction.startTime}
+                  size="sm"
+                  onZero={handleCountdownZero}
+                />
               </>
             )}
 

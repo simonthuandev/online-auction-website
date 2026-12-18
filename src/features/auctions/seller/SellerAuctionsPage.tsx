@@ -328,6 +328,7 @@ export const SellerAuctionsPage: React.FC = () => {
                             <CountdownTimer
                               targetTime={auction.endTime}
                               size="sm"
+                              onZero={() => void refetch()}
                             />
                           </span>
                         )}
@@ -338,6 +339,7 @@ export const SellerAuctionsPage: React.FC = () => {
                             <CountdownTimer
                               targetTime={auction.startTime}
                               size="sm"
+                              onZero={() => void refetch()}
                             />
                           </span>
                         )}

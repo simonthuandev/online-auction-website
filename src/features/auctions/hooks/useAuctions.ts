@@ -13,20 +13,9 @@ import {
 } from '@/api/auction.api';
 import { PRODUCT_QUERY_KEYS } from '@/features/products/hooks/useProducts';
 import type { Auction, AuctionPage, BidPage } from '@/contracts/api.generated';
+import { AUCTION_QUERY_KEYS } from '../utils/auctionQueryKeys';
 
-export const AUCTION_QUERY_KEYS = {
-  all: ['auctions'] as const,
-  lists: () => [...AUCTION_QUERY_KEYS.all, 'list'] as const,
-  list: (params?: AuctionListParams) =>
-    [...AUCTION_QUERY_KEYS.lists(), params] as const,
-  sellerAll: ['seller', 'auctions'] as const,
-  sellerList: (params?: SellerAuctionListParams) =>
-    ['seller', 'auctions', params] as const,
-  details: () => [...AUCTION_QUERY_KEYS.all, 'detail'] as const,
-  detail: (id?: string) => [...AUCTION_QUERY_KEYS.details(), id] as const,
-  bids: (id?: string, params?: BidListParams) =>
-    [...AUCTION_QUERY_KEYS.detail(id), 'bids', params] as const,
-};
+export { AUCTION_QUERY_KEYS };
 
 /**
  * Hook to fetch paginated list of public auctions.

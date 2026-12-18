@@ -128,7 +128,7 @@ export function useAuctionSocket({
           queryKey: AUCTION_QUERY_KEYS.detail(auctionId),
         });
         void queryClient.invalidateQueries({
-          queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
+          queryKey: AUCTION_QUERY_KEYS.bidsRoot(auctionId),
         });
       }
       hasSeenConnectInEffect = true;
@@ -187,7 +187,7 @@ export function useAuctionSocket({
 
       // Invalidate bids cache so the new bid appears at top of bid history
       void queryClient.invalidateQueries({
-        queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
+        queryKey: AUCTION_QUERY_KEYS.bidsRoot(auctionId),
       });
 
       onBidUpdatedRef.current?.(payload);
@@ -229,7 +229,7 @@ export function useAuctionSocket({
         queryKey: AUCTION_QUERY_KEYS.detail(auctionId),
       });
       void queryClient.invalidateQueries({
-        queryKey: AUCTION_QUERY_KEYS.bids(auctionId),
+        queryKey: AUCTION_QUERY_KEYS.bidsRoot(auctionId),
       });
 
       onStatusChangedRef.current?.(payload);

@@ -25,7 +25,11 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
     getRemainingMs(targetTime)
   );
   const [prevTargetTime, setPrevTargetTime] = useState(targetTime);
-  const onZeroTriggeredRef = useRef(false);
+  const onZeroRef = useRef(onZero);
+
+  useEffect(() => {
+    onZeroRef.current = onZero;
+  }, [onZero]);
 
   if (targetTime !== prevTargetTime) {
     setPrevTargetTime(targetTime);
@@ -33,7 +37,34 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   }
 
   useEffect(() => {
-    onZeroTriggeredRef.current = getRemainingMs(targetTime) <= 0;
+    const retryTimers: Array<ReturnType<typeof setTimeout>> = [];
+    let zeroScheduled = false;
+
+    const scheduleZeroRefetches = () => {
+      if (zeroScheduled) return;
+      zeroScheduled = true;
+
+      // Retry briefly (1.5s, 3.5s, 6.5s by default) in case client/server clocks
+      // or scheduler tick lag slightly behind 00:00:00. Cleaned up on status/target change.
+      const delays = [
+        autoRefetchDelayMs,
+        autoRefetchDelayMs + 2000,
+        autoRefetchDelayMs + 5000,
+      ];
+      for (const delay of delays) {
+        const timerId = setTimeout(() => {
+          onZeroRef.current?.();
+        }, delay);
+        retryTimers.push(timerId);
+      }
+    };
+
+    if (getRemainingMs(targetTime) <= 0) {
+      scheduleZeroRefetches();
+      return () => {
+        retryTimers.forEach(clearTimeout);
+      };
+    }
 
     const interval = setInterval(() => {
       const remaining = getRemainingMs(targetTime);
@@ -41,19 +72,15 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
 
       if (remaining <= 0) {
         clearInterval(interval);
-        if (!onZeroTriggeredRef.current) {
-          onZeroTriggeredRef.current = true;
-          if (onZero) {
-            setTimeout(() => {
-              onZero();
-            }, autoRefetchDelayMs);
-          }
-        }
+        scheduleZeroRefetches();
       }
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [targetTime, onZero, autoRefetchDelayMs]);
+    return () => {
+      clearInterval(interval);
+      retryTimers.forEach(clearTimeout);
+    };
+  }, [targetTime, autoRefetchDelayMs]);
 
   const { formatted, days, hours, minutes, seconds } =
     formatCountdown(remainingMs);

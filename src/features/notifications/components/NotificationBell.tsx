@@ -132,7 +132,7 @@ export const NotificationBell: React.FC = () => {
           </div>
 
           {/* Content */}
-          <div className="max-h-96 overflow-y-auto divide-y divide-hairline">
+          <div className="max-h-96 overflow-y-auto custom-scrollbar divide-y divide-hairline">
             {isLoading && (
               <div className="p-4 space-y-3">
                 {[1, 2, 3].map((n) => (

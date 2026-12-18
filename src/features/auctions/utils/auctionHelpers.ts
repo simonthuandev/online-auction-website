@@ -254,6 +254,22 @@ export function isUserLeadingBidder(
 }
 
 /**
+ * Determines whether an auction already has at least one bid using all available
+ * signals (REST totalBids count + realtime/server leadingBidderId).
+ */
+export function resolveAuctionHasBids(params: {
+  totalBids?: number;
+  latestBidderId?: string | null;
+  auctionLeadingBidderId?: string | null;
+}): boolean {
+  return (
+    (params.totalBids ?? 0) > 0 ||
+    Boolean(params.latestBidderId) ||
+    Boolean(params.auctionLeadingBidderId)
+  );
+}
+
+/**
  * Calculates the strict minimum bid allowed per backend business logic:
  * - If 0 bids have been placed: min = startingPrice
  * - If >= 1 bids have been placed: min = currentPrice + bidIncrement
