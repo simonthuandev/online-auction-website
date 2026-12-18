@@ -4,6 +4,11 @@ import { useAuction, useAuctionBids } from './hooks/useAuctions';
 import { useAuctionSocket } from './hooks/useAuctionSocket';
 import { BidBox } from './components/BidBox';
 import { useAppSelector } from '@/store';
+import { useProduct } from '@/features/products/hooks/useProducts';
+import { usePublicUser } from '@/features/auth/hooks/usePublicUser';
+import { ProductGallery } from '@/features/products/components/ProductGallery';
+import { ProductDetailsTabs } from '@/features/products/components/ProductDetailsTabs';
+import { ConditionBadge } from '@/features/products/components/ConditionBadge';
 import { formatVnd } from '@/lib/money';
 import { formatLocalTime } from '@/lib/time';
 import { AuctionStatusBadge } from './components/AuctionStatusBadge';
@@ -15,7 +20,12 @@ import {
   resolveAuctionHasBids,
   resolveLeadingBidderId,
 } from './utils/auctionHelpers';
-import { AppImage, ErrorState, Skeleton } from '@/components/common';
+import {
+  AppImage,
+  ErrorState,
+  SellerInfoCard,
+  Skeleton,
+} from '@/components/common';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -23,6 +33,7 @@ import {
   ExternalLink,
   RefreshCw,
   ShieldCheck,
+  Tag,
   Trophy,
   UserCheck,
 } from 'lucide-react';
@@ -43,6 +54,9 @@ export const AuctionDetailPage: React.FC = () => {
     page: 1,
     pageSize: 10,
   });
+
+  const { data: product } = useProduct(auction?.productId);
+  const { data: publicSeller } = usePublicUser(auction?.sellerId);
 
   const {
     isPriceUpdated,
@@ -227,22 +241,38 @@ export const AuctionDetailPage: React.FC = () => {
 
       {/* Asymmetric 7/5 Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column (7 cols): Gallery, Session Metadata & Bid History */}
+        {/* Left Column (7 cols): Gallery, Session Metadata, Seller Card, Details & Bid History */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="aspect-[4/3] bg-stone border border-hairline rounded-lg overflow-hidden">
-            <AppImage
-              src={auction.productThumbnail}
-              alt={auction.productTitle ?? 'Sản phẩm đấu giá'}
-              variant="product"
-              loading="eager"
-              className="w-full h-full object-cover"
+          {product?.images && product.images.length > 0 ? (
+            <ProductGallery
+              images={product.images}
+              productTitle={product.title ?? auction.productTitle ?? undefined}
             />
-          </div>
+          ) : (
+            <div className="aspect-[4/3] bg-stone border border-hairline rounded-lg overflow-hidden">
+              <AppImage
+                src={auction.productThumbnail}
+                alt={auction.productTitle ?? 'Sản phẩm đấu giá'}
+                variant="product"
+                loading="eager"
+                className="w-full h-full object-cover"
+              />
+            </div>
+          )}
 
           <div className="bg-surface border border-hairline rounded-lg p-6 space-y-5">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <AuctionStatusBadge status={auction.status} size="sm" />
+                {product?.condition && (
+                  <ConditionBadge condition={product.condition} size="sm" />
+                )}
+                {product?.category?.name && (
+                  <span className="inline-flex items-center gap-1 text-xs text-ink font-medium bg-stone border border-hairline px-2 py-0.5 rounded">
+                    <Tag className="h-3 w-3 text-muted stroke-[1.5]" />
+                    {product.category.name}
+                  </span>
+                )}
                 <span className="num text-xs text-muted bg-canvas border border-hairline px-2 py-0.5 rounded">
                   #{auction.id.slice(0, 8)}
                 </span>
@@ -265,8 +295,9 @@ export const AuctionDetailPage: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between py-2 border-b border-hairline">
                   <dt className="text-muted">Người bán</dt>
-                  <dd className="font-medium text-ink">
-                    {maskBidderId(auction.sellerId, currentUser?.id)}
+                  <dd className="font-medium text-ink truncate max-w-[180px]">
+                    {publicSeller?.name ??
+                      maskBidderId(auction.sellerId, currentUser?.id)}
                     {isSeller ? ' (Bạn)' : ''}
                   </dd>
                 </div>
@@ -288,19 +319,36 @@ export const AuctionDetailPage: React.FC = () => {
                 </div>
               </dl>
             </div>
+          </div>
 
-            {auction.productId && (
-              <div className="pt-3 border-t border-hairline">
+          <SellerInfoCard
+            sellerId={auction.sellerId}
+            currentUserId={currentUser?.id}
+            compact
+          />
+
+          {product ? (
+            <ProductDetailsTabs
+              product={product}
+              mode="compact"
+              hideCompactTitle
+            />
+          ) : (
+            auction.productId && (
+              <div className="bg-surface border border-hairline rounded-lg p-5 flex items-center justify-between gap-3">
+                <span className="text-xs text-muted">
+                  Xem đầy đủ mô tả, thông số và thông tin chi tiết sản phẩm.
+                </span>
                 <Link
                   to={`/products/${auction.productId}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-vermilion hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-vermilion hover:underline shrink-0"
                 >
-                  <span>Xem trang chi tiết sản phẩm</span>
+                  <span>Xem chi tiết sản phẩm</span>
                   <ExternalLink className="h-3.5 w-3.5 stroke-[1.5]" />
                 </Link>
               </div>
-            )}
-          </div>
+            )
+          )}
 
           <BidHistoryList
             auctionId={auction.id}

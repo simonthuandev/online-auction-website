@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useProduct } from './hooks/useProducts';
 import { useAppSelector } from '@/store';
 import { ProductGallery } from './components/ProductGallery';
+import { ProductDetailsTabs } from './components/ProductDetailsTabs';
 import { StatusBadge } from './components/StatusBadge';
 import { ConditionBadge } from './components/ConditionBadge';
 import { ApiError } from '@/api/client';
-import { ErrorState, Skeleton } from '@/components/common';
+import { ErrorState, SellerInfoCard, Skeleton } from '@/components/common';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -30,6 +31,15 @@ export const ProductDetailPage: React.FC = () => {
   )?.toastMessage;
 
   const { data: product, isLoading, isError, error, refetch } = useProduct(id);
+  const initialDetailsTab =
+    location.hash === '#appraisal' ? 'appraisal' : 'description';
+
+  useEffect(() => {
+    if (location.hash === '#appraisal' && product?.appraisal?.documentUrl) {
+      const el = document.getElementById('product-details-tabs');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [location.hash, product?.appraisal?.documentUrl]);
 
   const errorStatus =
     error instanceof ApiError
@@ -197,14 +207,17 @@ export const ProductDetailPage: React.FC = () => {
             </h1>
           </div>
 
-          <div className="bg-surface border border-hairline rounded-lg p-5 sm:p-6 space-y-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Mô tả chi tiết sản phẩm
-            </h2>
-            <div className="text-sm text-ink whitespace-pre-line leading-relaxed">
-              {product.description || 'Chưa có mô tả cho sản phẩm này.'}
-            </div>
-          </div>
+          <ProductDetailsTabs
+            product={product}
+            mode="full"
+            initialTab={initialDetailsTab}
+          />
+
+          <SellerInfoCard
+            sellerId={product.sellerId}
+            currentUserId={user?.id}
+            compact
+          />
 
           <div className="bg-stone/70 border border-hairline rounded-lg p-5 space-y-3 text-xs text-muted">
             <div className="flex items-start gap-2.5">

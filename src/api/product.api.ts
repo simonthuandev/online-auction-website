@@ -1,7 +1,9 @@
 import { apiClient } from './client.ts';
 import type {
   Product,
+  ProductAppraisal,
   ProductPage,
+  ProductSpecification,
   CategoryPage,
   ProductStatus,
   ProductCondition,
@@ -18,6 +20,8 @@ export interface CreateProductInput {
   description: string;
   condition?: ProductCondition;
   images?: ProductImageInput[];
+  specifications?: ProductSpecification[];
+  appraisal?: ProductAppraisal | null;
 }
 
 export interface UpdateProductInput {
@@ -27,6 +31,8 @@ export interface UpdateProductInput {
   condition?: ProductCondition;
   images?: ProductImageInput[];
   status?: 'DRAFT' | 'READY';
+  specifications?: ProductSpecification[];
+  appraisal?: ProductAppraisal | null;
 }
 
 export interface DeleteProductResponse {
@@ -39,6 +45,7 @@ export interface ProductListParams {
   categoryId?: string;
   status?: ProductStatus | string;
   search?: string;
+  sellerId?: string;
 }
 
 export interface CategoryListParams {
