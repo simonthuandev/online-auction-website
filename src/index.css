@@ -24,7 +24,6 @@
   --color-danger-soft: #FEF2F2;
   --color-danger-border: #FECACA;
 
-  --color-vermilion: #D9381E;
   --color-emerald: #10B981;
   --color-emerald-strong: #047857;
   --color-emerald-soft: #ECFDF5;
@@ -65,22 +64,6 @@
   h1, h2, h3, h4 {
     font-family: var(--font-display);
   }
-}
-
-/* Scoped legacy warm palette preserving /login and /register until dedicated Auth redesign */
-.theme-legacy-warm {
-  --color-canvas: #F7F6F2;
-  --color-surface: #FFFFFF;
-  --color-stone: #EFECE6;
-  --color-ink: #141413;
-  --color-muted: #5C5C58;
-  --color-hairline: #E2DFD7;
-  --color-vermilion: #D9381E;
-  --color-emerald: #15803D;
-  --color-amber: #B45309;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-family: var(--font-sans);
-  font-size: 15px;
 }
 
 .num {

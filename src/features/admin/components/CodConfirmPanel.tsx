@@ -48,6 +48,9 @@ interface LookupResult {
   order: Order | null;
 }
 
+const formatShortUuid = (uuid: string): string =>
+  uuid.length > 16 ? `${uuid.slice(0, 8)}…${uuid.slice(-6)}` : uuid;
+
 export const CodConfirmPanel: React.FC = () => {
   const [statusTab, setStatusTab] = useState<CodStatusTab>('PENDING');
   const [page, setPage] = useState(1);
@@ -299,11 +302,11 @@ export const CodConfirmPanel: React.FC = () => {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-surface-low border-b border-hairline text-xs font-semibold text-muted">
-                  <th className="py-3 px-4">Mã đơn hàng / GD</th>
-                  <th className="py-3 px-4 text-right">Số tiền (100%)</th>
-                  <th className="py-3 px-4">Trạng thái</th>
-                  <th className="py-3 px-4">Thời gian</th>
-                  <th className="py-3 px-4 text-right">Thao tác</th>
+                  <th className="py-3 px-3.5">Mã đơn hàng / GD</th>
+                  <th className="py-3 px-3.5 text-right">Số tiền (100%)</th>
+                  <th className="py-3 px-3.5">Trạng thái</th>
+                  <th className="py-3 px-3.5">Thời gian</th>
+                  <th className="py-3 px-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
@@ -418,15 +421,15 @@ export const CodConfirmPanel: React.FC = () => {
             }`}
           >
             {/* Desktop Table */}
-            <div className="hidden lg:block overflow-x-auto">
+            <div className="hidden xl:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-surface-low border-b border-hairline text-xs font-semibold text-muted">
-                    <th className="py-3 px-4">Mã đơn hàng / Mã giao dịch</th>
-                    <th className="py-3 px-4 text-right">Số tiền (100%)</th>
-                    <th className="py-3 px-4">Trạng thái</th>
-                    <th className="py-3 px-4">Thời gian</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                    <th className="py-3 px-3.5">Mã đơn hàng / Mã giao dịch</th>
+                    <th className="py-3 px-3.5 text-right">Số tiền (100%)</th>
+                    <th className="py-3 px-3.5">Trạng thái</th>
+                    <th className="py-3 px-3.5">Thời gian</th>
+                    <th className="py-3 px-3.5 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -438,11 +441,14 @@ export const CodConfirmPanel: React.FC = () => {
                         key={item.id}
                         className="hover:bg-canvas/60 transition-colors"
                       >
-                        <td className="py-3.5 px-4 space-y-1">
+                        <td className="py-3.5 px-3.5 space-y-1 whitespace-nowrap">
                           <div className="flex items-center gap-1.5 text-xs">
                             <span className="text-muted">Đơn:</span>
-                            <span className="num font-semibold text-ink">
-                              {item.orderId}
+                            <span
+                              title={item.orderId}
+                              className="num font-semibold text-ink"
+                            >
+                              {formatShortUuid(item.orderId)}
                             </span>
                             <button
                               type="button"
@@ -452,12 +458,14 @@ export const CodConfirmPanel: React.FC = () => {
                               aria-label={`Sao chép mã đơn hàng ${item.orderId}`}
                               className="text-muted hover:text-ink transition-colors"
                             >
-                              <Copy className="h-3 w-3 stroke-[1.5]" />
+                              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                             </button>
                           </div>
-                          <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                          <div className="flex items-center gap-1.5 text-xs text-muted">
                             <span>GD:</span>
-                            <span className="num">{item.id}</span>
+                            <span title={item.id} className="num">
+                              {formatShortUuid(item.id)}
+                            </span>
                             <button
                               type="button"
                               onClick={() =>
@@ -466,12 +474,12 @@ export const CodConfirmPanel: React.FC = () => {
                               aria-label={`Sao chép mã giao dịch ${item.id}`}
                               className="hover:text-ink transition-colors"
                             >
-                              <Copy className="h-3 w-3 stroke-[1.5]" />
+                              <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                             </button>
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
                           <span
                             className={`num text-sm font-bold ${
                               isPending ? 'text-primary' : 'text-ink'
@@ -481,8 +489,8 @@ export const CodConfirmPanel: React.FC = () => {
                           </span>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
+                        <td className="py-3.5 px-3.5 whitespace-nowrap">
+                          <div className="flex flex-col items-start gap-1">
                             <StatusBadge domain="paymentMethod" status="COD" />
                             <StatusBadge
                               domain="payment"
@@ -492,7 +500,7 @@ export const CodConfirmPanel: React.FC = () => {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 text-xs text-muted space-y-1 whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-xs text-muted space-y-1 whitespace-nowrap">
                           <div>
                             Tạo:{' '}
                             <span className="num text-ink">
@@ -517,7 +525,7 @@ export const CodConfirmPanel: React.FC = () => {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
                           {isPending ? (
                             <button
                               type="button"
@@ -545,8 +553,8 @@ export const CodConfirmPanel: React.FC = () => {
               </table>
             </div>
 
-            {/* Mobile Cards */}
-            <div className="lg:hidden divide-y divide-hairline">
+            {/* Compact / Tablet & Mobile Cards */}
+            <div className="xl:hidden divide-y divide-hairline">
               {items.map((item) => {
                 const isPending = item.status === 'PENDING';
                 return (

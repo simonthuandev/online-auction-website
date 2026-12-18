@@ -46,17 +46,17 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
       type="button"
       onClick={() => void handleClick()}
       disabled={disabled || isRedirecting}
-      className="w-full h-11 rounded-lg bg-surface border border-hairline hover:border-ink text-ink text-sm font-semibold inline-flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="w-full h-12 rounded-xl bg-surface-low hover:bg-surface-container border border-hairline hover:border-primary/40 text-ink text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-3 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
     >
       {isRedirecting ? (
         <>
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           <span>Đang chuyển đến Google...</span>
         </>
       ) : (
         <>
           <svg
-            className="h-4 w-4 shrink-0"
+            className="h-5 w-5 shrink-0"
             viewBox="0 0 24 24"
             aria-hidden="true"
           >

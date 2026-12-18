@@ -93,16 +93,34 @@ export const ProductDetailsTabs: React.FC<ProductDetailsTabsProps> = ({
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
                   Thông số chi tiết
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                  className={
+                    isCompact
+                      ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5'
+                      : 'grid grid-cols-1 gap-2'
+                  }
+                >
                   {visibleSpecs.map((spec, idx) => (
                     <div
                       key={`${spec.label}-${idx}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-surface-low border border-hairline text-xs sm:text-sm"
+                      className={`flex gap-3 px-4 py-3 rounded-xl bg-surface-low border border-hairline text-xs sm:text-sm ${
+                        isCompact
+                          ? 'items-center justify-between'
+                          : 'items-start justify-between gap-4'
+                      }`}
                     >
-                      <span className="text-muted shrink-0 max-w-[46%] truncate">
+                      <span
+                        className={`text-muted shrink-0 ${
+                          isCompact ? 'max-w-[46%] truncate' : 'max-w-[42%] break-words'
+                        }`}
+                      >
                         {spec.label}
                       </span>
-                      <span className="font-bold text-ink text-right truncate">
+                      <span
+                        className={`font-bold text-ink text-right ${
+                          isCompact ? 'truncate' : 'min-w-0 flex-1 break-words'
+                        }`}
+                      >
                         {spec.value}
                       </span>
                     </div>

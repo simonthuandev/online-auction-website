@@ -130,7 +130,7 @@ export const AdminLayout: React.FC = () => {
         </aside>
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-          <div className="max-w-[1080px] mx-auto">
+          <div className="max-w-[1280px] mx-auto">
             <Outlet />
           </div>
         </main>

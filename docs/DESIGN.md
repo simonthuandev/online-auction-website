@@ -49,8 +49,8 @@ Use these semantic Tailwind tokens in Web (`src/index.css` `@theme`) and map cle
 
 > **Important Role Separation:** Never mix `primary` (`#2563EB`) and `danger-strong` (`#DC2626`). Primary CTAs & pricing belong to `primary`; Live status badges, urgent timers, unread counts, and errors/destructive actions belong to `danger`/`danger-strong`.
 
-### 2.1 Scoped Legacy Auth Isolation (Temporary)
-- `/login` and `/register` temporarily retain the original warm palette (`#F7F6F2` / `#141413` / `#D9381E`) via `.theme-legacy-warm` on `AuthLayout.tsx` until a dedicated Auth redesign phase. Do not use `vermilion` anywhere outside `.theme-legacy-warm`.
+### 2.1 Auth Pages Alignment (100% Auction Trust)
+- `/login` and `/register` now use the **Auction Trust** palette and typography (`#0F172A` Dark Navy showcase column on the left, clean `#FFFFFF` surface form column on the right with `#EFF4FF` inputs and `#2563EB` primary CTA). Legacy `.theme-legacy-warm` and `vermilion` have been retired.
 
 ---
 
@@ -90,7 +90,7 @@ Use these semantic Tailwind tokens in Web (`src/index.css` `@theme`) and map cle
   - Left 7 cols: `ProductGallery` (`rounded-2xl`), Product Title + Metadata Card, `SellerInfoCard`, `ProductDetailsTabs` (`compact` with Markdown + 2-col specs in `bg-surface-low` + optional Appraisal Viewer).
   - Right 5 cols (`lg:sticky lg:top-24`, `rounded-2xl shadow-md`): Live header, Amber Countdown Hero Box (`bg-amber-soft`, 3 large blocks `HH : MM : SS`), oversized Current Bid (`text-3xl sm:text-4xl font-extrabold text-primary num`), 2-col Start/Increment `bg-surface-low` tiles, Leading-Bidder banner (`bg-emerald-soft` + locked CTA), `BidBox` with `-` / `+` `BigInt` increment stepper + quick-step pills + `h-12 bg-primary` CTA, and **embedded scrollable `BidHistoryList`** (`max-h-[340px]`) directly below.
 - **Order Detail (`/orders/:id`, 7/5 Grid):**
-  - 4-step DB-aligned `<OrderProgressStepper />` across top (*1. Thắng đấu giá & Tạo đơn → 2. Chờ thanh toán → 3. Đã thanh toán → 4. Hoàn tất đơn hàng*, or 2-step cancelled branch when `CANCELLED`).
+  - 3-step MVP-aligned `<OrderProgressStepper />` across top (*1. Thắng đấu giá → 2. Chờ thanh toán → 3. Đã thanh toán & Hoàn tất*, or 2-step cancelled branch when `CANCELLED`).
   - Left 7 cols: Winning Item card, Payment Summary (`text-2xl sm:text-3xl font-extrabold text-primary num`), Order Metadata tiles (`bg-surface-low`).
   - Right 5 cols: `PaymentPanel` with radio selection cards (`border-2 border-primary bg-surface-low` when active), COD confirmation modal, and VNPay retry flow.
 - **User Profile (`/profile`):**

@@ -7,7 +7,16 @@ import { useAppSelector } from '@/store';
 import { getSafeRedirectUrl } from '@/lib/redirect';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { mapAuthErrorMessage } from './utils/googleOAuth';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  AlertCircle,
+  UserPlus,
+  User,
+  Mail,
+  Lock,
+  ArrowRight,
+} from 'lucide-react';
 import type { RegisterInput } from '@/api/auth.api';
 
 interface RegisterFormValues extends RegisterInput {
@@ -85,119 +94,127 @@ export const RegisterPage: React.FC = () => {
   const isLoading = isSubmitting || registerMutation.isPending;
 
   return (
-    <div className="w-full max-w-[440px] mx-auto bg-surface border border-hairline rounded-lg p-6 sm:p-8">
-      {/* Mode Tabs */}
-      <div
-        className="grid grid-cols-2 gap-1 bg-canvas p-1 rounded-lg border border-hairline mb-6"
-        role="tablist"
-      >
-        <Link
-          to={
-            redirectParam
-              ? `/login?redirect=${encodeURIComponent(redirectParam)}`
-              : '/login'
-          }
-          role="tab"
-          aria-selected="false"
-          className="h-9 rounded-md text-sm font-medium text-muted hover:text-ink flex items-center justify-center transition-colors"
-        >
-          Đăng nhập
-        </Link>
-        <span
-          role="tab"
-          aria-selected="true"
-          className="h-9 rounded-md text-sm font-semibold bg-surface text-ink border border-hairline flex items-center justify-center"
-        >
-          Đăng ký
-        </span>
+    <div className="w-full max-w-[440px] mx-auto space-y-6">
+      {/* Header */}
+      <div className="space-y-2">
+        <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+          <UserPlus className="h-4 w-4 stroke-[2]" />
+          <span>Tạo tài khoản thành viên</span>
+        </div>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-ink">
+          Tạo tài khoản mới
+        </h1>
+        <p className="text-sm sm:text-base text-muted leading-relaxed">
+          Đăng ký tài khoản để bắt đầu đặt giá trên AuctionHub.
+        </p>
       </div>
 
       {/* Server Error Alert */}
       {serverError && (
         <div
-          className="mb-5 p-3 rounded-lg bg-vermilion/5 border border-vermilion/30 text-vermilion text-xs sm:text-sm flex items-start gap-2.5"
+          className="p-3.5 rounded-xl bg-danger-soft border border-danger-border text-danger-strong text-sm flex items-start gap-2.5"
           role="alert"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 stroke-[1.5]" />
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 stroke-[1.75]" />
           <span>{serverError}</span>
         </div>
       )}
 
+      {/* Google OAuth */}
+      <GoogleSignInButton redirectTo={safeDestination} disabled={isLoading} />
+
+      <div className="flex items-center gap-3">
+        <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
+        <span className="text-xs sm:text-sm font-medium text-muted">
+          Hoặc đăng ký bằng Email
+        </span>
+        <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
+      </div>
+
       {/* Register Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <div>
-          <h1 className="text-xl font-bold tracking-[-0.01em] text-ink">
-            Tạo tài khoản mới
-          </h1>
-          <p className="text-sm text-muted mt-1">
-            Đăng ký tài khoản để bắt đầu đặt giá trên AuctionHub.
-          </p>
-        </div>
-
         <div className="space-y-1.5">
-          <label htmlFor="name" className="block text-sm font-medium text-ink">
-            Họ và tên <span className="text-vermilion">*</span>
+          <label
+            htmlFor="name"
+            className="block text-sm font-semibold text-ink"
+          >
+            Họ và tên <span className="text-danger-strong">*</span>
           </label>
-          <input
-            id="name"
-            type="text"
-            autoComplete="name"
-            autoFocus
-            placeholder="Nguyễn Văn A"
-            disabled={isLoading}
-            className={`w-full h-11 px-3.5 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted focus:outline-none transition-colors ${
-              errors.name
-                ? 'border-vermilion focus:border-vermilion'
-                : 'border-hairline focus:border-ink'
-            } disabled:bg-stone disabled:cursor-not-allowed`}
-            {...register('name', {
-              required: 'Vui lòng nhập họ và tên',
-              validate: (val) => {
-                const trimmed = val.trim();
-                if (!trimmed) return 'Họ và tên không được để trống';
-                if (trimmed.length > 100) return 'Họ và tên tối đa 100 ký tự';
-                return true;
-              },
-            })}
-          />
+          <div className="relative">
+            <User
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle stroke-[1.75]"
+              aria-hidden="true"
+            />
+            <input
+              id="name"
+              type="text"
+              autoComplete="name"
+              autoFocus
+              placeholder="Nguyễn Văn A"
+              disabled={isLoading}
+              className={`w-full h-12 pl-11 pr-4 rounded-xl bg-surface-low focus:bg-surface border text-sm sm:text-base text-ink placeholder:text-subtle focus:outline-none transition-colors ${
+                errors.name
+                  ? 'border-danger focus:border-danger'
+                  : 'border-hairline focus:border-primary'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
+              {...register('name', {
+                required: 'Vui lòng nhập họ và tên',
+                validate: (val) => {
+                  const trimmed = val.trim();
+                  if (!trimmed) return 'Họ và tên không được để trống';
+                  if (trimmed.length > 100) return 'Họ và tên tối đa 100 ký tự';
+                  return true;
+                },
+              })}
+            />
+          </div>
           {errors.name && (
-            <p className="text-xs text-vermilion flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+            <p className="text-xs sm:text-sm text-danger-strong flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 stroke-[1.75]" />
               <span>{errors.name.message}</span>
             </p>
           )}
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="email" className="block text-sm font-medium text-ink">
-            Email <span className="text-vermilion">*</span>
+          <label
+            htmlFor="email"
+            className="block text-sm font-semibold text-ink"
+          >
+            Địa chỉ Email <span className="text-danger-strong">*</span>
           </label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="name@example.com"
-            disabled={isLoading}
-            className={`w-full h-11 px-3.5 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted focus:outline-none transition-colors ${
-              errors.email
-                ? 'border-vermilion focus:border-vermilion'
-                : 'border-hairline focus:border-ink'
-            } disabled:bg-stone disabled:cursor-not-allowed`}
-            {...register('email', {
-              required: 'Vui lòng nhập địa chỉ email',
-              maxLength: {
-                value: 254,
-                message: 'Email tối đa 254 ký tự',
-              },
-              pattern: {
-                value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: 'Địa chỉ email không đúng định dạng',
-              },
-            })}
-          />
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle stroke-[1.75]"
+              aria-hidden="true"
+            />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="name@example.com"
+              disabled={isLoading}
+              className={`w-full h-12 pl-11 pr-4 rounded-xl bg-surface-low focus:bg-surface border text-sm sm:text-base text-ink placeholder:text-subtle focus:outline-none transition-colors ${
+                errors.email
+                  ? 'border-danger focus:border-danger'
+                  : 'border-hairline focus:border-primary'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
+              {...register('email', {
+                required: 'Vui lòng nhập địa chỉ email',
+                maxLength: {
+                  value: 254,
+                  message: 'Email tối đa 254 ký tự',
+                },
+                pattern: {
+                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                  message: 'Địa chỉ email không đúng định dạng',
+                },
+              })}
+            />
+          </div>
           {errors.email && (
-            <p className="text-xs text-vermilion flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+            <p className="text-xs sm:text-sm text-danger-strong flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 stroke-[1.75]" />
               <span>{errors.email.message}</span>
             </p>
           )}
@@ -206,22 +223,26 @@ export const RegisterPage: React.FC = () => {
         <div className="space-y-1.5">
           <label
             htmlFor="password"
-            className="block text-sm font-medium text-ink"
+            className="block text-sm font-semibold text-ink"
           >
-            Mật khẩu <span className="text-vermilion">*</span>
+            Mật khẩu <span className="text-danger-strong">*</span>
           </label>
           <div className="relative">
+            <Lock
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle stroke-[1.75]"
+              aria-hidden="true"
+            />
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
               placeholder="Tối thiểu 8 ký tự"
               disabled={isLoading}
-              className={`w-full h-11 pl-3.5 pr-11 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted focus:outline-none transition-colors ${
+              className={`w-full h-12 pl-11 pr-12 rounded-xl bg-surface-low focus:bg-surface border text-sm sm:text-base text-ink placeholder:text-subtle focus:outline-none transition-colors ${
                 errors.password
-                  ? 'border-vermilion focus:border-vermilion'
-                  : 'border-hairline focus:border-ink'
-              } disabled:bg-stone disabled:cursor-not-allowed`}
+                  ? 'border-danger focus:border-danger'
+                  : 'border-hairline focus:border-primary'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
               {...register('password', {
                 required: 'Vui lòng nhập mật khẩu',
                 minLength: {
@@ -237,20 +258,20 @@ export const RegisterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-muted hover:text-ink transition-colors"
+              className="absolute right-0 top-0 h-12 w-12 flex items-center justify-center text-muted hover:text-ink transition-colors"
               tabIndex={-1}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             >
               {showPassword ? (
-                <EyeOff className="h-4 w-4 stroke-[1.5]" />
+                <EyeOff className="h-4 w-4 stroke-[1.75]" />
               ) : (
-                <Eye className="h-4 w-4 stroke-[1.5]" />
+                <Eye className="h-4 w-4 stroke-[1.75]" />
               )}
             </button>
           </div>
           {errors.password && (
-            <p className="text-xs text-vermilion flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+            <p className="text-xs sm:text-sm text-danger-strong flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 stroke-[1.75]" />
               <span>{errors.password.message}</span>
             </p>
           )}
@@ -259,22 +280,26 @@ export const RegisterPage: React.FC = () => {
         <div className="space-y-1.5">
           <label
             htmlFor="confirmPassword"
-            className="block text-sm font-medium text-ink"
+            className="block text-sm font-semibold text-ink"
           >
-            Xác nhận mật khẩu <span className="text-vermilion">*</span>
+            Xác nhận mật khẩu <span className="text-danger-strong">*</span>
           </label>
           <div className="relative">
+            <Lock
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle stroke-[1.75]"
+              aria-hidden="true"
+            />
             <input
               id="confirmPassword"
               type={showConfirmPassword ? 'text' : 'password'}
               autoComplete="new-password"
               placeholder="Nhập lại mật khẩu"
               disabled={isLoading}
-              className={`w-full h-11 pl-3.5 pr-11 rounded-lg bg-surface border text-sm text-ink placeholder:text-muted focus:outline-none transition-colors ${
+              className={`w-full h-12 pl-11 pr-12 rounded-xl bg-surface-low focus:bg-surface border text-sm sm:text-base text-ink placeholder:text-subtle focus:outline-none transition-colors ${
                 errors.confirmPassword
-                  ? 'border-vermilion focus:border-vermilion'
-                  : 'border-hairline focus:border-ink'
-              } disabled:bg-stone disabled:cursor-not-allowed`}
+                  ? 'border-danger focus:border-danger'
+                  : 'border-hairline focus:border-primary'
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
               {...register('confirmPassword', {
                 required: 'Vui lòng xác nhận lại mật khẩu',
                 validate: (val) =>
@@ -285,22 +310,22 @@ export const RegisterPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-0 top-0 h-11 w-11 flex items-center justify-center text-muted hover:text-ink transition-colors"
+              className="absolute right-0 top-0 h-12 w-12 flex items-center justify-center text-muted hover:text-ink transition-colors"
               tabIndex={-1}
               aria-label={
                 showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'
               }
             >
               {showConfirmPassword ? (
-                <EyeOff className="h-4 w-4 stroke-[1.5]" />
+                <EyeOff className="h-4 w-4 stroke-[1.75]" />
               ) : (
-                <Eye className="h-4 w-4 stroke-[1.5]" />
+                <Eye className="h-4 w-4 stroke-[1.75]" />
               )}
             </button>
           </div>
           {errors.confirmPassword && (
-            <p className="text-xs text-vermilion flex items-center gap-1">
-              <AlertCircle className="h-3.5 w-3.5 stroke-[1.5]" />
+            <p className="text-xs sm:text-sm text-danger-strong flex items-center gap-1">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 stroke-[1.75]" />
               <span>{errors.confirmPassword.message}</span>
             </p>
           )}
@@ -309,7 +334,7 @@ export const RegisterPage: React.FC = () => {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full h-11 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full h-12 rounded-xl bg-primary hover:bg-primary-hover text-white text-base font-bold shadow-xs inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
         >
           {isLoading ? (
             <>
@@ -317,20 +342,16 @@ export const RegisterPage: React.FC = () => {
               <span>Đang xử lý đăng ký...</span>
             </>
           ) : (
-            <span>Đăng ký tài khoản</span>
+            <>
+              <span>Đăng ký tài khoản</span>
+              <ArrowRight className="h-4 w-4 stroke-[2]" />
+            </>
           )}
         </button>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
-        <span className="text-xs font-medium text-muted">Hoặc</span>
-        <span className="h-px flex-1 bg-hairline" aria-hidden="true" />
-      </div>
-
-      <GoogleSignInButton redirectTo={safeDestination} disabled={isLoading} />
-
-      <div className="mt-6 pt-4 border-t border-hairline text-center text-xs text-muted">
+      {/* Bottom Switch */}
+      <div className="rounded-xl bg-surface-low border border-hairline/70 py-3.5 px-4 text-center text-sm text-muted">
         Đã có tài khoản?{' '}
         <Link
           to={
@@ -338,7 +359,7 @@ export const RegisterPage: React.FC = () => {
               ? `/login?redirect=${encodeURIComponent(redirectParam)}`
               : '/login'
           }
-          className="font-semibold text-vermilion hover:underline"
+          className="font-bold text-primary hover:underline"
         >
           Đăng nhập ngay
         </Link>

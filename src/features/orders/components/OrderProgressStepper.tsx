@@ -2,7 +2,7 @@ import React from 'react';
 import type { Order, Payment } from '@/contracts/api.generated';
 import { formatLocalTime } from '@/lib/time';
 import { resolvePaymentMethod } from '@/features/payments/utils/paymentHelpers';
-import { Check, Clock, CreditCard, PackageCheck, Trophy, X } from 'lucide-react';
+import { Check, Clock, PackageCheck, Trophy, X } from 'lucide-react';
 
 export interface OrderProgressStepperProps {
   order: Order;
@@ -97,29 +97,16 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
         },
         {
           key: 'paid',
-          title: '3. Đã thanh toán',
+          title: '3. Đã thanh toán & Hoàn tất',
           subtitle: isPaidOrCompleted
             ? paymentPaidAt
               ? formatLocalTime(paymentPaidAt)
+              : order.updatedAt
+              ? formatLocalTime(order.updatedAt)
               : 'Hệ thống đã xác nhận thanh toán'
-            : 'Chờ ghi nhận thanh toán',
+            : 'Hoàn tất sau khi xác nhận thanh toán',
           state: isPaidOrCompleted ? 'completed' : 'upcoming',
           icon: isPaidOrCompleted ? (
-            <Check className="h-4 w-4 stroke-[2.5]" />
-          ) : (
-            <CreditCard className="h-4 w-4 stroke-[1.75]" />
-          ),
-        },
-        {
-          key: 'completed',
-          title: '4. Hoàn tất đơn hàng',
-          subtitle: isCompleted
-            ? order.updatedAt
-              ? formatLocalTime(order.updatedAt)
-              : 'Đơn hàng đã hoàn tất'
-            : 'Hoàn tất sau khi xác nhận',
-          state: isCompleted ? 'completed' : 'upcoming',
-          icon: isCompleted ? (
             <Check className="h-4 w-4 stroke-[2.5]" />
           ) : (
             <PackageCheck className="h-4 w-4 stroke-[1.75]" />
@@ -174,7 +161,7 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
 
       <ol
         className={`grid grid-cols-1 gap-4 sm:gap-3 ${
-          isCancelled ? 'sm:grid-cols-2' : 'sm:grid-cols-4'
+          isCancelled ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
         }`}
       >
         {steps.map((step, index) => {
