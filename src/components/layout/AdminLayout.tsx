@@ -124,7 +124,7 @@ export const AdminLayout: React.FC = () => {
               className={navItemClass(isUsersActive)}
             >
               <UserCog className="w-4 h-4 shrink-0 stroke-[1.5]" />
-              <span>Phân quyền người dùng</span>
+              <span>Quản lý người dùng</span>
             </Link>
           </nav>
         </aside>

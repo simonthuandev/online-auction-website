@@ -663,6 +663,105 @@ async function testAuth() {
     mockGoogleServer.close();
   }
 
+  // ----------------------------------------------------
+  // Test 9: Admin User Management API Client (getUsers + updateUserStatus)
+  // ----------------------------------------------------
+  console.log('👉 [9/9] Testing Admin User Management API Client...');
+  let capturedUsersQueryUrl = '';
+  let capturedStatusPatchBody = null;
+
+  const mockAdminUsersServer = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      res.setHeader('Content-Type', 'application/json');
+
+      if (req.url?.startsWith('/api/admin/users?') && req.method === 'GET') {
+        capturedUsersQueryUrl = req.url;
+        res.writeHead(200);
+        res.end(
+          JSON.stringify({
+            items: [
+              {
+                id: '10000000-0000-4000-8000-000000000001',
+                email: 'seller@auction.test',
+                name: 'Nguyễn Người Bán',
+                role: 'SELLER',
+                avatarUrl: null,
+                provider: 'GOOGLE',
+                isActive: true,
+                isEmailVerified: true,
+                createdAt: '2026-12-18T10:00:00.000Z',
+              },
+            ],
+            page: 1,
+            pageSize: 15,
+            total: 1,
+          })
+        );
+        return;
+      }
+
+      if (
+        req.url === '/api/admin/users/10000000-0000-4000-8000-000000000001/status' &&
+        req.method === 'PATCH'
+      ) {
+        capturedStatusPatchBody = JSON.parse(body || '{}');
+        res.writeHead(200);
+        res.end(
+          JSON.stringify({
+            id: '10000000-0000-4000-8000-000000000001',
+            email: 'seller@auction.test',
+            name: 'Nguyễn Người Bán',
+            role: 'SELLER',
+            avatarUrl: null,
+            provider: 'GOOGLE',
+            isActive: Boolean(capturedStatusPatchBody.isActive),
+            isEmailVerified: true,
+            createdAt: '2026-12-18T10:00:00.000Z',
+          })
+        );
+        return;
+      }
+
+      res.writeHead(404);
+      res.end(JSON.stringify({ code: 'NOT_FOUND', message: 'Not found', requestId: 'r404' }));
+    });
+  });
+
+  await new Promise((resolve) => mockAdminUsersServer.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const addr = mockAdminUsersServer.address();
+    const { apiClient } = await import('../src/api/client.ts');
+    const { adminApi } = await import('../src/api/admin.api.ts');
+    apiClient.defaults.baseURL = `http://127.0.0.1:${addr.port}`;
+
+    const usersPage = await adminApi.getUsers({
+      page: 1,
+      pageSize: 15,
+      role: 'SELLER',
+      isActive: 'true',
+      isEmailVerified: 'true',
+      search: 'seller',
+    });
+    assert.strictEqual(usersPage.total, 1);
+    assert.strictEqual(usersPage.items[0].provider, 'GOOGLE');
+    assert.ok(capturedUsersQueryUrl.includes('role=SELLER'));
+    assert.ok(capturedUsersQueryUrl.includes('isActive=true'));
+    assert.ok(capturedUsersQueryUrl.includes('isEmailVerified=true'));
+
+    const bannedUser = await adminApi.updateUserStatus(
+      '10000000-0000-4000-8000-000000000001',
+      false
+    );
+    assert.deepStrictEqual(capturedStatusPatchBody, { isActive: false });
+    assert.strictEqual(bannedUser.isActive, false);
+    console.log('  ✅ Admin user management API client tests passed!\n');
+  } finally {
+    mockAdminUsersServer.close();
+  }
+
   console.log('====================================================');
   console.log('🎉 ALL AUTH & PROFILE TESTS PASSED SUCCESSFULLY!');
   console.log('====================================================');

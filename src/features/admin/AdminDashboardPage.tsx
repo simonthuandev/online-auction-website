@@ -2,13 +2,13 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { CategoryManagementPanel } from './components/CategoryManagementPanel';
 import { CodConfirmPanel } from './components/CodConfirmPanel';
-import { UserRolePanel } from './components/UserRolePanel';
+import { UserManagementPanel } from './components/UserManagementPanel';
 
 /**
- * Admin Console Workspace — strictly 3 MVP modules matching AdminLayout sidebar:
+ * Admin Console Workspace — 3 core modules matching AdminLayout sidebar:
  * 1. /admin & /admin/categories -> Category Management
- * 2. /admin/cod -> COD Cash Collection Confirmation
- * 3. /admin/users -> User Role Assignment
+ * 2. /admin/cod -> COD Cash Collection List & Confirmation
+ * 3. /admin/users -> User Management (list, search, filters, role, ban/unban)
  */
 export const AdminDashboardPage: React.FC = () => {
   const { pathname } = useLocation();
@@ -18,7 +18,7 @@ export const AdminDashboardPage: React.FC = () => {
   }
 
   if (pathname.startsWith('/admin/users')) {
-    return <UserRolePanel />;
+    return <UserManagementPanel />;
   }
 
   return <CategoryManagementPanel />;
