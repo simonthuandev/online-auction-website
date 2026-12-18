@@ -1,3 +1,6 @@
+import type { ProductListParams, ProductSortOption } from '../../../api/product.api.ts';
+import type { ProductCondition } from '../../../contracts/api.generated.ts';
+
 export const PUBLIC_PRODUCT_STATUSES = [
   'READY',
   'RESERVED',
@@ -17,11 +20,27 @@ export const SELLER_PRODUCT_STATUSES = [
 
 export type SellerProductStatus = (typeof SELLER_PRODUCT_STATUSES)[number];
 
+export const PRODUCT_SORT_OPTIONS: ReadonlyArray<{
+  value: ProductSortOption;
+  label: string;
+}> = [
+  { value: 'newest', label: 'Sắp xếp: Mới nhất' },
+  { value: 'oldest', label: 'Sắp xếp: Cũ nhất' },
+  { value: 'title_asc', label: 'Sắp xếp: Tên A → Z' },
+  { value: 'title_desc', label: 'Sắp xếp: Tên Z → A' },
+];
+
+export const PRODUCT_CONDITION_VALUES = ['NEW', 'LIKE_NEW', 'USED'] as const;
+
 export interface ParsedProductFilters {
   page: number;
   pageSize: number;
   categoryId?: string;
   status?: PublicProductStatus;
+  statuses: PublicProductStatus[];
+  condition?: ProductCondition;
+  hasAppraisal?: boolean;
+  sort: ProductSortOption;
   search?: string;
   sellerId?: string;
 }
@@ -73,25 +92,81 @@ function parseProductFilterCommon(searchParams: URLSearchParams): {
 
 /**
  * Parses and sanitizes product list filters from URL query parameters.
- * Guarantees zero crash on malformed inputs and excludes internal statuses (e.g., DRAFT).
+ * Supports multi-status comma-separated lists, condition, hasAppraisal, sort, and excludes DRAFT.
  */
 export function parseProductFilters(
   searchParams: URLSearchParams
 ): ParsedProductFilters {
   const { page, pageSize, categoryId, rawStatus, search, sellerId } =
     parseProductFilterCommon(searchParams);
-  const status =
-    rawStatus && (PUBLIC_PRODUCT_STATUSES as readonly string[]).includes(rawStatus)
-      ? (rawStatus as PublicProductStatus)
+
+  const statuses: PublicProductStatus[] = rawStatus
+    ? Array.from(
+        new Set(
+          rawStatus
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s): s is PublicProductStatus =>
+              (PUBLIC_PRODUCT_STATUSES as readonly string[]).includes(s)
+            )
+        )
+      )
+    : [];
+
+  const status = statuses.length === 1 ? statuses[0] : undefined;
+
+  const rawCondition = searchParams.get('condition')?.trim().toUpperCase();
+  const condition =
+    rawCondition &&
+    (PRODUCT_CONDITION_VALUES as readonly string[]).includes(rawCondition)
+      ? (rawCondition as ProductCondition)
       : undefined;
+
+  const rawAppraisal = searchParams.get('hasAppraisal')?.trim().toLowerCase();
+  const hasAppraisal = rawAppraisal === 'true' ? true : undefined;
+
+  const rawSort = searchParams.get('sort')?.trim();
+  const sort: ProductSortOption = PRODUCT_SORT_OPTIONS.some(
+    (opt) => opt.value === rawSort
+  )
+    ? (rawSort as ProductSortOption)
+    : 'newest';
 
   return {
     page,
     pageSize,
     categoryId,
     status,
+    statuses,
+    condition,
+    hasAppraisal,
+    sort,
     search,
     sellerId,
+  };
+}
+
+/**
+ * Converts parsed UI product filters into clean backend ProductListParams.
+ */
+export function toProductApiParams(
+  filters: ParsedProductFilters
+): ProductListParams {
+  const statusStr =
+    filters.statuses.length > 0
+      ? filters.statuses.join(',')
+      : filters.status;
+
+  return {
+    page: filters.page,
+    pageSize: filters.pageSize,
+    ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+    ...(statusStr ? { status: statusStr } : {}),
+    ...(filters.condition ? { condition: filters.condition } : {}),
+    ...(filters.hasAppraisal ? { hasAppraisal: true } : {}),
+    ...(filters.sort && filters.sort !== 'newest' ? { sort: filters.sort } : {}),
+    ...(filters.search ? { search: filters.search } : {}),
+    ...(filters.sellerId ? { sellerId: filters.sellerId } : {}),
   };
 }
 
@@ -120,7 +195,7 @@ export function parseSellerProductFilters(
 
 /**
  * Builds clean URLSearchParams from a filter object.
- * Omits undefined/empty values.
+ * Omits undefined/empty/default values.
  */
 export function buildProductFilterParams(
   filters: Partial<ParsedProductFilters | ParsedSellerProductFilters>
@@ -136,8 +211,19 @@ export function buildProductFilterParams(
   if (filters.categoryId) {
     params.set('categoryId', filters.categoryId);
   }
-  if (filters.status) {
+  if ('statuses' in filters && filters.statuses && filters.statuses.length > 0) {
+    params.set('status', filters.statuses.join(','));
+  } else if (filters.status) {
     params.set('status', filters.status);
+  }
+  if ('condition' in filters && filters.condition) {
+    params.set('condition', filters.condition);
+  }
+  if ('hasAppraisal' in filters && filters.hasAppraisal) {
+    params.set('hasAppraisal', 'true');
+  }
+  if ('sort' in filters && filters.sort && filters.sort !== 'newest') {
+    params.set('sort', filters.sort);
   }
   if (filters.search && filters.search.trim()) {
     params.set('search', filters.search.trim());

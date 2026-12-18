@@ -19,12 +19,22 @@ export interface CreateAuctionInput {
   endTime: string;
 }
 
+export type AuctionSortOption =
+  | 'newest'
+  | 'ending_soon'
+  | 'starting_soon'
+  | 'price_asc'
+  | 'price_desc';
+
 export interface AuctionListParams {
   page?: number;
   pageSize?: number;
   categoryId?: string;
   status?: AuctionStatus | string;
   search?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  sort?: AuctionSortOption;
 }
 
 export interface SellerAuctionListParams {

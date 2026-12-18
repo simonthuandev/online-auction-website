@@ -21,6 +21,7 @@ async function testProductModule() {
   const {
     parseProductFilters,
     buildProductFilterParams,
+    toProductApiParams,
     PUBLIC_PRODUCT_STATUSES,
   } = await import('../src/features/products/utils/filterHelpers.ts');
 
@@ -249,6 +250,8 @@ async function testProductModule() {
     ],
   };
 
+  let lastProductsQuery = '';
+
   const mockProductServer = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
 
@@ -274,6 +277,7 @@ async function testProductModule() {
 
     // GET /api/products -> list
     if (req.url?.startsWith('/api/products') && req.method === 'GET') {
+      lastProductsQuery = req.url;
       res.writeHead(200);
       res.end(
         JSON.stringify({
@@ -323,7 +327,53 @@ async function testProductModule() {
     assert.strictEqual(listRes.items.length, 1);
     assert.strictEqual(listRes.total, 1);
 
-    console.log('  ✅ Product API calls & 404 handling verified!\n');
+    // 4. Advanced filters & sort forwarding [Batch 5]
+    const advParsed = parseProductFilters(
+      new URLSearchParams(
+        'status=READY,IN_AUCTION,DRAFT,INVALID&condition=LIKE_NEW&hasAppraisal=true&sort=title_asc'
+      )
+    );
+    assert.deepStrictEqual(advParsed.statuses, ['READY', 'IN_AUCTION']);
+    assert.strictEqual(advParsed.status, undefined);
+    assert.strictEqual(advParsed.condition, 'LIKE_NEW');
+    assert.strictEqual(advParsed.hasAppraisal, true);
+    assert.strictEqual(advParsed.sort, 'title_asc');
+
+    const sanitizedAdv = parseProductFilters(
+      new URLSearchParams('condition=BOGUS&hasAppraisal=false&sort=invalid_sort')
+    );
+    assert.strictEqual(sanitizedAdv.condition, undefined);
+    assert.strictEqual(sanitizedAdv.hasAppraisal, undefined);
+    assert.strictEqual(sanitizedAdv.sort, 'newest');
+
+    const advRebuilt = buildProductFilterParams({
+      page: 1,
+      pageSize: 12,
+      statuses: ['READY', 'IN_AUCTION'],
+      condition: 'NEW',
+      hasAppraisal: true,
+      sort: 'oldest',
+    });
+    assert.strictEqual(advRebuilt.get('status'), 'READY,IN_AUCTION');
+    assert.strictEqual(advRebuilt.get('condition'), 'NEW');
+    assert.strictEqual(advRebuilt.get('hasAppraisal'), 'true');
+    assert.strictEqual(advRebuilt.get('sort'), 'oldest');
+
+    const defaultSortParams = buildProductFilterParams({
+      page: 1,
+      pageSize: 12,
+      sort: 'newest',
+    });
+    assert.strictEqual(defaultSortParams.get('sort'), null);
+
+    await productApi.getProducts(toProductApiParams(advParsed));
+    const forwardedUrl = new URL(`http://127.0.0.1${lastProductsQuery}`);
+    assert.strictEqual(forwardedUrl.searchParams.get('status'), 'READY,IN_AUCTION');
+    assert.strictEqual(forwardedUrl.searchParams.get('condition'), 'LIKE_NEW');
+    assert.strictEqual(forwardedUrl.searchParams.get('hasAppraisal'), 'true');
+    assert.strictEqual(forwardedUrl.searchParams.get('sort'), 'title_asc');
+
+    console.log('  ✅ Product API calls, advanced filters, sort & 404 handling verified!\n');
   } finally {
     mockProductServer.close();
   }

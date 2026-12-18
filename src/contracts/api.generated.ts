@@ -792,6 +792,7 @@ export interface components {
             productId: string;
             /** Format: uuid */
             sellerId: string;
+            categoryId?: string | null;
             productTitle: string | null;
             productThumbnail: string | null;
             /** @example 100000 */
@@ -1048,6 +1049,8 @@ export interface components {
             sellerId: string;
             productTitle: string;
             productThumbnail: string | null;
+            /** Format: uuid */
+            categoryId?: string | null;
         };
         CategoryPage: {
             items: components["schemas"]["Category"][];
@@ -1237,6 +1240,9 @@ export interface operations {
                 categoryId?: string;
                 status?: string;
                 search?: string;
+                minPrice?: string;
+                maxPrice?: string;
+                sort?: "newest" | "ending_soon" | "starting_soon" | "price_asc" | "price_desc";
             };
             header?: never;
             path?: never;
@@ -1484,6 +1490,9 @@ export interface operations {
                 categoryId?: string;
                 status?: string;
                 search?: string;
+                minPrice?: string;
+                maxPrice?: string;
+                sort?: "newest" | "ending_soon" | "starting_soon" | "price_asc" | "price_desc";
             };
             header?: never;
             path: {
@@ -1650,6 +1659,9 @@ export interface operations {
                 pageSize?: number;
                 status?: string;
                 search?: string;
+                minPrice?: string;
+                maxPrice?: string;
+                sort?: "newest" | "ending_soon" | "starting_soon" | "price_asc" | "price_desc";
             };
             header?: never;
             path?: never;
@@ -4610,6 +4622,9 @@ export interface operations {
                 status?: string;
                 search?: string;
                 sellerId?: string;
+                condition?: "NEW" | "USED" | "LIKE_NEW";
+                hasAppraisal?: "true" | "false";
+                sort?: "newest" | "oldest" | "title_asc" | "title_desc";
             };
             header?: never;
             path?: never;
@@ -4933,6 +4948,9 @@ export interface operations {
                 status?: string;
                 search?: string;
                 sellerId?: string;
+                condition?: "NEW" | "USED" | "LIKE_NEW";
+                hasAppraisal?: "true" | "false";
+                sort?: "newest" | "oldest" | "title_asc" | "title_desc";
             };
             header?: never;
             path?: never;
