@@ -1,4 +1,8 @@
 import type {
+  AuctionListParams,
+  AuctionSortOption,
+} from '../../../api/auction.api.ts';
+import type {
   AuctionBidUpdatedPayload,
   AuctionStatus,
 } from '../../../contracts/api.generated.ts';
@@ -42,11 +46,28 @@ export const SELLER_AUCTION_STATUSES = [
 ] as const;
 export type SellerAuctionStatus = (typeof SELLER_AUCTION_STATUSES)[number];
 
+export const AUCTION_SORT_OPTIONS: ReadonlyArray<{
+  value: AuctionSortOption;
+  label: string;
+}> = [
+  { value: 'newest', label: 'Sắp xếp: Mới nhất' },
+  { value: 'ending_soon', label: 'Sắp xếp: Sắp kết thúc sớm nhất' },
+  { value: 'starting_soon', label: 'Sắp xếp: Sắp mở sớm nhất' },
+  { value: 'price_asc', label: 'Sắp xếp: Giá thấp → cao' },
+  { value: 'price_desc', label: 'Sắp xếp: Giá cao → thấp' },
+];
+
+const AUCTION_PRICE_REGEX = /^(0|[1-9][0-9]{0,15})$/;
+
 export interface AuctionFilterState {
   page: number;
   pageSize: number;
   status?: PublicAuctionStatus;
   search?: string;
+  categoryId?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  sort: AuctionSortOption;
 }
 
 export interface SellerAuctionFilterState {
@@ -61,6 +82,10 @@ function parseAuctionFilterCommon(searchParams: URLSearchParams): {
   pageSize: number;
   rawStatus?: string;
   search?: string;
+  categoryId?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  sort: AuctionSortOption;
 } {
   const rawPage = parseInt(searchParams.get('page') || '1', 10);
   const page = !isNaN(rawPage) && rawPage > 0 ? rawPage : 1;
@@ -74,15 +99,53 @@ function parseAuctionFilterCommon(searchParams: URLSearchParams): {
   const rawSearch = searchParams.get('search')?.trim();
   const search = rawSearch && rawSearch.length > 0 ? rawSearch : undefined;
 
-  return { page, pageSize, rawStatus, search };
+  const rawCategoryId = searchParams.get('categoryId')?.trim();
+  const categoryId =
+    rawCategoryId && rawCategoryId.length > 0 ? rawCategoryId : undefined;
+
+  const rawMin = searchParams.get('minPrice')?.trim() ?? '';
+  const rawMax = searchParams.get('maxPrice')?.trim() ?? '';
+  let minPrice = AUCTION_PRICE_REGEX.test(rawMin) ? rawMin : undefined;
+  let maxPrice = AUCTION_PRICE_REGEX.test(rawMax) ? rawMax : undefined;
+  if (minPrice && maxPrice && BigInt(minPrice) > BigInt(maxPrice)) {
+    minPrice = undefined;
+    maxPrice = undefined;
+  }
+
+  const rawSort = searchParams.get('sort')?.trim();
+  const sort: AuctionSortOption = AUCTION_SORT_OPTIONS.some(
+    (opt) => opt.value === rawSort
+  )
+    ? (rawSort as AuctionSortOption)
+    : 'newest';
+
+  return {
+    page,
+    pageSize,
+    rawStatus,
+    search,
+    categoryId,
+    minPrice,
+    maxPrice,
+    sort,
+  };
 }
 
 /**
  * Parse and sanitize URL search parameters into valid AuctionFilterState.
- * Prevents invalid/negative page numbers, out-of-range page sizes, and malformed statuses.
+ * Prevents invalid/negative page numbers, out-of-range page sizes, malformed prices, and invalid statuses.
  */
 export function parseAuctionFilters(searchParams: URLSearchParams): AuctionFilterState {
-  const { page, pageSize, rawStatus, search } = parseAuctionFilterCommon(searchParams);
+  const {
+    page,
+    pageSize,
+    rawStatus,
+    search,
+    categoryId,
+    minPrice,
+    maxPrice,
+    sort,
+  } = parseAuctionFilterCommon(searchParams);
   const status =
     rawStatus && (PUBLIC_AUCTION_STATUSES as readonly string[]).includes(rawStatus)
       ? (rawStatus as PublicAuctionStatus)
@@ -93,6 +156,28 @@ export function parseAuctionFilters(searchParams: URLSearchParams): AuctionFilte
     pageSize,
     status,
     search,
+    categoryId,
+    minPrice,
+    maxPrice,
+    sort,
+  };
+}
+
+/**
+ * Converts UI AuctionFilterState to clean backend AuctionListParams.
+ */
+export function toAuctionApiParams(
+  filters: AuctionFilterState
+): AuctionListParams {
+  return {
+    page: filters.page,
+    pageSize: filters.pageSize,
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.search ? { search: filters.search } : {}),
+    ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+    ...(filters.minPrice ? { minPrice: filters.minPrice } : {}),
+    ...(filters.maxPrice ? { maxPrice: filters.maxPrice } : {}),
+    ...(filters.sort && filters.sort !== 'newest' ? { sort: filters.sort } : {}),
   };
 }
 
@@ -121,20 +206,36 @@ export function parseSellerAuctionFilters(
  * Convert AuctionFilterState into a URLSearchParams instance, omitting defaults to keep URLs clean.
  */
 export function buildAuctionFilterParams(
-  filters: AuctionFilterState | SellerAuctionFilterState
+  filters: Partial<AuctionFilterState | SellerAuctionFilterState>
 ): URLSearchParams {
   const params = new URLSearchParams();
 
-  if (filters.page > 1) {
+  if (filters.page && filters.page > 1) {
     params.set('page', filters.page.toString());
   }
 
-  if (filters.pageSize !== 12) {
+  if (filters.pageSize && filters.pageSize !== 12) {
     params.set('pageSize', filters.pageSize.toString());
   }
 
   if (filters.status) {
     params.set('status', filters.status);
+  }
+
+  if ('categoryId' in filters && filters.categoryId) {
+    params.set('categoryId', filters.categoryId);
+  }
+
+  if ('minPrice' in filters && filters.minPrice) {
+    params.set('minPrice', filters.minPrice);
+  }
+
+  if ('maxPrice' in filters && filters.maxPrice) {
+    params.set('maxPrice', filters.maxPrice);
+  }
+
+  if ('sort' in filters && filters.sort && filters.sort !== 'newest') {
+    params.set('sort', filters.sort);
   }
 
   if (filters.search) {

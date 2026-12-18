@@ -1,10 +1,12 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuctions } from './hooks/useAuctions';
+import { useCategories } from '@/features/products/hooks/useProducts';
 import {
   buildAuctionFilterParams,
   parseAuctionFilters,
-  type PublicAuctionStatus,
+  toAuctionApiParams,
+  type AuctionFilterState,
 } from './utils/auctionHelpers';
 import { AuctionCard } from './components/AuctionCard';
 import { AuctionFilters } from './components/AuctionFilters';
@@ -15,6 +17,12 @@ export const AuctionListPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = parseAuctionFilters(searchParams);
+  const apiParams = useMemo(() => toAuctionApiParams(filters), [filters]);
+
+  const { data: categoryData, isLoading: isLoadingCategories } = useCategories({
+    page: 1,
+    pageSize: 100,
+  });
 
   const {
     data: auctionPage,
@@ -23,13 +31,13 @@ export const AuctionListPage: React.FC = () => {
     error,
     refetch,
     isPlaceholderData,
-  } = useAuctions(filters);
+  } = useAuctions(apiParams);
 
   const handleFilterChange = useCallback(
-    (newFilters: { status?: PublicAuctionStatus; search?: string }) => {
+    (updates: Partial<AuctionFilterState>) => {
       const nextParams = buildAuctionFilterParams({
         ...filters,
-        ...newFilters,
+        ...updates,
         page: 1,
       });
       setSearchParams(nextParams);
@@ -53,41 +61,47 @@ export const AuctionListPage: React.FC = () => {
     [filters, setSearchParams]
   );
 
+  const categories = categoryData?.items ?? [];
   const auctions = auctionPage?.items ?? [];
   const total = auctionPage?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / filters.pageSize));
   const currentPage = Math.min(filters.page, totalPages);
 
   return (
-    <div className="space-y-6 sm:space-y-8 pb-12">
-      {/* Editorial Header */}
+    <div className="space-y-6 pb-12">
+      {/* Row 1: Editorial Header (Title & Description + Total Count) */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-1">
+        <div className="space-y-1.5 max-w-2xl">
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted">
             Sàn đấu giá trực tuyến
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-ink">
-            Phiên đấu giá
+            Sàn Đấu Giá Trực Tuyến
           </h1>
+          <p className="text-xs sm:text-sm text-muted leading-relaxed">
+            Theo dõi thời gian đếm ngược theo thời gian thực, lọc nhanh theo
+            danh mục, khoảng giá và tham gia trả giá minh bạch.
+          </p>
         </div>
 
         {!isLoading && !isError && (
-          <div className="text-sm text-muted">
+          <div className="text-sm text-muted shrink-0">
             Tổng cộng:{' '}
             <span className="num font-semibold text-ink">{total}</span> phiên
           </div>
         )}
       </div>
 
-      {/* Filter Toolbar */}
+      {/* Row 2 & 3: Status Tabs + Search / Category / Sort / Price Range */}
       <AuctionFilters
-        selectedStatus={filters.status}
-        searchQuery={filters.search}
+        categories={categories}
+        isLoadingCategories={isLoadingCategories}
+        filters={filters}
         onFilterChange={handleFilterChange}
         onResetFilters={handleResetFilters}
       />
 
-      {/* Main Content */}
+      {/* Row 4: Auction Grid & Pagination */}
       {isLoading ? (
         <div
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"
@@ -107,9 +121,15 @@ export const AuctionListPage: React.FC = () => {
       ) : auctions.length === 0 ? (
         <EmptyState
           title="Không có phiên đấu giá phù hợp"
-          description="Hiện tại không tìm thấy phiên đấu giá nào khớp với bộ lọc hoặc tìm kiếm của bạn."
+          description="Hiện tại không tìm thấy phiên đấu giá nào khớp với bộ lọc hoặc khoảng giá của bạn."
           actionText={
-            filters.status || filters.search ? 'Xóa tất cả bộ lọc' : undefined
+            filters.status ||
+            filters.search ||
+            filters.categoryId ||
+            filters.minPrice ||
+            filters.maxPrice
+              ? 'Xóa tất cả bộ lọc'
+              : undefined
           }
           onAction={handleResetFilters}
         />
