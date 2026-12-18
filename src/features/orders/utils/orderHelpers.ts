@@ -27,23 +27,23 @@ export interface OrderStatusMeta {
 export const ORDER_STATUS_CONFIG: Record<ValidOrderStatus, OrderStatusMeta> = {
   PENDING_PAYMENT: {
     label: 'Chờ thanh toán',
-    className: 'bg-amber/10 text-amber border-amber/20',
+    className: 'bg-amber-soft text-amber-strong border-amber-border',
     dotColor: 'bg-amber',
   },
   PAID: {
     label: 'Đã thanh toán',
-    className: 'bg-emerald/10 text-emerald border-emerald/20',
+    className: 'bg-emerald-soft text-emerald-strong border-emerald-border',
     dotColor: 'bg-emerald',
   },
   COMPLETED: {
     label: 'Hoàn tất',
-    className: 'bg-stone text-ink border-hairline',
-    dotColor: 'bg-ink',
+    className: 'bg-emerald-strong text-white border-emerald-strong',
+    dotColor: 'bg-white',
   },
   CANCELLED: {
     label: 'Đã hủy',
-    className: 'bg-vermilion/10 text-vermilion border-vermilion/20',
-    dotColor: 'bg-vermilion',
+    className: 'bg-danger-soft text-danger-strong border-danger-border',
+    dotColor: 'bg-danger-strong',
   },
 };
 

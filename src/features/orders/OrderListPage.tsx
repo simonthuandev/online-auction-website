@@ -96,11 +96,11 @@ export const OrderListPage: React.FC = () => {
     <div className="space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-ink">
+        <div className="space-y-1.5">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] text-ink">
             Quản lý đơn hàng
           </h1>
-          <p className="text-xs sm:text-sm text-muted">
+          <p className="text-sm sm:text-base text-muted">
             Theo dõi các đơn mua thắng đấu giá và đơn bán sản phẩm của bạn
           </p>
         </div>
@@ -109,10 +109,10 @@ export const OrderListPage: React.FC = () => {
           type="button"
           onClick={() => void refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-60 transition-colors"
         >
           <RefreshCw
-            className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
+            className={`h-4 w-4 stroke-[1.75] ${isFetching ? 'animate-spin' : ''}`}
           />
           Làm mới
         </button>
@@ -121,7 +121,7 @@ export const OrderListPage: React.FC = () => {
       {/* Filter Bar: Status Tabs + Client-side Role Pills */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div
-          className="flex flex-wrap items-center gap-1.5"
+          className="inline-flex flex-wrap items-center gap-1 p-1.5 rounded-xl bg-surface-low border border-hairline"
           role="tablist"
           aria-label="Lọc đơn hàng theo trạng thái"
         >
@@ -130,10 +130,10 @@ export const OrderListPage: React.FC = () => {
             role="tab"
             aria-selected={!filters.status}
             onClick={() => handleStatusChange(undefined)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+            className={`px-4 py-2 rounded-lg text-sm transition-all ${
               !filters.status
-                ? 'bg-ink text-white border-ink'
-                : 'bg-surface text-muted border-hairline hover:border-ink hover:text-ink'
+                ? 'bg-surface text-ink font-bold shadow-xs'
+                : 'text-muted hover:text-ink font-semibold'
             }`}
           >
             Tất cả
@@ -149,10 +149,10 @@ export const OrderListPage: React.FC = () => {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => handleStatusChange(status)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`px-4 py-2 rounded-lg text-sm transition-all ${
                   isSelected
-                    ? 'bg-ink text-white border-ink'
-                    : 'bg-surface text-muted border-hairline hover:border-ink hover:text-ink'
+                    ? 'bg-surface text-ink font-bold shadow-xs'
+                    : 'text-muted hover:text-ink font-semibold'
                 }`}
               >
                 {meta.label}
@@ -173,10 +173,10 @@ export const OrderListPage: React.FC = () => {
                 key={option.value}
                 type="button"
                 onClick={() => setRoleFilter(option.value)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors ${
                   active
-                    ? 'bg-stone text-ink border-ink font-semibold'
-                    : 'bg-surface text-muted border-hairline hover:border-ink hover:text-ink'
+                    ? 'bg-primary-container text-on-primary-container border-primary/25'
+                    : 'bg-surface text-muted border-hairline hover:border-primary/40 hover:text-ink'
                 }`}
               >
                 {option.label}
@@ -264,7 +264,7 @@ export const OrderListPage: React.FC = () => {
       {!isLoading && !isError && filteredOrders.length > 0 && (
         <div className="space-y-4">
           <div
-            className={`bg-surface border border-hairline rounded-lg overflow-hidden transition-opacity ${
+            className={`bg-surface border border-hairline rounded-2xl shadow-xs overflow-hidden transition-opacity ${
               isFetching ? 'opacity-65' : 'opacity-100'
             }`}
           >
@@ -272,12 +272,12 @@ export const OrderListPage: React.FC = () => {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-stone border-b border-hairline text-xs font-semibold text-muted">
-                    <th className="py-3 px-4">Sản phẩm & Mã đơn</th>
-                    <th className="py-3 px-4">Vai trò</th>
-                    <th className="py-3 px-4 text-right">Tổng thanh toán</th>
-                    <th className="py-3 px-4">Trạng thái</th>
-                    <th className="py-3 px-4 text-right">Thao tác</th>
+                  <tr className="bg-surface-low border-b border-hairline text-xs sm:text-sm font-bold text-muted">
+                    <th className="py-3.5 px-5">Sản phẩm &amp; Mã đơn</th>
+                    <th className="py-3.5 px-4">Vai trò</th>
+                    <th className="py-3.5 px-4 text-right">Tổng thanh toán</th>
+                    <th className="py-3.5 px-4">Trạng thái</th>
+                    <th className="py-3.5 px-5 text-right">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-hairline">
@@ -290,24 +290,24 @@ export const OrderListPage: React.FC = () => {
                     return (
                       <tr
                         key={order.id}
-                        className="hover:bg-canvas/60 transition-colors"
+                        className="hover:bg-surface-low/50 transition-colors"
                       >
-                        <td className="py-3.5 px-4">
-                          <div className="flex items-center gap-3 min-w-0">
+                        <td className="py-4 px-5">
+                          <div className="flex items-center gap-3.5 min-w-0">
                             <AppImage
                               src={order.productThumbnail}
                               alt={order.productTitle ?? 'Sản phẩm đấu giá'}
-                              containerClassName="w-16 h-12 rounded border border-hairline shrink-0"
+                              containerClassName="w-16 h-12 rounded-lg border border-hairline bg-surface-low shrink-0"
                             />
                             <div className="min-w-0 space-y-1">
                               <Link
                                 to={`/orders/${order.id}`}
-                                className="block text-sm font-semibold text-ink hover:text-vermilion truncate max-w-[320px] transition-colors"
+                                className="block text-sm sm:text-base font-bold text-ink hover:text-primary truncate max-w-[320px] transition-colors"
                               >
                                 {order.productTitle ?? 'Sản phẩm đấu giá'}
                               </Link>
                               <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                                <span className="num text-[11px]">
+                                <span className="num">
                                   #{order.id.slice(0, 8)}
                                 </span>
                                 <button
@@ -315,12 +315,12 @@ export const OrderListPage: React.FC = () => {
                                   onClick={() => void handleCopyOrderId(order.id)}
                                   title="Sao chép đầy đủ mã đơn hàng"
                                   aria-label={`Sao chép mã đơn hàng ${order.id}`}
-                                  className="inline-flex items-center gap-1 text-[11px] text-muted hover:text-ink transition-colors"
+                                  className="inline-flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors"
                                 >
-                                  <Copy className="h-3 w-3 stroke-[1.5]" />
+                                  <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                                 </button>
                                 {createdAt && (
-                                  <span className="num text-[11px]">
+                                  <span className="num">
                                     • {formatLocalTime(createdAt)}
                                   </span>
                                 )}
@@ -329,32 +329,32 @@ export const OrderListPage: React.FC = () => {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-4 px-4 whitespace-nowrap">
                           <OrderRoleTag order={order} currentUserId={user?.id} />
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                          <span className="num text-sm font-bold text-ink">
+                        <td className="py-4 px-4 text-right whitespace-nowrap">
+                          <span className="num text-base font-extrabold text-primary">
                             {formatOrderAmount(order.totalAmount)}
                           </span>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-4 px-4 whitespace-nowrap">
                           <OrderStatusBadge status={order.status} size="sm" />
                         </td>
 
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-4 px-5 text-right whitespace-nowrap">
                           {needsBuyerPayment ? (
                             <Link
                               to={`/orders/${order.id}`}
-                              className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                              className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-colors"
                             >
-                              Thanh toán COD
+                              Thanh toán đơn
                             </Link>
                           ) : (
                             <Link
                               to={`/orders/${order.id}`}
-                              className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-xs font-medium whitespace-nowrap transition-colors"
+                              className="inline-flex items-center justify-center h-9 px-3.5 rounded-lg border border-outline bg-surface hover:border-primary text-ink text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors"
                             >
                               Xem chi tiết
                             </Link>
@@ -381,7 +381,7 @@ export const OrderListPage: React.FC = () => {
                       <AppImage
                         src={order.productThumbnail}
                         alt={order.productTitle ?? 'Sản phẩm đấu giá'}
-                        containerClassName="w-16 h-12 rounded border border-hairline shrink-0"
+                        containerClassName="w-16 h-12 rounded-lg border border-hairline bg-surface-low shrink-0"
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -390,19 +390,19 @@ export const OrderListPage: React.FC = () => {
                         </div>
                         <Link
                           to={`/orders/${order.id}`}
-                          className="block text-sm font-semibold text-ink hover:text-vermilion truncate"
+                          className="block text-sm sm:text-base font-bold text-ink hover:text-primary truncate"
                         >
                           {order.productTitle ?? 'Sản phẩm đấu giá'}
                         </Link>
-                        <div className="flex items-center gap-2 text-[11px] text-muted">
+                        <div className="flex items-center gap-2 text-xs text-muted">
                           <span className="num">#{order.id.slice(0, 8)}</span>
                           <button
                             type="button"
                             onClick={() => void handleCopyOrderId(order.id)}
                             aria-label={`Sao chép mã đơn hàng ${order.id}`}
-                            className="hover:text-ink transition-colors"
+                            className="hover:text-primary transition-colors"
                           >
-                            <Copy className="h-3 w-3 stroke-[1.5]" />
+                            <Copy className="h-3.5 w-3.5 stroke-[1.5]" />
                           </button>
                           {createdAt && (
                             <span className="num">
@@ -415,10 +415,10 @@ export const OrderListPage: React.FC = () => {
 
                     <div className="flex items-center justify-between gap-3 pt-1">
                       <div>
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-xs text-muted">
                           Tổng thanh toán
                         </span>
-                        <span className="num text-sm font-bold text-ink">
+                        <span className="num text-base font-extrabold text-primary">
                           {formatOrderAmount(order.totalAmount)}
                         </span>
                       </div>
@@ -426,14 +426,14 @@ export const OrderListPage: React.FC = () => {
                       {needsBuyerPayment ? (
                         <Link
                           to={`/orders/${order.id}`}
-                          className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-vermilion hover:bg-vermilion/90 text-white text-xs font-semibold whitespace-nowrap transition-colors"
+                          className="inline-flex items-center justify-center h-10 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-xs sm:text-sm font-bold whitespace-nowrap transition-colors"
                         >
-                          Thanh toán COD
+                          Thanh toán đơn
                         </Link>
                       ) : (
                         <Link
                           to={`/orders/${order.id}`}
-                          className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg border border-hairline bg-surface hover:border-ink text-ink text-xs font-medium whitespace-nowrap transition-colors"
+                          className="inline-flex items-center justify-center h-10 px-4 rounded-xl border border-outline bg-surface hover:border-primary text-ink text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors"
                         >
                           Xem chi tiết
                         </Link>
@@ -448,10 +448,10 @@ export const OrderListPage: React.FC = () => {
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-              <p className="text-xs text-muted">
+              <p className="text-sm text-muted">
                 Trang{' '}
-                <span className="num font-semibold text-ink">{filters.page}</span>{' '}
-                / <span className="num font-semibold text-ink">{totalPages}</span>{' '}
+                <span className="num font-bold text-ink">{filters.page}</span>{' '}
+                / <span className="num font-bold text-ink">{totalPages}</span>{' '}
                 (<span className="num">{total}</span> đơn hàng)
               </p>
 
@@ -460,19 +460,19 @@ export const OrderListPage: React.FC = () => {
                   type="button"
                   onClick={() => handlePageChange(filters.page - 1)}
                   disabled={filters.page <= 1}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-10 px-3.5 rounded-lg border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronLeft className="h-4 w-4 stroke-[1.5]" />
+                  <ChevronLeft className="h-4 w-4 stroke-[1.75]" />
                   Trước
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePageChange(filters.page + 1)}
                   disabled={filters.page >= totalPages}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1 h-10 px-3.5 rounded-lg border border-outline bg-surface text-sm font-semibold text-ink hover:border-primary disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Sau
-                  <ChevronRight className="h-4 w-4 stroke-[1.5]" />
+                  <ChevronRight className="h-4 w-4 stroke-[1.75]" />
                 </button>
               </div>
             </div>

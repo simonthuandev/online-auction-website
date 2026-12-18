@@ -87,22 +87,22 @@ export interface PaymentStatusMeta {
 export const PAYMENT_STATUS_CONFIG: Record<PaymentStatus, PaymentStatusMeta> = {
   PENDING: {
     label: 'Đang chờ xác nhận',
-    className: 'bg-amber/10 text-amber border-amber/20',
+    className: 'bg-amber-soft text-amber-strong border-amber-border',
     description: 'Yêu cầu thanh toán đã được ghi nhận và đang chờ xử lý.',
   },
   SUCCESS: {
     label: 'Thanh toán thành công',
-    className: 'bg-emerald/10 text-emerald border-emerald/20',
+    className: 'bg-emerald-soft text-emerald-strong border-emerald-border',
     description: 'Giao dịch thanh toán đã hoàn tất.',
   },
   FAILED: {
     label: 'Thanh toán thất bại',
-    className: 'bg-vermilion/10 text-vermilion border-vermilion/20',
+    className: 'bg-danger-soft text-danger-strong border-danger-border',
     description: 'Giao dịch không thành công. Bạn có thể thử tạo lại yêu cầu thanh toán.',
   },
   EXPIRED: {
     label: 'Đã hết hạn',
-    className: 'bg-stone text-muted border-hairline',
+    className: 'bg-surface-container text-muted border-outline',
     description: 'Yêu cầu thanh toán đã hết hạn. Bạn có thể tạo yêu cầu thanh toán mới.',
   },
 };
@@ -115,7 +115,7 @@ export function getPaymentStatusMeta(
   }
   return {
     label: status || 'Không xác định',
-    className: 'bg-stone text-muted border-hairline',
+    className: 'bg-surface-low text-muted border-hairline',
     description: 'Trạng thái thanh toán hiện tại.',
   };
 }
