@@ -23,6 +23,7 @@ export interface ParsedProductFilters {
   categoryId?: string;
   status?: PublicProductStatus;
   search?: string;
+  sellerId?: string;
 }
 
 export interface ParsedSellerProductFilters {
@@ -41,6 +42,7 @@ function parseProductFilterCommon(searchParams: URLSearchParams): {
   categoryId?: string;
   rawStatus?: string;
   search?: string;
+  sellerId?: string;
 } {
   const rawPage = searchParams.get('page');
   const parsedPage = rawPage ? parseInt(rawPage, 10) : 1;
@@ -62,7 +64,11 @@ function parseProductFilterCommon(searchParams: URLSearchParams): {
   const rawSearch = searchParams.get('search');
   const search = rawSearch && rawSearch.trim() ? rawSearch.trim() : undefined;
 
-  return { page, pageSize, categoryId, rawStatus, search };
+  const rawSellerId = searchParams.get('sellerId');
+  const sellerId =
+    rawSellerId && rawSellerId.trim() ? rawSellerId.trim() : undefined;
+
+  return { page, pageSize, categoryId, rawStatus, search, sellerId };
 }
 
 /**
@@ -72,7 +78,7 @@ function parseProductFilterCommon(searchParams: URLSearchParams): {
 export function parseProductFilters(
   searchParams: URLSearchParams
 ): ParsedProductFilters {
-  const { page, pageSize, categoryId, rawStatus, search } =
+  const { page, pageSize, categoryId, rawStatus, search, sellerId } =
     parseProductFilterCommon(searchParams);
   const status =
     rawStatus && (PUBLIC_PRODUCT_STATUSES as readonly string[]).includes(rawStatus)
@@ -85,6 +91,7 @@ export function parseProductFilters(
     categoryId,
     status,
     search,
+    sellerId,
   };
 }
 
@@ -134,6 +141,9 @@ export function buildProductFilterParams(
   }
   if (filters.search && filters.search.trim()) {
     params.set('search', filters.search.trim());
+  }
+  if ('sellerId' in filters && filters.sellerId && filters.sellerId.trim()) {
+    params.set('sellerId', filters.sellerId.trim());
   }
 
   return params;

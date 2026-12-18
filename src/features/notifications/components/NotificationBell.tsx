@@ -1,8 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { useAppSelector } from '@/store';
 import type { Notification } from '@/contracts/api.generated';
 import {
+  useDeleteAllNotifications,
+  useDeleteNotification,
+  useMarkAllRead,
   useMarkRead,
   useNotifications,
   useUnreadCount,
@@ -12,14 +16,25 @@ import {
   formatUnreadBadge,
   getNotificationTarget,
 } from '../utils/notificationHelpers';
+import {
+  NOTIFICATION_MUTE_OPTIONS,
+  type NotificationMutePreset,
+  useNotificationToastMute,
+} from '../utils/notificationMute';
+import { ClearNotificationsModal } from './ClearNotificationsModal';
 import { ErrorState, Skeleton, StatusBadge } from '@/components/common';
-import { Bell } from 'lucide-react';
+import { Bell, BellOff, Check, CheckCheck, Trash2 } from 'lucide-react';
 
 export const NotificationBell: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const [isOpen, setIsOpen] = useState(false);
+  const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
+  const [clearModalOpen, setClearModalOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const { muteState, isMuted, statusLabel: muteStatusLabel, setPreset } =
+    useNotificationToastMute();
 
   const { data: unreadCount = 0 } = useUnreadCount(isAuthenticated);
   const {
@@ -30,10 +45,13 @@ export const NotificationBell: React.FC = () => {
     refetch,
   } = useNotifications({ page: 1, pageSize: 8 }, isAuthenticated && isOpen);
   const markReadMutation = useMarkRead();
+  const markAllReadMutation = useMarkAllRead();
+  const deleteMutation = useDeleteNotification();
+  const deleteAllMutation = useDeleteAllNotifications();
 
-  // Close dropdown on outside click or Escape key
+  // Close dropdown and context menu on outside click or Escape key
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen && !isContextMenuOpen) return;
 
     const handleMouseDown = (e: MouseEvent) => {
       if (
@@ -41,12 +59,14 @@ export const NotificationBell: React.FC = () => {
         !containerRef.current.contains(e.target as Node)
       ) {
         setIsOpen(false);
+        setIsContextMenuOpen(false);
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsOpen(false);
+        setIsContextMenuOpen(false);
       }
     };
 
@@ -56,7 +76,7 @@ export const NotificationBell: React.FC = () => {
       document.removeEventListener('mousedown', handleMouseDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, isContextMenuOpen]);
 
   if (!isAuthenticated) {
     return (
@@ -73,6 +93,31 @@ export const NotificationBell: React.FC = () => {
 
   const badgeText = formatUnreadBadge(unreadCount);
   const items = notifPage?.items ?? [];
+  const hasItems = items.length > 0 || (notifPage?.total ?? 0) > 0;
+
+  const isPresetActive = (preset: NotificationMutePreset) => {
+    if (preset === 'off') return !isMuted;
+    if (preset === 'forever') return muteState.mode === 'forever';
+    return (
+      muteState.mode === 'until' && isMuted && muteState.preset === preset
+    );
+  };
+
+  const handleSelectMutePreset = (preset: NotificationMutePreset) => {
+    setPreset(preset);
+    setIsContextMenuOpen(false);
+    if (preset === 'off') {
+      toast.success('Đã bật lại popup thông báo đẩy.');
+    } else if (preset === 'forever') {
+      toast.info('Đã ẩn popup thông báo đẩy cho đến khi bạn bật lại.');
+    } else {
+      const label =
+        NOTIFICATION_MUTE_OPTIONS.find((o) => o.preset === preset)?.label ?? '';
+      toast.info(
+        `Đã ẩn popup thông báo đẩy ${label.toLowerCase()}. Số chuông & hộp thư vẫn cập nhật.`
+      );
+    }
+  };
 
   const handleItemClick = (notification: Notification) => {
     setIsOpen(false);
@@ -88,17 +133,88 @@ export const NotificationBell: React.FC = () => {
     }
   };
 
+  const handleMarkOneRead = (
+    event: React.MouseEvent,
+    notification: Notification
+  ) => {
+    event.stopPropagation();
+    if (notification.isRead) return;
+    markReadMutation.mutate(notification.id, {
+      onError: (err) => {
+        toast.error(err.message || 'Không thể đánh dấu đã đọc.');
+      },
+    });
+  };
+
+  const handleDeleteOne = (event: React.MouseEvent, id: string) => {
+    event.stopPropagation();
+    deleteMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success('Đã xóa thông báo.');
+      },
+      onError: (err) => {
+        toast.error(err.message || 'Không thể xóa thông báo.');
+      },
+    });
+  };
+
+  const handleMarkAllRead = () => {
+    markAllReadMutation.mutate(undefined, {
+      onSuccess: () => {
+        toast.success('Đã đánh dấu tất cả thông báo là đã đọc.');
+      },
+      onError: (err) => {
+        toast.error(err.message || 'Không thể đánh dấu tất cả đã đọc.');
+      },
+    });
+  };
+
+  const handleConfirmDeleteAll = () => {
+    deleteAllMutation.mutate(undefined, {
+      onSuccess: () => {
+        setClearModalOpen(false);
+        toast.success('Đã xóa toàn bộ thông báo.');
+      },
+      onError: (err) => {
+        toast.error(err.message || 'Không thể xóa tất cả thông báo.');
+      },
+    });
+  };
+
   return (
     <div ref={containerRef} className="relative">
       <button
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={() => {
+          setIsContextMenuOpen(false);
+          setIsOpen((prev) => !prev);
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          setIsOpen(false);
+          setIsContextMenuOpen((prev) => !prev);
+        }}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        aria-label={`Thông báo (${unreadCount} chưa đọc)`}
-        className="relative p-2 text-ink hover:text-vermilion hover:bg-canvas rounded-md transition-colors focus:outline-hidden"
+        aria-label={`Thông báo (${unreadCount} chưa đọc${
+          isMuted ? ', đang ẩn popup' : ''
+        })`}
+        title={
+          muteStatusLabel
+            ? `${muteStatusLabel} · Chuột phải để tùy chỉnh`
+            : 'Thông báo · Chuột phải để ẩn popup'
+        }
+        className={`relative p-2 rounded-md transition-colors focus:outline-hidden ${
+          isMuted
+            ? 'text-muted hover:text-ink hover:bg-canvas'
+            : 'text-ink hover:text-vermilion hover:bg-canvas'
+        }`}
       >
-        <Bell className="h-5 w-5 stroke-[1.5]" />
+        {isMuted ? (
+          <BellOff className="h-5 w-5 stroke-[1.5]" />
+        ) : (
+          <Bell className="h-5 w-5 stroke-[1.5]" />
+        )}
         {badgeText && (
           <span className="num absolute top-0.5 right-0 min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full bg-vermilion text-white text-[11px] font-bold leading-none">
             {badgeText}
@@ -106,6 +222,54 @@ export const NotificationBell: React.FC = () => {
         )}
       </button>
 
+      {/* Right-click Context Menu for Toast Mute */}
+      {isContextMenuOpen && (
+        <div
+          className="absolute right-0 mt-2 w-64 bg-surface rounded-lg border border-ink z-[60] py-1.5 overflow-hidden shadow-xs"
+          role="menu"
+          aria-label="Tùy chọn ẩn thông báo đẩy"
+        >
+          <div className="px-3.5 py-2 border-b border-hairline bg-stone/60">
+            <p className="text-xs font-semibold text-ink">
+              Ẩn thông báo đẩy (Popup)
+            </p>
+            <p className="text-[11px] text-muted mt-0.5">
+              Số chuông &amp; hộp thư vẫn cập nhật bình thường.
+            </p>
+          </div>
+
+          <div className="py-1">
+            {NOTIFICATION_MUTE_OPTIONS.map((option, idx) => {
+              const isOffOption = option.preset === 'off';
+              const active = isPresetActive(option.preset);
+
+              return (
+                <React.Fragment key={option.preset}>
+                  {isOffOption && idx > 0 && (
+                    <div className="my-1 border-t border-hairline" />
+                  )}
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={active}
+                    onClick={() => handleSelectMutePreset(option.preset)}
+                    className={`w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors hover:bg-canvas ${
+                      active ? 'font-semibold text-vermilion' : 'text-ink'
+                    }`}
+                  >
+                    <span>{option.label}</span>
+                    {active && (
+                      <Check className="h-3.5 w-3.5 text-vermilion stroke-[1.75]" />
+                    )}
+                  </button>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Main Notification Dropdown */}
       {isOpen && (
         <div
           className="absolute right-0 mt-2 w-80 sm:w-96 bg-surface rounded-lg border border-hairline z-50 overflow-hidden"
@@ -113,22 +277,64 @@ export const NotificationBell: React.FC = () => {
           aria-label="Danh sách thông báo mới nhất"
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-hairline bg-stone/60">
-            <span className="text-sm font-semibold text-ink">
-              Thông báo{' '}
-              {unreadCount > 0 ? (
-                <span className="num text-xs text-muted">
-                  ({unreadCount} chưa đọc)
+          <div className="px-4 py-3 border-b border-hairline bg-stone/60 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-ink">
+                Thông báo{' '}
+                {unreadCount > 0 ? (
+                  <span className="num text-xs text-muted">
+                    ({unreadCount} chưa đọc)
+                  </span>
+                ) : null}
+              </span>
+              <Link
+                to="/notifications"
+                onClick={() => setIsOpen(false)}
+                className="text-xs font-semibold text-vermilion hover:underline"
+              >
+                Xem tất cả
+              </Link>
+            </div>
+
+            {muteStatusLabel && (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-amber/10 border border-amber/25 text-[11px] text-amber">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <BellOff className="h-3 w-3 shrink-0 stroke-[1.5]" />
+                  <span className="truncate">{muteStatusLabel}</span>
                 </span>
-              ) : null}
-            </span>
-            <Link
-              to="/notifications"
-              onClick={() => setIsOpen(false)}
-              className="text-xs font-semibold text-vermilion hover:underline"
-            >
-              Xem tất cả
-            </Link>
+                <button
+                  type="button"
+                  onClick={() => handleSelectMutePreset('off')}
+                  className="font-semibold underline shrink-0 hover:text-ink"
+                >
+                  Bật lại
+                </button>
+              </div>
+            )}
+
+            {(hasItems || unreadCount > 0) && (
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  disabled={unreadCount === 0 || markAllReadMutation.isPending}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-ink hover:text-vermilion disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <CheckCheck className="h-3.5 w-3.5 stroke-[1.5]" />
+                  <span>Đánh dấu tất cả đã đọc</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setClearModalOpen(true)}
+                  disabled={!hasItems || deleteAllMutation.isPending}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-muted hover:text-vermilion disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  <Trash2 className="h-3 w-3 stroke-[1.5]" />
+                  <span>Xóa tất cả</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Content */}
@@ -161,11 +367,18 @@ export const NotificationBell: React.FC = () => {
             {!isLoading &&
               !isError &&
               items.map((item) => (
-                <button
+                <div
                   key={item.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleItemClick(item)}
-                  className={`w-full text-left px-4 py-3 hover:bg-canvas transition-colors flex items-start gap-2.5 focus:outline-hidden ${
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleItemClick(item);
+                    }
+                  }}
+                  className={`group w-full text-left px-4 py-3 hover:bg-canvas transition-colors flex items-start gap-2.5 cursor-pointer focus:outline-hidden focus-visible:bg-canvas ${
                     !item.isRead ? 'bg-vermilion/[0.03]' : 'bg-surface'
                   }`}
                 >
@@ -195,7 +408,31 @@ export const NotificationBell: React.FC = () => {
                       {item.message ?? ''}
                     </p>
                   </div>
-                </button>
+
+                  {/* Per-item quick actions */}
+                  <div className="flex flex-col items-center gap-1 shrink-0 pt-0.5">
+                    {!item.isRead && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleMarkOneRead(e, item)}
+                        title="Đánh dấu đã đọc"
+                        aria-label="Đánh dấu đã đọc"
+                        className="p-1 rounded text-muted hover:text-emerald hover:bg-emerald/10 transition-colors"
+                      >
+                        <Check className="h-3.5 w-3.5 stroke-[1.75]" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteOne(e, item.id)}
+                      title="Xóa thông báo"
+                      aria-label="Xóa thông báo"
+                      className="p-1 rounded text-muted hover:text-vermilion hover:bg-vermilion/10 transition-colors"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                    </button>
+                  </div>
+                </div>
               ))}
           </div>
 
@@ -211,7 +448,13 @@ export const NotificationBell: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ClearNotificationsModal
+        isOpen={clearModalOpen}
+        isSubmitting={deleteAllMutation.isPending}
+        onConfirm={handleConfirmDeleteAll}
+        onClose={() => setClearModalOpen(false)}
+      />
     </div>
   );
 };
-

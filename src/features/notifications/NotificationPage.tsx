@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import type { Notification, NotificationFilterStatus } from '@/contracts/api.generated';
+import type {
+  Notification,
+  NotificationFilterStatus,
+} from '@/contracts/api.generated';
 import { formatLocalTime } from '@/lib/time';
 import { EmptyState, ErrorState, Skeleton } from '@/components/common';
 import {
+  useDeleteAllNotifications,
+  useDeleteNotification,
+  useMarkAllRead,
   useMarkRead,
   useNotifications,
   useUnreadCount,
@@ -16,13 +22,19 @@ import {
   getNotificationTypeMeta,
   parseNotificationFilters,
 } from './utils/notificationHelpers';
+import { useNotificationToastMute } from './utils/notificationMute';
+import { ClearNotificationsModal } from './components/ClearNotificationsModal';
 import {
   AlertCircle,
+  BellOff,
+  Check,
+  CheckCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 
 const FILTER_TABS: Array<{
@@ -38,8 +50,11 @@ export const NotificationPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [clearModalOpen, setClearModalOpen] = useState(false);
 
   const filters = parseNotificationFilters(searchParams);
+  const { isMuted, statusLabel: muteStatusLabel, setPreset } =
+    useNotificationToastMute();
 
   const {
     data: notifPage,
@@ -52,6 +67,9 @@ export const NotificationPage: React.FC = () => {
 
   const { data: unreadCount = 0 } = useUnreadCount(true);
   const markReadMutation = useMarkRead();
+  const markAllReadMutation = useMarkAllRead();
+  const deleteMutation = useDeleteNotification();
+  const deleteAllMutation = useDeleteAllNotifications();
 
   const items = notifPage?.items ?? [];
   const total = notifPage?.total ?? 0;
@@ -102,9 +120,77 @@ export const NotificationPage: React.FC = () => {
     }
   };
 
+  const handleMarkOneRead = (
+    event: React.MouseEvent,
+    notification: Notification
+  ) => {
+    event.stopPropagation();
+    if (notification.isRead) return;
+    setActionError(null);
+    markReadMutation.mutate(notification.id, {
+      onError: (err) => {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Không thể đánh dấu đã đọc. Vui lòng thử lại.';
+        setActionError(msg);
+        toast.error(msg);
+      },
+    });
+  };
+
+  const handleDeleteOne = (event: React.MouseEvent, id: string) => {
+    event.stopPropagation();
+    setActionError(null);
+    deleteMutation.mutate(id, {
+      onSuccess: () => {
+        toast.success('Đã xóa thông báo.');
+      },
+      onError: (err) => {
+        const msg =
+          err instanceof Error ? err.message : 'Không thể xóa thông báo.';
+        setActionError(msg);
+        toast.error(msg);
+      },
+    });
+  };
+
+  const handleMarkAllRead = () => {
+    setActionError(null);
+    markAllReadMutation.mutate(undefined, {
+      onSuccess: () => {
+        toast.success('Đã đánh dấu tất cả thông báo là đã đọc.');
+      },
+      onError: (err) => {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Không thể đánh dấu tất cả đã đọc.';
+        setActionError(msg);
+        toast.error(msg);
+      },
+    });
+  };
+
+  const handleConfirmDeleteAll = () => {
+    setActionError(null);
+    deleteAllMutation.mutate(undefined, {
+      onSuccess: () => {
+        setClearModalOpen(false);
+        toast.success('Đã xóa toàn bộ thông báo.');
+      },
+      onError: (err) => {
+        const msg =
+          err instanceof Error ? err.message : 'Không thể xóa tất cả thông báo.';
+        setActionError(msg);
+        toast.error(msg);
+      },
+    });
+  };
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
-      {/* Header (strictly NO "Đánh dấu tất cả đã đọc" button per MVP guardrail) */}
+      {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-5">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-ink">
@@ -125,21 +211,71 @@ export const NotificationPage: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setActionError(null);
-            void refetch();
-          }}
-          disabled={isFetching}
-          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 stroke-[1.5] ${isFetching ? 'animate-spin' : ''}`}
-          />
-          Làm mới
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleMarkAllRead}
+            disabled={unreadCount === 0 || markAllReadMutation.isPending}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+          >
+            <CheckCheck className="h-3.5 w-3.5 stroke-[1.5]" />
+            <span>Đánh dấu tất cả đã đọc</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setClearModalOpen(true)}
+            disabled={total === 0 || deleteAllMutation.isPending}
+            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-vermilion hover:border-vermilion disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+          >
+            <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+            <span>Xóa tất cả</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActionError(null);
+              void refetch();
+            }}
+            disabled={isFetching}
+            className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-hairline bg-surface text-xs font-medium text-ink hover:border-ink disabled:opacity-60 transition-colors"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 stroke-[1.5] ${
+                isFetching ? 'animate-spin' : ''
+              }`}
+            />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </div>
+
+      {/* Toast Mute Notice Banner */}
+      {isMuted && muteStatusLabel && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-lg bg-amber/10 border border-amber/25 text-xs text-amber"
+          role="status"
+        >
+          <div className="flex items-center gap-2">
+            <BellOff className="h-4 w-4 shrink-0 stroke-[1.5]" />
+            <span>
+              <strong>{muteStatusLabel}.</strong> Thông báo mới vẫn được lưu tại
+              đây và cập nhật trên chuông.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPreset('off');
+              toast.success('Đã bật lại popup thông báo đẩy.');
+            }}
+            className="font-semibold underline hover:text-ink transition-colors"
+          >
+            Bật lại thông báo đẩy
+          </button>
+        </div>
+      )}
 
       {/* Filter Tabs */}
       <div
@@ -168,7 +304,7 @@ export const NotificationPage: React.FC = () => {
         })}
       </div>
 
-      {/* Action Error Alert (e.g. markRead rollback) */}
+      {/* Action Error Alert */}
       {actionError && (
         <div
           className="flex items-center gap-2.5 p-3.5 rounded-lg bg-vermilion/10 border border-vermilion/25 text-xs sm:text-sm text-vermilion"
@@ -222,7 +358,7 @@ export const NotificationPage: React.FC = () => {
         />
       )}
 
-      {/* 4. Notification List (Single flat hairline surface) */}
+      {/* 4. Notification List */}
       {!isLoading && !isError && items.length > 0 && (
         <div className="space-y-4">
           <div
@@ -235,11 +371,18 @@ export const NotificationPage: React.FC = () => {
               const target = getNotificationTarget(item.type, item.metadata);
 
               return (
-                <button
+                <div
                   key={item.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleNotificationClick(item)}
-                  className={`w-full text-left p-4 sm:p-5 transition-colors flex items-start gap-3.5 focus:outline-hidden focus-visible:bg-stone ${
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      handleNotificationClick(item);
+                    }
+                  }}
+                  className={`w-full text-left p-4 sm:p-5 transition-colors flex items-start gap-3.5 cursor-pointer focus:outline-hidden focus-visible:bg-stone ${
                     !item.isRead
                       ? 'bg-stone/50 hover:bg-stone/80'
                       : 'bg-surface hover:bg-canvas/70'
@@ -292,14 +435,40 @@ export const NotificationPage: React.FC = () => {
                       {item.message || ''}
                     </p>
 
-                    {target && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-vermilion pt-0.5">
-                        Xem chi tiết
-                        <ExternalLink className="h-3 w-3 stroke-[1.5]" />
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      {target ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-vermilion">
+                          Xem chi tiết
+                          <ExternalLink className="h-3 w-3 stroke-[1.5]" />
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+
+                      <div className="flex items-center gap-2">
+                        {!item.isRead && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleMarkOneRead(e, item)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-hairline bg-surface text-[11px] font-medium text-ink hover:border-emerald hover:text-emerald transition-colors"
+                          >
+                            <Check className="h-3 w-3 stroke-[1.75]" />
+                            <span>Đánh dấu đã đọc</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteOne(e, item.id)}
+                          aria-label="Xóa thông báo"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-hairline bg-surface text-[11px] font-medium text-muted hover:border-vermilion hover:text-vermilion transition-colors"
+                        >
+                          <Trash2 className="h-3 w-3 stroke-[1.5]" />
+                          <span>Xóa</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -340,6 +509,13 @@ export const NotificationPage: React.FC = () => {
           )}
         </div>
       )}
+
+      <ClearNotificationsModal
+        isOpen={clearModalOpen}
+        isSubmitting={deleteAllMutation.isPending}
+        onConfirm={handleConfirmDeleteAll}
+        onClose={() => setClearModalOpen(false)}
+      />
     </div>
   );
 };

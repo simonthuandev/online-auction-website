@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCategories, useProducts } from './hooks/useProducts';
+import { usePublicUser } from '@/features/auth/hooks/usePublicUser';
 import {
   buildProductFilterParams,
   parseProductFilters,
@@ -9,12 +10,13 @@ import {
 import { ProductCard } from './components/ProductCard';
 import { ProductFilters } from './components/ProductFilters';
 import { EmptyState, ErrorState, SkeletonCard } from '@/components/common';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Store, X } from 'lucide-react';
 
 export const ProductListPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = parseProductFilters(searchParams);
+  const { data: sellerProfile } = usePublicUser(filters.sellerId);
 
   const { data: categoryData, isLoading: isLoadingCategories } = useCategories({
     page: 1,
@@ -100,6 +102,35 @@ export const ProductListPage: React.FC = () => {
         isLoadingCategories={isLoadingCategories}
       />
 
+      {filters.sellerId && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-stone border border-hairline text-xs">
+          <div className="flex items-center gap-2 text-ink">
+            <Store className="h-4 w-4 text-vermilion stroke-[1.5]" />
+            <span>
+              Đang xem gian hàng của:{' '}
+              <strong>
+                {sellerProfile?.name || `#${filters.sellerId.slice(0, 8)}`}
+              </strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const nextParams = buildProductFilterParams({
+                ...filters,
+                sellerId: undefined,
+                page: 1,
+              });
+              setSearchParams(nextParams);
+            }}
+            className="inline-flex items-center gap-1 font-semibold text-muted hover:text-vermilion transition-colors"
+          >
+            <X className="h-3.5 w-3.5 stroke-[1.5]" />
+            <span>Xem toàn sàn</span>
+          </button>
+        </div>
+      )}
+
       {/* Main Content */}
       {isLoading ? (
         <div
@@ -122,7 +153,10 @@ export const ProductListPage: React.FC = () => {
           title="Không có sản phẩm phù hợp"
           description="Rất tiếc, không tìm thấy sản phẩm nào khớp với bộ lọc tìm kiếm hiện tại của bạn."
           actionText={
-            filters.categoryId || filters.status || filters.search
+            filters.categoryId ||
+            filters.status ||
+            filters.search ||
+            filters.sellerId
               ? 'Xóa tất cả bộ lọc'
               : undefined
           }

@@ -287,6 +287,22 @@ export interface paths {
         patch: operations["auth_patch__api_admin_users_id_status"];
         trace?: never;
     };
+    "/api/users/{id}/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auth_get__api_users_id_public"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/auth/users/{id}/contact": {
         parameters: {
             query?: never;
@@ -345,7 +361,39 @@ export interface paths {
         get: operations["notification_get__api_notifications"];
         put?: never;
         post?: never;
+        delete: operations["notification_delete__api_notifications"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["notification_patch__api_notifications_read_all"];
+        trace?: never;
+    };
+    "/api/notifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["notification_delete__api_notifications_id"];
         options?: never;
         head?: never;
         patch?: never;
@@ -834,6 +882,17 @@ export interface components {
             name: string;
             isActive: boolean;
         };
+        PublicUserProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            avatarUrl: string | null;
+            /** @enum {unknown} */
+            role: "USER" | "SELLER" | "ADMIN";
+            isVerified: boolean;
+            /** Format: date-time */
+            joinedAt: string;
+        };
         Notification: {
             /** Format: uuid */
             id: string;
@@ -947,6 +1006,17 @@ export interface components {
             name: string;
             description: string | null;
         };
+        ProductSpecification: {
+            label: string;
+            value: string;
+        };
+        ProductAppraisal: {
+            /** Format: uri */
+            documentUrl: string;
+            title?: string | null;
+            issuer?: string | null;
+            issuedAt?: string | null;
+        };
         Product: {
             /** Format: uuid */
             id: string;
@@ -966,6 +1036,8 @@ export interface components {
                 url: string;
                 isPrimary: boolean;
             }[];
+            specifications?: components["schemas"]["ProductSpecification"][];
+            appraisal?: components["schemas"]["ProductAppraisal"] | null;
         };
         Reservation: {
             /** Format: uuid */
@@ -2694,6 +2766,82 @@ export interface operations {
             };
         };
     };
+    auth_get__api_users_id_public: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicUserProfile"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     auth_get__internal_auth_users_id_contact: {
         parameters: {
             query?: never;
@@ -2940,6 +3088,236 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NotificationPage"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    notification_delete__api_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deletedCount: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    notification_patch__api_notifications_read_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        updatedCount: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthenticated; gateway rejection may have an empty body, inspect HTTP status */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden; gateway rejection may have an empty body, inspect HTTP status */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description FEATURE_NOT_IMPLEMENTED */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    notification_delete__api_notifications_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deleted: boolean;
+                    };
                 };
             };
             /** @description Invalid request */
@@ -4231,6 +4609,7 @@ export interface operations {
                 categoryId?: string;
                 status?: string;
                 search?: string;
+                sellerId?: string;
             };
             header?: never;
             path?: never;
@@ -4553,6 +4932,7 @@ export interface operations {
                 categoryId?: string;
                 status?: string;
                 search?: string;
+                sellerId?: string;
             };
             header?: never;
             path?: never;
@@ -4648,6 +5028,8 @@ export interface operations {
                     }[];
                     /** @enum {unknown} */
                     status?: "DRAFT";
+                    specifications?: components["schemas"]["ProductSpecification"][];
+                    appraisal?: components["schemas"]["ProductAppraisal"] | null;
                 };
             };
         };
@@ -4896,6 +5278,8 @@ export interface operations {
                     }[];
                     /** @enum {unknown} */
                     status?: "DRAFT" | "READY";
+                    specifications?: components["schemas"]["ProductSpecification"][];
+                    appraisal?: components["schemas"]["ProductAppraisal"] | null;
                 };
             };
         };
@@ -5221,8 +5605,11 @@ export type Schema<T extends keyof components['schemas']> = components['schemas'
 
 // Domain Models
 export type User = components['schemas']['User'];
+export type PublicUserProfile = components['schemas']['PublicUserProfile'];
 export type Tokens = components['schemas']['Tokens'];
 export type Product = components['schemas']['Product'];
+export type ProductSpecification = components['schemas']['ProductSpecification'];
+export type ProductAppraisal = components['schemas']['ProductAppraisal'];
 export type Category = components['schemas']['Category'];
 export type Auction = components['schemas']['Auction'];
 export type Bid = components['schemas']['Bid'];

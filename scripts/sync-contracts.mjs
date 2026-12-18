@@ -180,8 +180,11 @@ export type Schema<T extends keyof components['schemas']> = components['schemas'
 
 // Domain Models
 export type User = components['schemas']['User'];
+export type PublicUserProfile = components['schemas']['PublicUserProfile'];
 export type Tokens = components['schemas']['Tokens'];
 export type Product = components['schemas']['Product'];
+export type ProductSpecification = components['schemas']['ProductSpecification'];
+export type ProductAppraisal = components['schemas']['ProductAppraisal'];
 export type Category = components['schemas']['Category'];
 export type Auction = components['schemas']['Auction'];
 export type Bid = components['schemas']['Bid'];

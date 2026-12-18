@@ -599,6 +599,118 @@ async function testSellerProductModule() {
   );
   console.log('  ✅ Vietnamese Select Filtering & Edit READY Baseline verified!\n');
 
+  // ----------------------------------------------------
+  // Test 12: [BATCH-4] Appraisal Preview Resolver & Product Specs/Appraisal Form Payloads
+  // ----------------------------------------------------
+  console.log('👉 [12/12] Testing Appraisal Preview Resolver & Specs/Appraisal Form Helpers...');
+  const { resolveAppraisalPreview } = await import(
+    '../src/features/products/utils/appraisalPreview.ts'
+  );
+
+  // Google Drive /view, ?id=, Google Docs, direct PDF, image, external, unsafe
+  const driveView = resolveAppraisalPreview(
+    'https://drive.google.com/file/d/1AbCDefGhIjkLmNoPqRs/view?usp=sharing'
+  );
+  assert.strictEqual(driveView?.kind, 'google-drive');
+  assert.strictEqual(
+    driveView?.embedUrl,
+    'https://drive.google.com/file/d/1AbCDefGhIjkLmNoPqRs/preview'
+  );
+
+  const driveOpen = resolveAppraisalPreview(
+    'https://drive.google.com/open?id=999_DriveFileId'
+  );
+  assert.strictEqual(driveOpen?.kind, 'google-drive');
+  assert.strictEqual(
+    driveOpen?.embedUrl,
+    'https://drive.google.com/file/d/999_DriveFileId/preview'
+  );
+
+  const googleDoc = resolveAppraisalPreview(
+    'https://docs.google.com/document/d/DocXYZ123/edit'
+  );
+  assert.strictEqual(googleDoc?.kind, 'google-drive');
+  assert.strictEqual(
+    googleDoc?.embedUrl,
+    'https://docs.google.com/document/d/DocXYZ123/preview'
+  );
+
+  const pdfDoc = resolveAppraisalPreview('https://cdn.example.com/certs/report.pdf');
+  assert.strictEqual(pdfDoc?.kind, 'pdf');
+  assert.ok(pdfDoc?.embedUrl?.includes('#toolbar=1'));
+  assert.ok(pdfDoc?.googleViewerUrl?.includes('docs.google.com/gview'));
+
+  const imgDoc = resolveAppraisalPreview('https://res.cloudinary.com/demo/image/upload/v1/cert.webp');
+  assert.strictEqual(imgDoc?.kind, 'image');
+
+  const extDoc = resolveAppraisalPreview('https://verify.chronos.vn/cert/8842');
+  assert.strictEqual(extDoc?.kind, 'external');
+  assert.strictEqual(extDoc?.embedUrl, null);
+  assert.strictEqual(extDoc?.hostLabel, 'verify.chronos.vn');
+
+  assert.strictEqual(resolveAppraisalPreview('javascript:alert(1)'), null);
+  assert.strictEqual(resolveAppraisalPreview('not a url'), null);
+
+  // Form helpers: buildCreateProductPayload + buildProductPatchPayload with specs & appraisal
+  const createWithSpecs = buildCreateProductPayload({
+    categoryId: readyServerProduct.categoryId,
+    title: 'Rolex Submariner',
+    description: '## Đặc tính\n- Nguyên zin',
+    condition: 'LIKE_NEW',
+    images: readyServerProduct.images,
+    specifications: [
+      { label: ' Đường kính ', value: ' 41 mm ' },
+      { label: 'Bộ máy', value: 'Calibre 3235' },
+    ],
+    hasAppraisal: true,
+    appraisal: {
+      documentUrl: ' https://drive.google.com/file/d/1AbC/view ',
+      title: ' Biên bản 8842 ',
+      issuer: ' Viện Đồng hồ ',
+      issuedAt: '',
+    },
+  });
+  assert.deepStrictEqual(createWithSpecs.specifications, [
+    { label: 'Đường kính', value: '41 mm' },
+    { label: 'Bộ máy', value: 'Calibre 3235' },
+  ]);
+  assert.deepStrictEqual(createWithSpecs.appraisal, {
+    documentUrl: 'https://drive.google.com/file/d/1AbC/view',
+    title: 'Biên bản 8842',
+    issuer: 'Viện Đồng hồ',
+    issuedAt: null,
+  });
+
+  // Clearing an existing appraisal sends appraisal: null
+  const serverWithAppraisal = {
+    ...readyServerProduct,
+    specifications: [{ label: 'Chất liệu', value: 'Thép 904L' }],
+    appraisal: {
+      documentUrl: 'https://drive.google.com/file/d/1AbC/view',
+      title: 'Biên bản cũ',
+      issuer: null,
+      issuedAt: null,
+    },
+  };
+  const clearedPatch = buildProductPatchPayload(
+    serverWithAppraisal,
+    {
+      ...hydratedEditValues,
+      specifications: [{ label: 'Chất liệu', value: 'Thép 904L' }],
+      hasAppraisal: false,
+      appraisal: {
+        documentUrl: 'https://drive.google.com/file/d/1AbC/view',
+        title: 'Biên bản cũ',
+        issuer: '',
+        issuedAt: '',
+      },
+    },
+    'READY'
+  );
+  assert.strictEqual(clearedPatch.appraisal, null);
+  assert.strictEqual('specifications' in clearedPatch, false);
+  console.log('  ✅ Appraisal Preview Resolver & Specs/Appraisal Form Helpers verified!\n');
+
   console.log('====================================================');
   console.log('🎉 ALL SELLER PRODUCT TESTS PASSED SUCCESSFULLY!');
   console.log('====================================================');

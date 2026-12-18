@@ -1,16 +1,30 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
-import { Controller, useForm, useWatch, type Resolver } from 'react-hook-form';
+import {
+  Controller,
+  useFieldArray,
+  useForm,
+  useWatch,
+  type Resolver,
+} from 'react-hook-form';
 import { toast } from 'sonner';
 import { useAppSelector } from '@/store';
 import { ApiError } from '@/api/client';
+import { uploadApi } from '@/api/upload.api';
 import type { Product } from '@/contracts/api.generated';
 import { useCategories, useProduct } from '../hooks/useProducts';
 import { StatusBadge } from '../components/StatusBadge';
+import { AppraisalDocumentViewer } from '../components/AppraisalDocumentViewer';
+import { resolveAppraisalPreview } from '../utils/appraisalPreview';
 import { ImageListField } from './components/ImageListField';
 import { DeleteProductModal } from './components/DeleteProductModal';
-import { AppSelect, ErrorState, Skeleton } from '@/components/common';
+import {
+  AppSelect,
+  ErrorState,
+  MarkdownContent,
+  Skeleton,
+} from '@/components/common';
 import {
   useCreateProduct,
   useDeleteProduct,
@@ -31,13 +45,23 @@ import {
 import {
   AlertCircle,
   ArrowLeft,
+  Bold,
   CheckCircle2,
+  Eye,
+  FileCheck2,
   FileQuestion,
+  Heading2,
+  Italic,
+  List,
+  Loader2,
   Lock,
   PackagePlus,
+  Plus,
+  Quote,
   Save,
   ShieldAlert,
   Trash2,
+  Upload,
 } from 'lucide-react';
 
 const EMPTY_PRODUCT_FORM: ProductFormValues = {
@@ -46,9 +70,18 @@ const EMPTY_PRODUCT_FORM: ProductFormValues = {
   description: '',
   condition: 'NEW',
   images: [],
+  specifications: [],
+  hasAppraisal: false,
+  appraisal: {
+    documentUrl: '',
+    title: '',
+    issuer: '',
+    issuedAt: '',
+  },
 };
 
 function toProductFormValues(product: Product): ProductFormValues {
+  const hasAppraisal = Boolean(product.appraisal?.documentUrl);
   return {
     categoryId: product.categoryId ?? '',
     title: product.title ?? '',
@@ -58,6 +91,17 @@ function toProductFormValues(product: Product): ProductFormValues {
       url: img.url,
       isPrimary: Boolean(img.isPrimary),
     })),
+    specifications: (product.specifications ?? []).map((spec) => ({
+      label: spec.label,
+      value: spec.value,
+    })),
+    hasAppraisal,
+    appraisal: {
+      documentUrl: product.appraisal?.documentUrl ?? '',
+      title: product.appraisal?.title ?? '',
+      issuer: product.appraisal?.issuer ?? '',
+      issuedAt: product.appraisal?.issuedAt ?? '',
+    },
   };
 }
 
@@ -70,6 +114,11 @@ const productZodResolver: Resolver<ProductFormValues> = async (values) => {
   const fieldErrors: Record<string, { type: string; message: string }> = {};
   const imageErrors: Array<{ url?: { type: string; message: string } }> = [];
   let imagesRootError: { type: string; message: string } | undefined;
+  const specErrors: Array<{
+    label?: { type: string; message: string };
+    value?: { type: string; message: string };
+  }> = [];
+  const appraisalErrors: Record<string, { type: string; message: string }> = {};
 
   for (const issue of result.error.issues) {
     const [first, second] = issue.path;
@@ -80,6 +129,19 @@ const productZodResolver: Resolver<ProductFormValues> = async (values) => {
         };
       } else {
         imagesRootError = { type: 'validation', message: issue.message };
+      }
+    } else if (
+      first === 'specifications' &&
+      typeof second === 'number' &&
+      (issue.path[2] === 'label' || issue.path[2] === 'value')
+    ) {
+      specErrors[second] = {
+        ...specErrors[second],
+        [issue.path[2]]: { type: 'validation', message: issue.message },
+      };
+    } else if (first === 'appraisal' && typeof second === 'string') {
+      if (!appraisalErrors[second]) {
+        appraisalErrors[second] = { type: 'validation', message: issue.message };
       }
     } else if (typeof first === 'string' && !fieldErrors[first]) {
       fieldErrors[first] = { type: 'validation', message: issue.message };
@@ -92,6 +154,12 @@ const productZodResolver: Resolver<ProductFormValues> = async (values) => {
       imageErrors,
       imagesRootError ? { root: imagesRootError } : {}
     );
+  }
+  if (specErrors.length > 0) {
+    errors.specifications = specErrors;
+  }
+  if (Object.keys(appraisalErrors).length > 0) {
+    errors.appraisal = appraisalErrors;
   }
 
   return {
@@ -131,6 +199,12 @@ export const ProductFormPage: React.FC = () => {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isNavigationBypassed, setIsNavigationBypassed] = useState(false);
   const [prevRouteKey, setPrevRouteKey] = useState(`${isEditMode}:${id ?? ''}`);
+  const [descriptionTab, setDescriptionTab] = useState<'write' | 'preview'>(
+    'write'
+  );
+  const [isUploadingAppraisalDoc, setIsUploadingAppraisalDoc] = useState(false);
+  const descriptionRef = useRef<HTMLTextAreaElement | null>(null);
+  const appraisalFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const routeKey = `${isEditMode}:${id ?? ''}`;
   if (routeKey !== prevRouteKey) {
@@ -148,6 +222,8 @@ export const ProductFormPage: React.FC = () => {
     handleSubmit,
     reset,
     setError,
+    setValue,
+    getValues,
     formState: { errors, isDirty, isSubmitting, defaultValues },
   } = useForm<ProductFormValues>({
     resolver: productZodResolver,
@@ -158,8 +234,22 @@ export const ProductFormPage: React.FC = () => {
     mode: 'onBlur',
   });
 
+  const {
+    fields: specFields,
+    append: appendSpec,
+    remove: removeSpec,
+  } = useFieldArray({
+    control,
+    name: 'specifications',
+  });
+
   const watchedValues = useWatch({ control });
   const watchedImages = useWatch({ control, name: 'images' }) ?? [];
+  const watchedHasAppraisal = Boolean(
+    useWatch({ control, name: 'hasAppraisal' })
+  );
+  const watchedAppraisal = useWatch({ control, name: 'appraisal' });
+  const watchedDescription = useWatch({ control, name: 'description' }) ?? '';
   const [prevProduct, setPrevProduct] = useState<Product | undefined>(() =>
     isEditMode ? product : undefined
   );
@@ -551,6 +641,65 @@ export const ProductFormPage: React.FC = () => {
       : (errors.images as { root?: { message?: string } } | undefined)?.root
           ?.message;
 
+  const descriptionField = register('description');
+
+  const insertMarkdownSnippet = (
+    prefix: string,
+    suffix: string,
+    placeholder: string
+  ) => {
+    if (isReadOnly) return;
+    setDescriptionTab('write');
+    const el = descriptionRef.current;
+    const current = getValues('description') ?? '';
+    if (!el) {
+      setValue('description', `${current}${prefix}${placeholder}${suffix}`, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      return;
+    }
+    const start = el.selectionStart ?? current.length;
+    const end = el.selectionEnd ?? current.length;
+    const selected = current.slice(start, end) || placeholder;
+    const updated =
+      current.slice(0, start) + prefix + selected + suffix + current.slice(end);
+    setValue('description', updated, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    requestAnimationFrame(() => {
+      el.focus();
+      const cursorStart = start + prefix.length;
+      el.setSelectionRange(cursorStart, cursorStart + selected.length);
+    });
+  };
+
+  const handleUploadAppraisalImage = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setIsUploadingAppraisalDoc(true);
+    try {
+      const uploadedUrl = await uploadApi.uploadImageToCloudinary('product', file);
+      setValue('appraisal.documentUrl', uploadedUrl, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      toast.success('Đã tải ảnh chứng từ thẩm định lên Cloudinary.');
+    } catch (err) {
+      toast.error(uploadApi.mapUploadErrorMessage(err));
+    } finally {
+      setIsUploadingAppraisalDoc(false);
+    }
+  };
+
+  const appraisalPreviewMeta = watchedHasAppraisal
+    ? resolveAppraisalPreview(watchedAppraisal?.documentUrl)
+    : null;
+
   return (
     <div className="max-w-3xl mx-auto pb-12 space-y-6">
       {/* Header */}
@@ -776,31 +925,393 @@ export const ProductFormPage: React.FC = () => {
           )}
         </div>
 
-        {/* Description */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="product-description"
-            className="block text-sm font-semibold text-ink"
-          >
-            Mô tả chi tiết <span className="text-vermilion">*</span>
-          </label>
-          <textarea
-            id="product-description"
-            rows={5}
-            disabled={isReadOnly}
-            aria-invalid={Boolean(errors.description)}
-            placeholder="Mô tả rõ nguồn gốc, thông số kỹ thuật, tình trạng thực tế và phụ kiện đi kèm..."
-            {...register('description')}
-            className={`block w-full p-3.5 text-sm rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors resize-y leading-relaxed ${
-              errors.description
-                ? 'border-vermilion focus:border-vermilion'
-                : 'border-hairline focus:border-ink'
-            } disabled:bg-stone disabled:text-muted`}
-          />
+        {/* Description (Markdown + Preview) */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="product-description"
+              className="block text-sm font-semibold text-ink"
+            >
+              Mô tả chi tiết (hỗ trợ Markdown){' '}
+              <span className="text-vermilion">*</span>
+            </label>
+
+            <div className="inline-flex rounded-lg border border-hairline bg-canvas p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setDescriptionTab('write')}
+                className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                  descriptionTab === 'write'
+                    ? 'bg-surface text-ink font-semibold shadow-2xs'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                Soạn thảo
+              </button>
+              <button
+                type="button"
+                onClick={() => setDescriptionTab('preview')}
+                className={`px-2.5 py-1 rounded-md font-medium inline-flex items-center gap-1 transition-colors ${
+                  descriptionTab === 'preview'
+                    ? 'bg-surface text-ink font-semibold shadow-2xs'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <Eye className="h-3 w-3 stroke-[1.5]" />
+                <span>Xem trước</span>
+              </button>
+            </div>
+          </div>
+
+          {descriptionTab === 'write' && !isReadOnly && (
+            <div className="flex flex-wrap items-center gap-1 p-1.5 rounded-t-lg border border-b-0 border-hairline bg-stone/50">
+              <button
+                type="button"
+                onClick={() => insertMarkdownSnippet('**', '**', 'chữ đậm')}
+                title="In đậm"
+                className="p-1.5 rounded text-muted hover:text-ink hover:bg-surface transition-colors"
+              >
+                <Bold className="h-3.5 w-3.5 stroke-[1.75]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => insertMarkdownSnippet('*', '*', 'chữ nghiêng')}
+                title="In nghiêng"
+                className="p-1.5 rounded text-muted hover:text-ink hover:bg-surface transition-colors"
+              >
+                <Italic className="h-3.5 w-3.5 stroke-[1.75]" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  insertMarkdownSnippet('\n## ', '\n', 'Đặc tính nổi bật')
+                }
+                title="Tiêu đề mục"
+                className="p-1.5 rounded text-muted hover:text-ink hover:bg-surface transition-colors"
+              >
+                <Heading2 className="h-3.5 w-3.5 stroke-[1.75]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => insertMarkdownSnippet('\n- ', '', 'Mục chi tiết')}
+                title="Danh sách gạch đầu dòng"
+                className="p-1.5 rounded text-muted hover:text-ink hover:bg-surface transition-colors"
+              >
+                <List className="h-3.5 w-3.5 stroke-[1.75]" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  insertMarkdownSnippet('\n> ', '\n', 'Ghi chú nổi bật')
+                }
+                title="Trích dẫn"
+                className="p-1.5 rounded text-muted hover:text-ink hover:bg-surface transition-colors"
+              >
+                <Quote className="h-3.5 w-3.5 stroke-[1.75]" />
+              </button>
+              <span className="ml-auto text-[11px] text-muted px-2 hidden sm:inline">
+                Hỗ trợ **đậm**, *nghiêng*, danh sách `-`, bảng Markdown
+              </span>
+            </div>
+          )}
+
+          {descriptionTab === 'write' ? (
+            <textarea
+              id="product-description"
+              rows={6}
+              disabled={isReadOnly}
+              aria-invalid={Boolean(errors.description)}
+              placeholder="Mô tả rõ nguồn gốc, lịch sử sử dụng, tình trạng thực tế... (hỗ trợ Markdown)"
+              name={descriptionField.name}
+              onChange={descriptionField.onChange}
+              onBlur={descriptionField.onBlur}
+              ref={(el) => {
+                descriptionField.ref(el);
+                descriptionRef.current = el;
+              }}
+              className={`block w-full p-3.5 text-sm ${
+                !isReadOnly ? 'rounded-b-lg rounded-t-none' : 'rounded-lg'
+              } border bg-surface text-ink placeholder:text-muted outline-none transition-colors resize-y leading-relaxed ${
+                errors.description
+                  ? 'border-vermilion focus:border-vermilion'
+                  : 'border-hairline focus:border-ink'
+              } disabled:bg-stone disabled:text-muted`}
+            />
+          ) : (
+            <div className="min-h-[156px] p-4 rounded-lg border border-hairline bg-canvas">
+              <MarkdownContent content={watchedDescription} />
+            </div>
+          )}
+
           {errors.description && (
             <p className="text-xs font-medium text-vermilion" role="alert">
               {errors.description.message}
             </p>
+          )}
+        </div>
+
+        {/* Specifications Field Array (Optional) */}
+        <div className="pt-4 border-t border-hairline space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="block text-sm font-semibold text-ink">
+                Thông số chi tiết (tùy chọn)
+              </span>
+              <p className="text-xs text-muted mt-0.5">
+                Hiển thị thành bảng 2 cột gọn đẹp (VD: Đường kính vỏ — 41 mm,
+                Xuất xứ — Thụy Sĩ).
+              </p>
+            </div>
+            {!isReadOnly && (
+              <button
+                type="button"
+                onClick={() => appendSpec({ label: '', value: '' })}
+                disabled={specFields.length >= 30}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-hairline bg-canvas hover:border-ink text-xs font-semibold text-ink disabled:opacity-45 transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5 stroke-[1.75]" />
+                <span>Thêm thông số ({specFields.length}/30)</span>
+              </button>
+            )}
+          </div>
+
+          {specFields.length > 0 && (
+            <div className="space-y-2">
+              {specFields.map((specField, index) => {
+                const rowError = Array.isArray(errors.specifications)
+                  ? errors.specifications[index]
+                  : undefined;
+                return (
+                  <div
+                    key={specField.id}
+                    className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start"
+                  >
+                    <div className="sm:col-span-5 space-y-1">
+                      <input
+                        type="text"
+                        disabled={isReadOnly}
+                        placeholder="Tên thông số (VD: Chất liệu)"
+                        {...register(`specifications.${index}.label`)}
+                        className={`block w-full h-9 px-3 text-xs rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                          rowError?.label
+                            ? 'border-vermilion'
+                            : 'border-hairline focus:border-ink'
+                        } disabled:bg-stone disabled:text-muted`}
+                      />
+                      {rowError?.label?.message && (
+                        <p className="text-[11px] text-vermilion">
+                          {rowError.label.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="sm:col-span-6 space-y-1">
+                      <input
+                        type="text"
+                        disabled={isReadOnly}
+                        placeholder="Giá trị (VD: Thép 904L)"
+                        {...register(`specifications.${index}.value`)}
+                        className={`block w-full h-9 px-3 text-xs rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                          rowError?.value
+                            ? 'border-vermilion'
+                            : 'border-hairline focus:border-ink'
+                        } disabled:bg-stone disabled:text-muted`}
+                      />
+                      {rowError?.value?.message && (
+                        <p className="text-[11px] text-vermilion">
+                          {rowError.value.message}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="sm:col-span-1 flex justify-end">
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => removeSpec(index)}
+                          aria-label={`Xóa thông số #${index + 1}`}
+                          className="h-9 w-9 flex items-center justify-center rounded-lg border border-hairline bg-surface text-muted hover:text-vermilion hover:border-vermilion transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 stroke-[1.5]" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Optional Appraisal Document (PDF / Google Drive / Image) */}
+        <div className="pt-4 border-t border-hairline space-y-3">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <FileCheck2 className="h-4 w-4 text-emerald stroke-[1.5]" />
+                <span className="text-sm font-semibold text-ink">
+                  Biên bản / Chứng từ thẩm định (tùy chọn)
+                </span>
+              </div>
+              <p className="text-xs text-muted">
+                Mặc định tắt. Bật nếu sản phẩm có file PDF / Google Drive / ảnh
+                giấy kiểm định để người mua xem trước trực tiếp.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={watchedHasAppraisal}
+              disabled={isReadOnly}
+              onClick={() => {
+                setValue('hasAppraisal', !watchedHasAppraisal, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                });
+              }}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-hidden disabled:opacity-50 ${
+                watchedHasAppraisal ? 'bg-emerald' : 'bg-hairline'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
+                  watchedHasAppraisal ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+
+          {watchedHasAppraisal && (
+            <div className="p-4 rounded-lg bg-canvas border border-hairline space-y-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label
+                    htmlFor="appraisal-document-url"
+                    className="block text-xs font-semibold text-ink"
+                  >
+                    Đường dẫn tài liệu (Google Drive / PDF / Ảnh){' '}
+                    <span className="text-vermilion">*</span>
+                  </label>
+
+                  {!isReadOnly && (
+                    <>
+                      <input
+                        ref={appraisalFileInputRef}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => void handleUploadAppraisalImage(e)}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => appraisalFileInputRef.current?.click()}
+                        disabled={isUploadingAppraisalDoc}
+                        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded border border-hairline bg-surface hover:border-ink text-[11px] font-semibold text-ink disabled:opacity-50 transition-colors"
+                      >
+                        {isUploadingAppraisalDoc ? (
+                          <Loader2 className="h-3 w-3 animate-spin stroke-[1.5]" />
+                        ) : (
+                          <Upload className="h-3 w-3 stroke-[1.5]" />
+                        )}
+                        <span>Tải ảnh chứng từ</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <input
+                  id="appraisal-document-url"
+                  type="url"
+                  disabled={isReadOnly}
+                  placeholder="https://drive.google.com/file/d/.../view hoặc link file .pdf / ảnh chứng từ"
+                  {...register('appraisal.documentUrl')}
+                  className={`block w-full h-10 px-3 text-xs rounded-lg border bg-surface text-ink placeholder:text-muted outline-none transition-colors ${
+                    errors.appraisal?.documentUrl
+                      ? 'border-vermilion'
+                      : 'border-hairline focus:border-ink'
+                  } disabled:bg-stone disabled:text-muted`}
+                />
+                {errors.appraisal?.documentUrl?.message && (
+                  <p className="text-xs font-medium text-vermilion" role="alert">
+                    {errors.appraisal.documentUrl.message}
+                  </p>
+                )}
+                <p className="text-[11px] text-muted">
+                  Mẹo: Nếu dùng Google Drive, hãy bật quyền chia sẻ{' '}
+                  <strong>&ldquo;Bất kỳ ai có đường liên kết đều có thể xem&rdquo;</strong>{' '}
+                  để hệ thống hiển thị xem trước trực tiếp trên web.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="appraisal-title"
+                    className="block text-[11px] font-medium text-muted"
+                  >
+                    Tiêu đề / Số biên bản
+                  </label>
+                  <input
+                    id="appraisal-title"
+                    type="text"
+                    disabled={isReadOnly}
+                    placeholder="VD: Biên bản số VN-2026-88"
+                    {...register('appraisal.title')}
+                    className="block w-full h-9 px-3 text-xs rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-ink disabled:bg-stone disabled:text-muted"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="appraisal-issuer"
+                    className="block text-[11px] font-medium text-muted"
+                  >
+                    Đơn vị / Chuyên gia cấp
+                  </label>
+                  <input
+                    id="appraisal-issuer"
+                    type="text"
+                    disabled={isReadOnly}
+                    placeholder="VD: Viện Ngọc học"
+                    {...register('appraisal.issuer')}
+                    className="block w-full h-9 px-3 text-xs rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-ink disabled:bg-stone disabled:text-muted"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="appraisal-issued-at"
+                    className="block text-[11px] font-medium text-muted"
+                  >
+                    Ngày cấp
+                  </label>
+                  <input
+                    id="appraisal-issued-at"
+                    type="text"
+                    disabled={isReadOnly}
+                    placeholder="VD: 15/12/2026"
+                    {...register('appraisal.issuedAt')}
+                    className="block w-full h-9 px-3 text-xs rounded-lg border border-hairline bg-surface text-ink placeholder:text-muted outline-none focus:border-ink disabled:bg-stone disabled:text-muted"
+                  />
+                </div>
+              </div>
+
+              {appraisalPreviewMeta && (
+                <div className="space-y-1.5 pt-1">
+                  <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    Xem trước tài liệu thẩm định
+                  </span>
+                  <AppraisalDocumentViewer
+                    mode="compact"
+                    appraisal={{
+                      documentUrl: appraisalPreviewMeta.originalUrl,
+                      title: watchedAppraisal?.title?.trim() || null,
+                      issuer: watchedAppraisal?.issuer?.trim() || null,
+                      issuedAt: watchedAppraisal?.issuedAt?.trim() || null,
+                    }}
+                  />
+                </div>
+              )}
+            </div>
           )}
         </div>
 

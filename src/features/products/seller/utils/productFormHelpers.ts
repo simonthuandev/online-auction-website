@@ -4,7 +4,13 @@ import type {
   ProductImageInput,
   UpdateProductInput,
 } from '../../../../api/product.api.ts';
-import type { Product, ProductCondition, ProductStatus } from '../../../../contracts/api.generated.ts';
+import type {
+  Product,
+  ProductAppraisal,
+  ProductCondition,
+  ProductSpecification,
+  ProductStatus,
+} from '../../../../contracts/api.generated.ts';
 
 export const PRODUCT_CONDITION_OPTIONS: ReadonlyArray<{
   value: ProductCondition;
@@ -37,59 +43,104 @@ export const productImageItemSchema = z.object({
   isPrimary: z.boolean(),
 });
 
-export const productFormSchema = z.object({
-  categoryId: z
+export const productSpecificationItemSchema = z.object({
+  label: z
     .string()
     .trim()
-    .min(1, 'Vui lòng chọn danh mục')
-    .uuid('Danh mục không hợp lệ'),
-  title: z
+    .min(1, 'Vui lòng nhập tên thông số')
+    .max(100, 'Tên thông số tối đa 100 ký tự'),
+  value: z
     .string()
     .trim()
-    .min(1, 'Vui lòng nhập tiêu đề sản phẩm')
-    .max(255, 'Tiêu đề tối đa 255 ký tự'),
-  description: z
-    .string()
-    .trim()
-    .min(1, 'Vui lòng nhập mô tả sản phẩm')
-    .max(5000, 'Mô tả tối đa 5000 ký tự'),
-  condition: z.enum(['NEW', 'USED', 'LIKE_NEW']),
-  images: z
-    .array(productImageItemSchema)
-    .max(20, 'Tối đa 20 ảnh cho mỗi sản phẩm')
-    .superRefine((images, ctx) => {
-      // Check duplicate URLs
-      const seen = new Map<string, number>();
-      let primaryCount = 0;
-
-      images.forEach((img, index) => {
-        const normalized = img.url.trim().toLowerCase();
-        if (normalized) {
-          const prevIndex = seen.get(normalized);
-          if (prevIndex !== undefined) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              message: 'URL ảnh này bị trùng với ảnh khác',
-              path: [index, 'url'],
-            });
-          } else {
-            seen.set(normalized, index);
-          }
-        }
-        if (img.isPrimary) {
-          primaryCount += 1;
-        }
-      });
-
-      if (primaryCount > 1) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Chỉ được chọn tối đa 1 ảnh chính',
-          path: ['root'],
-        });
-      }
-    }),
+    .min(1, 'Vui lòng nhập giá trị thông số')
+    .max(300, 'Giá trị thông số tối đa 300 ký tự'),
 });
+
+export const productAppraisalDraftSchema = z.object({
+  documentUrl: z.string().trim().max(2048, 'Đường dẫn tối đa 2048 ký tự'),
+  title: z.string().trim().max(150, 'Tiêu đề biên bản tối đa 150 ký tự'),
+  issuer: z.string().trim().max(150, 'Đơn vị thẩm định tối đa 150 ký tự'),
+  issuedAt: z.string().trim().max(50, 'Ngày cấp tối đa 50 ký tự'),
+});
+
+export const productFormSchema = z
+  .object({
+    categoryId: z
+      .string()
+      .trim()
+      .min(1, 'Vui lòng chọn danh mục')
+      .uuid('Danh mục không hợp lệ'),
+    title: z
+      .string()
+      .trim()
+      .min(1, 'Vui lòng nhập tiêu đề sản phẩm')
+      .max(255, 'Tiêu đề tối đa 255 ký tự'),
+    description: z
+      .string()
+      .trim()
+      .min(1, 'Vui lòng nhập mô tả sản phẩm')
+      .max(10000, 'Mô tả tối đa 10.000 ký tự'),
+    condition: z.enum(['NEW', 'USED', 'LIKE_NEW']),
+    images: z
+      .array(productImageItemSchema)
+      .max(20, 'Tối đa 20 ảnh cho mỗi sản phẩm')
+      .superRefine((images, ctx) => {
+        // Check duplicate URLs
+        const seen = new Map<string, number>();
+        let primaryCount = 0;
+
+        images.forEach((img, index) => {
+          const normalized = img.url.trim().toLowerCase();
+          if (normalized) {
+            const prevIndex = seen.get(normalized);
+            if (prevIndex !== undefined) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: 'URL ảnh này bị trùng với ảnh khác',
+                path: [index, 'url'],
+              });
+            } else {
+              seen.set(normalized, index);
+            }
+          }
+          if (img.isPrimary) {
+            primaryCount += 1;
+          }
+        });
+
+        if (primaryCount > 1) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Chỉ được chọn tối đa 1 ảnh chính',
+            path: ['root'],
+          });
+        }
+      }),
+    specifications: z
+      .array(productSpecificationItemSchema)
+      .max(30, 'Tối đa 30 thông số chi tiết'),
+    hasAppraisal: z.boolean(),
+    appraisal: productAppraisalDraftSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (!data.hasAppraisal) return;
+    const rawUrl = data.appraisal.documentUrl.trim();
+    if (!rawUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Vui lòng nhập đường dẫn tài liệu hoặc ảnh biên bản thẩm định',
+        path: ['appraisal', 'documentUrl'],
+      });
+      return;
+    }
+    if (!validateHttpImageUrl(rawUrl)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Đường dẫn phải bắt đầu bằng http:// hoặc https:// hợp lệ',
+        path: ['appraisal', 'documentUrl'],
+      });
+    }
+  });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
 
@@ -175,18 +226,95 @@ export function isProductEditable(status?: ProductStatus | string): {
   }
 }
 
+export function normalizeSpecificationsForSubmit(
+  specs: Array<Partial<ProductSpecification> | undefined> | undefined
+): ProductSpecification[] {
+  if (!Array.isArray(specs)) return [];
+  return specs
+    .map((item) => ({
+      label: typeof item?.label === 'string' ? item.label.trim() : '',
+      value: typeof item?.value === 'string' ? item.value.trim() : '',
+    }))
+    .filter((item) => item.label.length > 0 || item.value.length > 0);
+}
+
+export function normalizeAppraisalForSubmit(
+  hasAppraisal: boolean,
+  appraisal?: Partial<{
+    documentUrl?: string;
+    title?: string | null;
+    issuer?: string | null;
+    issuedAt?: string | null;
+  }>
+): ProductAppraisal | null {
+  if (!hasAppraisal) return null;
+  const documentUrl =
+    typeof appraisal?.documentUrl === 'string'
+      ? appraisal.documentUrl.trim()
+      : '';
+  if (!documentUrl) return null;
+  const trimOpt = (val: unknown) => {
+    if (typeof val !== 'string') return null;
+    const t = val.trim();
+    return t ? t : null;
+  };
+  return {
+    documentUrl,
+    title: trimOpt(appraisal?.title),
+    issuer: trimOpt(appraisal?.issuer),
+    issuedAt: trimOpt(appraisal?.issuedAt),
+  };
+}
+
+function areSpecificationsEqual(
+  left: ProductSpecification[],
+  right: ProductSpecification[]
+): boolean {
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) {
+    if (
+      left[i].label !== right[i].label ||
+      left[i].value !== right[i].value
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function areAppraisalsEqual(
+  left: ProductAppraisal | null,
+  right: ProductAppraisal | null
+): boolean {
+  if (!left && !right) return true;
+  if (!left || !right) return false;
+  return (
+    left.documentUrl === right.documentUrl &&
+    (left.title ?? null) === (right.title ?? null) &&
+    (left.issuer ?? null) === (right.issuer ?? null) &&
+    (left.issuedAt ?? null) === (right.issuedAt ?? null)
+  );
+}
+
 /**
  * Builds strict POST /api/products payload.
  * Never includes sellerId or status (BE sets sellerId from token and status to DRAFT).
  */
 export function buildCreateProductPayload(values: ProductFormValues): CreateProductInput {
   const sanitizedImages = normalizeImagesForSubmit(values.images);
+  const specs = normalizeSpecificationsForSubmit(values.specifications);
+  const appraisal = normalizeAppraisalForSubmit(
+    values.hasAppraisal,
+    values.appraisal
+  );
   return {
     categoryId: values.categoryId.trim(),
     title: values.title.trim(),
     description: values.description.trim(),
     condition: values.condition,
     images: sanitizedImages,
+    ...(specs.length > 0 ? { specifications: specs } : {}),
+    ...(appraisal ? { appraisal } : {}),
   };
 }
 
@@ -200,12 +328,19 @@ export function buildUpdateProductPayload(
   targetStatus?: 'DRAFT' | 'READY'
 ): UpdateProductInput {
   const sanitizedImages = normalizeImagesForSubmit(values.images);
+  const specs = normalizeSpecificationsForSubmit(values.specifications);
+  const appraisal = normalizeAppraisalForSubmit(
+    values.hasAppraisal,
+    values.appraisal
+  );
   const payload: UpdateProductInput = {
     categoryId: values.categoryId.trim(),
     title: values.title.trim(),
     description: values.description.trim(),
     condition: values.condition,
     images: sanitizedImages,
+    specifications: specs,
+    appraisal,
   };
 
   if (targetStatus === 'DRAFT' || targetStatus === 'READY') {
@@ -272,6 +407,24 @@ export function buildProductPatchPayload(
     payload.images = nextImages;
   }
 
+  const nextSpecs = normalizeSpecificationsForSubmit(values.specifications);
+  const originalSpecs = normalizeSpecificationsForSubmit(original.specifications);
+  if (!areSpecificationsEqual(nextSpecs, originalSpecs)) {
+    payload.specifications = nextSpecs;
+  }
+
+  const nextAppraisal = normalizeAppraisalForSubmit(
+    values.hasAppraisal,
+    values.appraisal
+  );
+  const originalAppraisal = normalizeAppraisalForSubmit(
+    Boolean(original.appraisal?.documentUrl),
+    original.appraisal ?? undefined
+  );
+  if (!areAppraisalsEqual(nextAppraisal, originalAppraisal)) {
+    payload.appraisal = nextAppraisal;
+  }
+
   if (
     (targetStatus === 'DRAFT' || targetStatus === 'READY') &&
     targetStatus !== original.status
@@ -288,6 +441,14 @@ export interface ProductFormDraftValues {
   description?: string;
   condition?: ProductCondition;
   images?: Array<Partial<ProductImageInput> | undefined>;
+  specifications?: Array<Partial<ProductSpecification> | undefined>;
+  hasAppraisal?: boolean;
+  appraisal?: Partial<{
+    documentUrl?: string;
+    title?: string;
+    issuer?: string;
+    issuedAt?: string;
+  }>;
 }
 
 /**
@@ -311,7 +472,29 @@ export function hasProductFormChanges(
           isPrimary: Boolean(img?.isPrimary),
         }))
       : [],
+    specifications: normalizeSpecificationsForSubmit(values.specifications),
+    hasAppraisal: Boolean(values.hasAppraisal),
+    appraisal: {
+      documentUrl:
+        typeof values.appraisal?.documentUrl === 'string'
+          ? values.appraisal.documentUrl
+          : '',
+      title:
+        typeof values.appraisal?.title === 'string' ? values.appraisal.title : '',
+      issuer:
+        typeof values.appraisal?.issuer === 'string' ? values.appraisal.issuer : '',
+      issuedAt:
+        typeof values.appraisal?.issuedAt === 'string'
+          ? values.appraisal.issuedAt
+          : '',
+    },
   };
+
+  if (
+    Boolean(values.hasAppraisal) !== Boolean(original.appraisal?.documentUrl)
+  ) {
+    return true;
+  }
 
   const patch = buildProductPatchPayload(
     original,

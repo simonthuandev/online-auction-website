@@ -1,6 +1,7 @@
 import { apiClient } from './client.ts';
 import type {
   User,
+  PublicUserProfile,
   Tokens,
   operations,
 } from '../contracts/api.generated.ts';
@@ -102,6 +103,17 @@ export const authApi = {
     if (data.redirectUri !== undefined) payload.redirectUri = data.redirectUri;
     if (data.idToken !== undefined) payload.idToken = data.idToken;
     const res = await apiClient.post<Tokens>('/api/auth/google', payload);
+    return res.data;
+  },
+
+  /**
+   * Fetch sanitized public profile of a user / seller.
+   * Calls GET /api/users/{id}/public.
+   */
+  async getPublicUser(id: string): Promise<PublicUserProfile> {
+    const res = await apiClient.get<PublicUserProfile>(
+      `/api/users/${id}/public`
+    );
     return res.data;
   },
 };

@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/contracts/api.generated';
 import { ProductGallery } from '../../components/ProductGallery';
+import { ProductDetailsTabs } from '../../components/ProductDetailsTabs';
 import { StatusBadge } from '../../components/StatusBadge';
 import { ConditionBadge } from '../../components/ConditionBadge';
 import { isProductEditable } from '../utils/productFormHelpers';
@@ -103,14 +104,7 @@ export const SellerProductPreviewModal: React.FC<
                 {product.title ?? 'Chưa có tiêu đề'}
               </h3>
 
-              <div className="bg-canvas border border-hairline rounded-lg p-4 space-y-2">
-                <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted">
-                  Mô tả chi tiết sản phẩm
-                </span>
-                <p className="text-sm text-ink whitespace-pre-line leading-relaxed">
-                  {product.description || 'Chưa có mô tả cho sản phẩm này.'}
-                </p>
-              </div>
+              <ProductDetailsTabs product={product} mode="full" />
 
               {!canEdit && editability.reason && (
                 <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-[#FBF0E4] border border-[#EED1B3] text-xs text-ink">
