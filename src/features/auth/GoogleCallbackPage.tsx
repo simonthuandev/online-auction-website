@@ -4,9 +4,11 @@ import { toast } from 'sonner';
 import { tokenStorage } from '@/lib/tokenStorage';
 import { useGoogleLogin } from './hooks/useAuth';
 import {
+  buildAndroidIntentRedirectUrl,
   buildMobileRelayRedirectUrl,
   consumeWebOAuthContext,
   getGoogleRedirectUri,
+  isAndroidBrowser,
   isInactiveAccountError,
   mapAuthErrorMessage,
   parseMobileRelayState,
@@ -20,6 +22,7 @@ export const GoogleCallbackPage: React.FC = () => {
 
   const processedRef = useRef(false);
   const [asyncError, setAsyncError] = useState<string | null>(null);
+  const [showManualPrompt, setShowManualPrompt] = useState(false);
 
   const rawState = searchParams.get('state');
   const oauthError = searchParams.get('error');
@@ -30,6 +33,15 @@ export const GoogleCallbackPage: React.FC = () => {
     if (!mobileRelay) return null;
     return buildMobileRelayRedirectUrl(mobileRelay.r, searchParams);
   }, [rawState, searchParams]);
+
+  const isAndroid = useMemo(() => isAndroidBrowser(), []);
+  const primaryMobileHref = useMemo(() => {
+    if (!mobileRedirectUrl) return null;
+    if (isAndroid) {
+      return buildAndroidIntentRedirectUrl(mobileRedirectUrl) ?? mobileRedirectUrl;
+    }
+    return mobileRedirectUrl;
+  }, [isAndroid, mobileRedirectUrl]);
 
   const syncValidationError = useMemo(() => {
     if (mobileRedirectUrl) return null;
@@ -46,11 +58,23 @@ export const GoogleCallbackPage: React.FC = () => {
   }, [mobileRedirectUrl, oauthError, code]);
 
   useEffect(() => {
+    if (!mobileRedirectUrl) return;
+    const timer = window.setTimeout(() => {
+      setShowManualPrompt(true);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [mobileRedirectUrl]);
+
+  useEffect(() => {
     if (processedRef.current) return;
 
     if (mobileRedirectUrl) {
       processedRef.current = true;
-      window.location.replace(mobileRedirectUrl);
+      try {
+        window.location.replace(primaryMobileHref ?? mobileRedirectUrl);
+      } catch {
+        // Chrome Custom Tabs may block automatic custom-scheme / intent navigation
+      }
       return;
     }
 
@@ -92,35 +116,53 @@ export const GoogleCallbackPage: React.FC = () => {
     syncValidationError,
     code,
     rawState,
+    primaryMobileHref,
     loginWithGoogleAsync,
     navigate,
   ]);
 
   if (mobileRedirectUrl) {
+    const primaryHref = primaryMobileHref ?? mobileRedirectUrl;
     return (
-      <div className="w-full max-w-[440px] mx-auto bg-surface border border-hairline rounded-lg p-6 sm:p-8 text-center space-y-5">
-        <div className="w-12 h-12 mx-auto rounded-lg bg-stone border border-hairline flex items-center justify-center text-ink">
-          <RefreshCw className="h-5 w-5 animate-spin stroke-[1.5]" />
+      <div className="w-full max-w-[440px] mx-auto bg-surface border border-hairline rounded-2xl p-6 sm:p-8 text-center space-y-5">
+        <div className="w-12 h-12 mx-auto rounded-xl bg-surface-low border border-hairline flex items-center justify-center text-ink">
+          {showManualPrompt ? (
+            <ExternalLink className="h-5 w-5 text-primary stroke-[1.5]" />
+          ) : (
+            <RefreshCw className="h-5 w-5 animate-spin stroke-[1.5]" />
+          )}
         </div>
 
         <div className="space-y-1.5">
           <h1 className="text-lg font-bold text-ink">
-            Đang quay lại ứng dụng AuctionHub...
+            {showManualPrompt
+              ? 'Nhấn nút bên dưới để quay lại AuctionHub'
+              : 'Đang quay lại ứng dụng AuctionHub...'}
           </h1>
           <p className="text-xs sm:text-sm text-muted leading-relaxed">
-            Trình duyệt sẽ tự động mở lại ứng dụng di động để hoàn tất đăng
-            nhập. Nếu không tự chuyển, hãy bấm nút bên dưới.
+            {showManualPrompt
+              ? 'Trình duyệt yêu cầu xác nhận thủ công để mở lại ứng dụng di động.'
+              : 'Trình duyệt sẽ tự động mở lại ứng dụng di động để hoàn tất đăng nhập. Nếu không tự chuyển, hãy bấm nút bên dưới.'}
           </p>
         </div>
 
         <div className="space-y-2.5">
           <a
-            href={mobileRedirectUrl}
+            href={primaryHref}
             className="w-full h-11 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
           >
             <ExternalLink className="h-4 w-4 stroke-[1.5]" />
             <span>Mở ứng dụng AuctionHub</span>
           </a>
+
+          {isAndroid && primaryHref !== mobileRedirectUrl && (
+            <a
+              href={mobileRedirectUrl}
+              className="w-full h-10 rounded-lg border border-hairline bg-surface-low hover:border-ink text-xs font-medium text-ink inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <span>Thử mở bằng liên kết trực tiếp</span>
+            </a>
+          )}
 
           <Link
             to="/login"

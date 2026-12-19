@@ -367,6 +367,8 @@ async function testAuth() {
     isAllowedMobileReturnUrl,
     parseMobileRelayState,
     buildMobileRelayRedirectUrl,
+    isAndroidBrowser,
+    buildAndroidIntentRedirectUrl,
     isInactiveAccountError,
     mapAuthErrorMessage,
   } = await import('../src/features/auth/utils/googleOAuth.ts');
@@ -469,6 +471,40 @@ async function testAuth() {
   assert.strictEqual(
     buildMobileRelayRedirectUrl('https://evil.com', new URLSearchParams({ code: 'x' })),
     null
+  );
+
+  // exps:// tunnel scheme & Android Chrome Intent URI conversion
+  const validExpsState = encodeBase64Url({
+    p: 'mobile',
+    n: 'nonce-tunnel',
+    r: 'exps://demo.exp.direct/--/auth/google/callback',
+  });
+  assert.strictEqual(
+    parseMobileRelayState(validExpsState)?.r,
+    'exps://demo.exp.direct/--/auth/google/callback'
+  );
+  assert.strictEqual(
+    buildAndroidIntentRedirectUrl(
+      'exp://127.0.0.1:8081/--/auth/google/callback?code=abc&state=xyz'
+    ),
+    'intent://127.0.0.1:8081/--/auth/google/callback?code=abc&state=xyz#Intent;scheme=exp;package=host.exp.exponent;end'
+  );
+  assert.strictEqual(
+    buildAndroidIntentRedirectUrl('exps://demo.exp.direct/--/auth/google/callback?code=1'),
+    'intent://demo.exp.direct/--/auth/google/callback?code=1#Intent;scheme=exps;package=host.exp.exponent;end'
+  );
+  assert.strictEqual(
+    buildAndroidIntentRedirectUrl('auctionapp://auth/google/callback?code=1'),
+    'intent://auth/google/callback?code=1#Intent;scheme=auctionapp;end'
+  );
+  assert.strictEqual(buildAndroidIntentRedirectUrl('https://evil.com'), null);
+  assert.strictEqual(
+    isAndroidBrowser('Mozilla/5.0 (Linux; Android 14; CPH2551) Chrome/125.0'),
+    true
+  );
+  assert.strictEqual(
+    isAndroidBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)'),
+    false
   );
 
   // Single-use Web CSRF state + safe redirect storage
