@@ -3,7 +3,7 @@ import { getSafeRedirectUrl } from '../../../lib/redirect.ts';
 
 const WEB_OAUTH_STATE_KEY = 'auctionhub_google_oauth_state';
 const WEB_OAUTH_REDIRECT_KEY = 'auctionhub_google_oauth_redirect';
-const ALLOWED_MOBILE_PROTOCOLS = ['exp:', 'auctionapp:'] as const;
+const ALLOWED_MOBILE_PROTOCOLS = ['exp:', 'exps:', 'auctionapp:'] as const;
 
 export interface MobileRelayState {
   p: 'mobile';
@@ -133,7 +133,7 @@ export function isAllowedMobileReturnUrl(rawUrl: string): boolean {
     }
   }
 
-  if (!/^(exp|auctionapp):\/\//i.test(rawUrl)) {
+  if (!/^(exp|exps|auctionapp):\/\//i.test(rawUrl)) {
     return false;
   }
 
@@ -235,6 +235,42 @@ export function buildMobileRelayRedirectUrl(
 
   const separator = returnUrl.includes('?') ? '&' : '?';
   return `${returnUrl}${separator}${queryString}`;
+}
+
+/**
+ * Detects whether the current browser is running on Android.
+ */
+export function isAndroidBrowser(userAgent?: string): boolean {
+  const ua =
+    typeof userAgent === 'string'
+      ? userAgent
+      : typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string'
+        ? navigator.userAgent
+        : '';
+  return /Android/i.test(ua);
+}
+
+/**
+ * Converts a validated mobile deep-link URL into an Android Chrome Intent URI
+ * targeting Expo Go (`host.exp.exponent`) for `exp://` / `exps://` links or the
+ * custom scheme (`auctionapp://`) so Chrome Custom Tabs reliably return to the app.
+ */
+export function buildAndroidIntentRedirectUrl(mobileUrl: string): string | null {
+  if (!isAllowedMobileReturnUrl(mobileUrl)) {
+    return null;
+  }
+
+  const match = mobileUrl.match(/^(exp|exps|auctionapp):\/\/(.+)$/i);
+  if (!match) {
+    return null;
+  }
+
+  const scheme = match[1].toLowerCase();
+  const remainder = match[2];
+  if (scheme === 'exp' || scheme === 'exps') {
+    return `intent://${remainder}#Intent;scheme=${scheme};package=host.exp.exponent;end`;
+  }
+  return `intent://${remainder}#Intent;scheme=${scheme};end`;
 }
 
 /**
