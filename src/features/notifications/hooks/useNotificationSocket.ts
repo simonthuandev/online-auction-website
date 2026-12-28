@@ -4,6 +4,7 @@ import { getNotifSocket } from '../../../lib/socket.ts';
 import type { NotificationListParams } from '../../../api/notification.api.ts';
 import type { Notification, NotificationPage } from '../../../contracts/api.generated.ts';
 import { NOTIFICATION_QUERY_KEYS } from './useNotifications.ts';
+import { refreshSessionRole } from '../../auth/services/refreshSessionRole.ts';
 import {
   isValidEntityId,
   parseIncomingNotification,
@@ -88,6 +89,17 @@ export function applyIncomingNotificationToCache(
   ) {
     void queryClient.invalidateQueries({ queryKey: ['orders'] });
     void queryClient.invalidateQueries({ queryKey: ['auctions'] });
+  } else if (incoming.type === 'ORDER_COMPLETED') {
+    void queryClient.invalidateQueries({ queryKey: ['orders'] });
+  } else if (incoming.type === 'SELLER_APPLICATION_UPDATE') {
+    void queryClient.invalidateQueries({
+      queryKey: ['seller-applications', 'me'],
+    });
+    const appStatus = (incoming.metadata as { status?: unknown } | undefined)
+      ?.status;
+    if (appStatus === 'APPROVED') {
+      void refreshSessionRole(true);
+    }
   }
 
   return true;

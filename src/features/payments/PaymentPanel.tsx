@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { Order, PaymentMethod } from '@/contracts/api.generated';
+import type { Order } from '@/contracts/api.generated';
+import type { PaymentMethodV03 } from '@/api/payment.api';
 import { ApiError } from '@/api/client';
 import { formatLocalTime } from '@/lib/time';
+import { isPositiveVnd, subtractVnd } from '@/lib/money';
 import { ErrorState, Skeleton, StatusBadge } from '@/components/common';
 import {
   formatOrderAmount,
@@ -12,6 +14,8 @@ import {
 } from '@/features/orders/utils/orderHelpers';
 import { invalidateOrderQueries } from '@/features/orders/hooks/useOrders';
 import { useCreatePayment, usePaymentByOrder } from './hooks/usePayments';
+import { useSavedCards } from './hooks/useSavedCards';
+import { AddCardModal } from './components/AddCardModal';
 import {
   buildCreatePaymentBody,
   canRetryPayment,
@@ -30,6 +34,7 @@ import {
   Clock,
   CreditCard,
   ExternalLink,
+  Plus,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
@@ -42,13 +47,27 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
   const queryClient = useQueryClient();
   const vnpayEnabled = isVnpayEnabled();
 
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>('COD');
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodV03>('CARD');
+  const [selectedCardId, setSelectedCardId] = useState<string>('');
+  const [addCardModalOpen, setAddCardModalOpen] = useState(false);
   const [keyState, setKeyState] = useState<IdempotencyKeyState>(() =>
-    getOrCreatePaymentKey(null, order.id, 'COD')
+    getOrCreatePaymentKey(null, order.id, 'CARD')
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [orderMissingError, setOrderMissingError] = useState(false);
   const [codConfirmOpen, setCodConfirmOpen] = useState(false);
+
+  const { data: savedCardList, isLoading: isLoadingCards } = useSavedCards(true);
+  const savedCards = savedCardList?.items ?? [];
+  const defaultCardId =
+    savedCards.find((c) => c.isDefault)?.id ?? savedCards[0]?.id ?? '';
+  const activeCardId = selectedCardId || defaultCardId;
+
+  const payableAmount =
+    order.payableAmount ??
+    (isPositiveVnd(order.depositAmount ?? '')
+      ? subtractVnd(order.totalAmount, order.depositAmount as string)
+      : order.totalAmount);
 
   const {
     data: payment,
@@ -74,7 +93,7 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
   const isNoPaymentYet = isError && paymentFetchStatus === 404;
   const isFetchFatalError = isError && paymentFetchStatus !== 404;
 
-  const handleMethodSelect = (method: PaymentMethod) => {
+  const handleMethodSelect = (method: PaymentMethodV03) => {
     if (method === 'VNPAY' && !vnpayEnabled) return;
     setSelectedMethod(method);
     setSubmitError(null);
@@ -95,6 +114,11 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
     setSubmitError(null);
     setOrderMissingError(false);
 
+    if (selectedMethod === 'CARD' && !activeCardId) {
+      setSubmitError('Vui lòng chọn hoặc thêm một thẻ thanh toán trước khi tiếp tục.');
+      return;
+    }
+
     const activeKeyState = getOrCreatePaymentKey(
       keyState,
       order.id,
@@ -102,7 +126,11 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
     );
     setKeyState(activeKeyState);
 
-    const body = buildCreatePaymentBody(order.id, selectedMethod);
+    const body = buildCreatePaymentBody(
+      order.id,
+      selectedMethod,
+      selectedMethod === 'CARD' ? activeCardId : undefined
+    );
 
     try {
       const created = await createPaymentMutation.mutateAsync({
@@ -120,6 +148,11 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       ) {
         saveVnpayPendingOrderId(order.id);
         window.location.assign(created.paymentUrl as string);
+        return;
+      }
+
+      if (selectedMethod === 'CARD') {
+        toast.success('Thanh toán bằng thẻ thành công! Đơn hàng đã chuyển sang chờ giao hàng.');
         return;
       }
 
@@ -283,9 +316,9 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             </h2>
           </div>
           <p className="text-sm text-muted">
-            Tổng cần thanh toán (100%):{' '}
+            Số tiền cần thanh toán:{' '}
             <span className="num text-lg font-extrabold text-primary">
-              {formatOrderAmount(order.totalAmount)}
+              {formatOrderAmount(payableAmount)}
             </span>
           </p>
         </div>
@@ -394,6 +427,104 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             </legend>
 
             <div className="space-y-3">
+              {/* Saved Card Option (CARD) */}
+              <div
+                className={`p-4 rounded-xl border-2 transition-all space-y-3 ${
+                  selectedMethod === 'CARD'
+                    ? 'border-primary bg-surface-low'
+                    : 'border-hairline hover:border-outline bg-surface'
+                }`}
+              >
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="CARD"
+                    checked={selectedMethod === 'CARD'}
+                    onChange={() => handleMethodSelect('CARD')}
+                    disabled={createPaymentMutation.isPending}
+                    className="mt-1 h-4 w-4 accent-[#2563EB]"
+                  />
+                  <div className="space-y-1 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="h-4 w-4 text-primary stroke-[1.75]" />
+                        <span className="text-sm sm:text-base font-bold text-ink">
+                          Thẻ đã lưu (CARD)
+                        </span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-soft text-emerald-strong text-xs font-bold">
+                        Xác nhận ngay
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted leading-relaxed">
+                      Thanh toán trực tiếp phần còn lại bằng thẻ đã lưu; đơn hàng chuyển sang chờ giao hàng ngay lập tức.
+                    </p>
+                  </div>
+                </label>
+
+                {selectedMethod === 'CARD' && (
+                  <div className="pl-7 space-y-2.5 pt-2 border-t border-hairline">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-ink">
+                        Chọn thẻ thanh toán
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setAddCardModalOpen(true)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Thêm thẻ mới
+                      </button>
+                    </div>
+
+                    {isLoadingCards ? (
+                      <Skeleton className="h-12 w-full rounded-lg" />
+                    ) : savedCards.length === 0 ? (
+                      <p className="text-xs text-muted">
+                        Chưa có thẻ nào. Bấm &ldquo;Thêm thẻ mới&rdquo; để lưu thẻ demo.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {savedCards.map((card) => (
+                          <label
+                            key={card.id}
+                            className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border cursor-pointer text-xs ${
+                              activeCardId === card.id
+                                ? 'border-primary bg-surface'
+                                : 'border-hairline bg-surface/70'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="radio"
+                                name="selectedSavedCard"
+                                value={card.id}
+                                checked={activeCardId === card.id}
+                                onChange={() => setSelectedCardId(card.id)}
+                                className="h-3.5 w-3.5 accent-[#2563EB]"
+                              />
+                              <span className="num font-bold text-ink">
+                                {card.cardBrand} •••• {card.last4}
+                              </span>
+                              <span className="text-muted truncate">
+                                ({card.cardHolderName})
+                              </span>
+                            </div>
+                            {card.isDefault && (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-soft text-emerald-strong">
+                                Mặc định
+                              </span>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* COD Option */}
               <label
                 className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
@@ -474,7 +605,8 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             type="submit"
             disabled={
               createPaymentMutation.isPending ||
-              (selectedMethod === 'VNPAY' && !vnpayEnabled)
+              (selectedMethod === 'VNPAY' && !vnpayEnabled) ||
+              (selectedMethod === 'CARD' && !activeCardId)
             }
             className="w-full h-12 inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-primary hover:bg-primary-hover text-white text-base font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs"
           >
@@ -482,9 +614,11 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
             <span>
               {createPaymentMutation.isPending
                 ? 'Đang khởi tạo thanh toán...'
-                : selectedMethod === 'COD'
-                  ? 'Xác nhận yêu cầu COD'
-                  : 'Thanh toán qua VNPay'}
+                : selectedMethod === 'CARD'
+                  ? `Thanh toán bằng thẻ (${formatOrderAmount(payableAmount)})`
+                  : selectedMethod === 'COD'
+                    ? 'Xác nhận yêu cầu COD'
+                    : 'Thanh toán qua VNPay'}
             </span>
           </button>
         </form>
@@ -538,10 +672,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
               </div>
               <div className="flex justify-between gap-3 pt-2 border-t border-hairline">
                 <span className="text-muted shrink-0">
-                  Số tiền thanh toán (100%):
+                  Số tiền cần thanh toán:
                 </span>
                 <span className="num text-base font-extrabold text-primary">
-                  {formatOrderAmount(order.totalAmount)}
+                  {formatOrderAmount(payableAmount)}
                 </span>
               </div>
             </div>
@@ -576,6 +710,15 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
           </div>
         </div>
       )}
+
+      <AddCardModal
+        isOpen={addCardModalOpen}
+        onClose={() => setAddCardModalOpen(false)}
+        onSuccess={(card) => {
+          setSelectedCardId(card.id);
+          setSubmitError(null);
+        }}
+      />
     </div>
   );
 };

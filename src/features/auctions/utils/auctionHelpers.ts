@@ -8,6 +8,44 @@ import type {
 } from '../../../contracts/api.generated.ts';
 import { addVnd, multiplyVnd, isPositiveVnd, isValidVnd } from '../../../lib/money.ts';
 
+export interface FourTierDepositPreview {
+  bps: number;
+  percent: number;
+  depositAmount: string;
+}
+
+/**
+ * Computes 4-tier auction deposit preview strictly with BigInt VND:
+ * - < 10M: 5% (500 bps)
+ * - 10M .. < 50M: 10% (1000 bps)
+ * - 50M .. < 150M: 15% (1500 bps)
+ * - >= 150M: 20% (2000 bps)
+ * Formula: (startingPrice * bps + 9999n) / 10000n
+ */
+export function calculateFourTierDeposit(
+  startingPrice: string
+): FourTierDepositPreview {
+  if (!isValidVnd(startingPrice)) {
+    return { bps: 500, percent: 5, depositAmount: '0' };
+  }
+  const price = BigInt(startingPrice.trim());
+  let bps = 500;
+  if (price >= 150_000_000n) {
+    bps = 2000;
+  } else if (price >= 50_000_000n) {
+    bps = 1500;
+  } else if (price >= 10_000_000n) {
+    bps = 1000;
+  }
+
+  const depositAmount = ((price * BigInt(bps) + 9999n) / 10000n).toString();
+  return {
+    bps,
+    percent: bps / 100,
+    depositAmount,
+  };
+}
+
 export interface NormalizedBidUpdate {
   auctionId: string;
   bidderId: string | null;
@@ -15,6 +53,9 @@ export interface NormalizedBidUpdate {
   previousBidderId: string | null;
   bidTime: string | null;
   version: number | undefined;
+  endTime?: string;
+  extended?: boolean;
+  extensionCount?: number;
 }
 
 /**
@@ -31,6 +72,12 @@ export function parseAuctionBidUpdatedPayload(
     previousBidderId: payload.previousBidderId ?? null,
     bidTime: payload.bidTime ?? payload.placedAt ?? payload.createdAt ?? null,
     version: typeof payload.version === 'number' ? payload.version : undefined,
+    endTime: typeof payload.endTime === 'string' ? payload.endTime : undefined,
+    extended: typeof payload.extended === 'boolean' ? payload.extended : undefined,
+    extensionCount:
+      typeof payload.extensionCount === 'number'
+        ? payload.extensionCount
+        : undefined,
   };
 }
 

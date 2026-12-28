@@ -98,19 +98,33 @@ export function getNotificationTarget(
   switch (type) {
     case 'OUTBID':
     case 'AUCTION_WON':
-    case 'AUCTION_ENDED': {
+    case 'AUCTION_ENDED':
+    case 'DEPOSIT_HELD':
+    case 'DEPOSIT_REFUNDED':
+    case 'DEPOSIT_FORFEITED': {
       const auctionId = meta.auctionId;
       if (isValidEntityId(auctionId)) {
         return `/auctions/${encodeURIComponent(auctionId.trim())}`;
       }
       return null;
     }
-    case 'PAYMENT_SUCCESS': {
+    case 'PAYMENT_SUCCESS':
+    case 'ORDER_COMPLETED': {
       const orderId = meta.orderId;
       if (isValidEntityId(orderId)) {
         return `/orders/${encodeURIComponent(orderId.trim())}`;
       }
       return null;
+    }
+    case 'SELLER_APPLICATION_UPDATE': {
+      return '/become-seller';
+    }
+    case 'FRAUD_ALERT': {
+      const auctionId = meta.auctionId;
+      if (isValidEntityId(auctionId)) {
+        return `/auctions/${encodeURIComponent(auctionId.trim())}`;
+      }
+      return '/admin';
     }
     default:
       return null;
@@ -200,6 +214,30 @@ export const NOTIFICATION_TYPE_CONFIG: Record<string, NotificationTypeMeta> = {
   PAYMENT_SUCCESS: {
     label: 'Thanh toán thành công',
     badgeClass: 'bg-emerald/10 text-emerald border-emerald/20',
+  },
+  ORDER_COMPLETED: {
+    label: 'Đơn hàng hoàn tất',
+    badgeClass: 'bg-emerald/10 text-emerald border-emerald/20',
+  },
+  SELLER_APPLICATION_UPDATE: {
+    label: 'Hồ sơ người bán',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  DEPOSIT_HELD: {
+    label: 'Đã giữ tiền cọc',
+    badgeClass: 'bg-primary/10 text-primary border-primary/20',
+  },
+  DEPOSIT_REFUNDED: {
+    label: 'Hoàn tiền cọc',
+    badgeClass: 'bg-stone text-ink border-hairline',
+  },
+  DEPOSIT_FORFEITED: {
+    label: 'Tịch thu tiền cọc',
+    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/20',
+  },
+  FRAUD_ALERT: {
+    label: 'Cảnh báo gian lận',
+    badgeClass: 'bg-vermilion/10 text-vermilion border-vermilion/20',
   },
 };
 

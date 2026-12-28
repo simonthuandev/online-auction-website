@@ -2,7 +2,7 @@ import React from 'react';
 import type { Order, Payment } from '@/contracts/api.generated';
 import { formatLocalTime } from '@/lib/time';
 import { resolvePaymentMethod } from '@/features/payments/utils/paymentHelpers';
-import { Check, Clock, PackageCheck, Trophy, X } from 'lucide-react';
+import { Check, Clock, PackageCheck, Trophy, Truck, X } from 'lucide-react';
 
 export interface OrderProgressStepperProps {
   order: Order;
@@ -30,19 +30,30 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
   const isCancelled = order.status === 'CANCELLED';
   const isPaidOrCompleted = isPaid || isCompleted;
 
-  const paymentMethod = resolvePaymentMethod(payment ?? undefined);
-  const paymentPaidAt = payment
-    ? (payment as Payment & { paidAt?: string; updatedAt?: string }).paidAt ||
-      (payment as Payment & { updatedAt?: string }).updatedAt
-    : undefined;
+  const paymentMethod =
+    order.paymentMethod ?? resolvePaymentMethod(payment ?? undefined);
+  const isCodPending =
+    order.status === 'PENDING_PAYMENT' &&
+    payment?.status === 'PENDING' &&
+    paymentMethod === 'COD';
+  const paymentPaidAt =
+    order.paidAt ||
+    (payment
+      ? (payment as Payment & { paidAt?: string; updatedAt?: string }).paidAt ||
+        (payment as Payment & { updatedAt?: string }).updatedAt
+      : undefined);
 
-  const pendingPaymentSubtitle = (() => {
-    if (isPaidOrCompleted) return 'Đã hoàn tất bước thanh toán';
-    if (payment?.status === 'PENDING' && paymentMethod === 'COD') {
-      return 'Đang chờ Quản trị viên xác nhận thu tiền COD';
+  const paymentSubtitle = (() => {
+    if (isPaidOrCompleted) {
+      return paymentPaidAt
+        ? `Đã thanh toán (${formatLocalTime(paymentPaidAt)})`
+        : 'Đã hoàn tất thanh toán';
+    }
+    if (isCodPending) {
+      return 'Đã chọn COD — thu tiền khi giao hàng';
     }
     if (payment?.status === 'PENDING' && paymentMethod === 'VNPAY') {
-      return 'Đang chờ hoàn tất giao dịch qua cổng VNPay';
+      return 'Đang chờ hoàn tất qua cổng VNPay';
     }
     if (payment?.status === 'EXPIRED') {
       return 'Giao dịch trước đã hết hạn — có thể tạo lại';
@@ -50,14 +61,35 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
     if (payment?.status === 'FAILED') {
       return 'Giao dịch trước thất bại — vui lòng thử lại';
     }
-    return 'Vui lòng chọn COD hoặc VNPay';
+    return 'Chọn Thẻ đã lưu, VNPay hoặc COD';
+  })();
+
+  const deliveryState: StepState = isCompleted
+    ? 'completed'
+    : isPaid || isCodPending
+    ? 'current'
+    : 'upcoming';
+
+  const deliverySubtitle = (() => {
+    if (isCompleted) {
+      return order.deliveredAt
+        ? `Đã giao: ${formatLocalTime(order.deliveredAt)}`
+        : 'Quản trị viên đã xác nhận giao hàng';
+    }
+    if (isPaid) {
+      return 'Đã thanh toán — Chờ Quản trị viên xác nhận giao hàng';
+    }
+    if (isCodPending) {
+      return 'Chờ Quản trị viên xác nhận giao hàng & thu hộ COD';
+    }
+    return 'Đang chờ hoàn tất thanh toán';
   })();
 
   const steps: StepItem[] = isCancelled
     ? [
         {
           key: 'won',
-          title: '1. Thắng đấu giá & Tạo đơn',
+          title: '1. Tạo đơn hàng',
           subtitle: order.createdAt
             ? formatLocalTime(order.createdAt)
             : 'Đã tạo đơn hàng',
@@ -67,9 +99,11 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
         {
           key: 'cancelled',
           title: '2. Đơn hàng đã hủy',
-          subtitle: order.updatedAt
-            ? `Cập nhật: ${formatLocalTime(order.updatedAt)}`
-            : 'Không thể tiếp tục thanh toán',
+          subtitle:
+            order.cancellationReason ||
+            (order.cancelledAt
+              ? `Hủy lúc: ${formatLocalTime(order.cancelledAt)}`
+              : 'Đơn hàng đã bị hủy'),
           state: 'cancelled',
           icon: <X className="h-4 w-4 stroke-[2.5]" />,
         },
@@ -77,36 +111,47 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
     : [
         {
           key: 'won',
-          title: '1. Thắng đấu giá',
+          title: '1. Tạo đơn',
           subtitle: order.createdAt
             ? formatLocalTime(order.createdAt)
-            : 'Đã tạo đơn hàng',
+            : 'Thắng đấu giá & tạo đơn',
           state: 'completed',
           icon: <Trophy className="h-4 w-4 stroke-[2.25]" />,
         },
         {
-          key: 'pending_payment',
-          title: '2. Chờ thanh toán',
-          subtitle: pendingPaymentSubtitle,
-          state: isPaidOrCompleted ? 'completed' : 'current',
-          icon: isPaidOrCompleted ? (
-            <Check className="h-4 w-4 stroke-[2.5]" />
-          ) : (
-            <Clock className="h-4 w-4 stroke-[2.25]" />
-          ),
+          key: 'payment',
+          title: '2. Thanh toán',
+          subtitle: paymentSubtitle,
+          state: isPaidOrCompleted || isCodPending ? 'completed' : 'current',
+          icon:
+            isPaidOrCompleted || isCodPending ? (
+              <Check className="h-4 w-4 stroke-[2.5]" />
+            ) : (
+              <Clock className="h-4 w-4 stroke-[2.25]" />
+            ),
         },
         {
-          key: 'paid',
-          title: '3. Đã thanh toán & Hoàn tất',
-          subtitle: isPaidOrCompleted
-            ? paymentPaidAt
-              ? formatLocalTime(paymentPaidAt)
-              : order.updatedAt
-              ? formatLocalTime(order.updatedAt)
-              : 'Hệ thống đã xác nhận thanh toán'
-            : 'Hoàn tất sau khi xác nhận thanh toán',
-          state: isPaidOrCompleted ? 'completed' : 'upcoming',
-          icon: isPaidOrCompleted ? (
+          key: 'delivery',
+          title: '3. Chờ giao hàng',
+          subtitle: deliverySubtitle,
+          state: deliveryState,
+          icon:
+            deliveryState === 'completed' ? (
+              <Check className="h-4 w-4 stroke-[2.5]" />
+            ) : (
+              <Truck className="h-4 w-4 stroke-[1.9]" />
+            ),
+        },
+        {
+          key: 'completed',
+          title: '4. Hoàn tất',
+          subtitle: isCompleted
+            ? order.completedAt
+              ? formatLocalTime(order.completedAt)
+              : 'Giao dịch hoàn tất'
+            : 'Hoàn tất sau khi giao hàng',
+          state: isCompleted ? 'completed' : 'upcoming',
+          icon: isCompleted ? (
             <Check className="h-4 w-4 stroke-[2.5]" />
           ) : (
             <PackageCheck className="h-4 w-4 stroke-[1.75]" />
@@ -161,7 +206,7 @@ export const OrderProgressStepper: React.FC<OrderProgressStepperProps> = ({
 
       <ol
         className={`grid grid-cols-1 gap-4 sm:gap-3 ${
-          isCancelled ? 'sm:grid-cols-2' : 'sm:grid-cols-3'
+          isCancelled ? 'sm:grid-cols-2' : 'sm:grid-cols-4'
         }`}
       >
         {steps.map((step, index) => {

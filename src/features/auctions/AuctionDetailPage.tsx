@@ -1,8 +1,13 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useAuction, useAuctionBids } from './hooks/useAuctions';
+import {
+  useAuction,
+  useAuctionBids,
+  useAuctionDepositStatus,
+} from './hooks/useAuctions';
 import { useAuctionSocket } from './hooks/useAuctionSocket';
 import { BidBox } from './components/BidBox';
+import { DepositPayModal } from './components/DepositPayModal';
 import { useAppSelector } from '@/store';
 import { useProduct } from '@/features/products/hooks/useProducts';
 import { usePublicUser } from '@/features/auth/hooks/usePublicUser';
@@ -43,6 +48,7 @@ import {
 export const AuctionDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const currentUser = useAppSelector((state) => state.auth.user);
+  const [depositModalOpen, setDepositModalOpen] = useState(false);
 
   const {
     data: auction,
@@ -56,6 +62,20 @@ export const AuctionDetailPage: React.FC = () => {
     page: 1,
     pageSize: 10,
   });
+
+  const auctionRequiresDeposit = Boolean(
+    auction?.depositAmount && BigInt(auction.depositAmount) > 0n
+  );
+  const { data: depositStatus, refetch: refetchDepositStatus } =
+    useAuctionDepositStatus(
+      auction?.id,
+      Boolean(
+        currentUser?.id &&
+          auction?.id &&
+          auction.sellerId !== currentUser.id &&
+          auctionRequiresDeposit
+      )
+    );
 
   const { data: product } = useProduct(auction?.productId);
   const { data: publicSeller } = usePublicUser(auction?.sellerId);
@@ -149,6 +169,24 @@ export const AuctionDetailPage: React.FC = () => {
 
   const isWinner = Boolean(
     isEnded && currentUser?.id && auction.winnerId === currentUser.id
+  );
+
+  const depositRequired =
+    depositStatus?.depositRequired ?? auctionRequiresDeposit;
+  const effectiveDepositAmount =
+    depositStatus?.depositAmount ?? auction.depositAmount ?? '0';
+  const effectiveDepositPercent =
+    (depositStatus?.depositRateBps ?? auction.depositRateBps ?? 0) / 100;
+  const hasHeldDeposit =
+    depositStatus?.depositStatus === 'HELD' ||
+    depositStatus?.depositStatus === 'APPLIED' ||
+    Boolean(depositStatus?.hasDeposit && depositStatus?.depositStatus !== 'REFUNDED' && depositStatus?.depositStatus !== 'FORFEITED');
+  const canPrePayDeposit = Boolean(
+    currentUser?.id &&
+      !isSeller &&
+      depositRequired &&
+      !hasHeldDeposit &&
+      (isPending || isActive)
   );
 
   const totalKnownBids = Math.max(
@@ -445,7 +483,59 @@ export const AuctionDetailPage: React.FC = () => {
                     </p>
                   )}
                 </div>
+
+                {(auction.softCloseWindowSeconds ?? 0) > 0 && (
+                  <p
+                    className="text-[11px] font-medium text-amber-strong/90 pt-1"
+                    title="Cơ chế chống bắn tỉa (Soft-Close)"
+                  >
+                    Chống bắn tỉa: Tự gia hạn +{auction.softCloseExtendSeconds ?? auction.softCloseWindowSeconds}s khi có lượt đấu trong {auction.softCloseWindowSeconds}s cuối · Đã gia hạn{' '}
+                    <strong className="num">
+                      {auction.extensionCount ?? 0}/{auction.maxExtensions ?? 10}
+                    </strong>{' '}
+                    lần
+                  </p>
+                )}
               </div>
+
+              {/* Deposit Status Banner (PENDING & ACTIVE) */}
+              {depositRequired && (
+                <div
+                  className={`p-3.5 rounded-xl border text-xs sm:text-sm ${
+                    hasHeldDeposit
+                      ? 'bg-emerald-soft border-emerald-border text-emerald-strong'
+                      : 'bg-surface-low border-hairline text-ink'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold">
+                        {hasHeldDeposit
+                          ? 'Đã nộp tiền cọc tham gia phiên'
+                          : `Phiên yêu cầu đặt cọc (${effectiveDepositPercent || 5}%)`}
+                      </p>
+                      <p className="text-xs opacity-90 mt-0.5">
+                        Tiền cọc:{' '}
+                        <strong className="num">
+                          {formatVnd(effectiveDepositAmount)}
+                        </strong>
+                        {!hasHeldDeposit &&
+                          ' · Hoàn lại 100% nếu bạn không thắng'}
+                      </p>
+                    </div>
+
+                    {canPrePayDeposit && (
+                      <button
+                        type="button"
+                        onClick={() => setDepositModalOpen(true)}
+                        className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors shrink-0"
+                      >
+                        Nộp cọc ngay
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Current Price & Start/Increment Box */}
               <div className="space-y-4">
@@ -532,6 +622,10 @@ export const AuctionDetailPage: React.FC = () => {
                 auction={auction}
                 latestBidderId={effectiveLeadingBidderId}
                 totalBids={totalKnownBids}
+                depositRequired={depositRequired}
+                hasDeposit={hasHeldDeposit}
+                depositAmount={effectiveDepositAmount}
+                onOpenDepositModal={() => setDepositModalOpen(true)}
                 onBidSuccess={() => {
                   void refetchAuction();
                   void refetchBids();
@@ -554,6 +648,17 @@ export const AuctionDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <DepositPayModal
+        isOpen={depositModalOpen}
+        auctionId={auction.id}
+        depositAmount={effectiveDepositAmount}
+        depositPercent={effectiveDepositPercent || undefined}
+        onClose={() => setDepositModalOpen(false)}
+        onSuccess={() => {
+          void refetchDepositStatus();
+        }}
+      />
     </div>
   );
 };

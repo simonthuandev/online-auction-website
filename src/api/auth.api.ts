@@ -3,8 +3,14 @@ import type {
   User,
   PublicUserProfile,
   Tokens,
+  Schema,
   operations,
 } from '../contracts/api.generated.ts';
+
+export type SellerApplication = Schema<'SellerApplication'>;
+
+export type CreateSellerApplicationInput =
+  operations['auth_post__api_seller-applications']['requestBody']['content']['application/json'];
 
 export type RegisterInput =
   operations['auth_post__api_auth_register']['requestBody']['content']['application/json'];
@@ -113,6 +119,42 @@ export const authApi = {
   async getPublicUser(id: string): Promise<PublicUserProfile> {
     const res = await apiClient.get<PublicUserProfile>(
       `/api/users/${id}/public`
+    );
+    return res.data;
+  },
+
+  /**
+   * Refresh access & refresh tokens.
+   * Calls POST /api/auth/refresh. Returns { accessToken, refreshToken }.
+   */
+  async refreshTokens(refreshToken: string): Promise<Tokens> {
+    const res = await apiClient.post<Tokens>('/api/auth/refresh', {
+      refreshToken,
+    });
+    return res.data;
+  },
+
+  /**
+   * Submit 1-step Seller KYC application (business license).
+   * Calls POST /api/seller-applications.
+   */
+  async createSellerApplication(
+    data: CreateSellerApplicationInput
+  ): Promise<SellerApplication> {
+    const res = await apiClient.post<SellerApplication>(
+      '/api/seller-applications',
+      data
+    );
+    return res.data;
+  },
+
+  /**
+   * Fetch latest Seller application of current user (404 if none).
+   * Calls GET /api/seller-applications/me.
+   */
+  async getMySellerApplication(): Promise<SellerApplication> {
+    const res = await apiClient.get<SellerApplication>(
+      '/api/seller-applications/me'
     );
     return res.data;
   },

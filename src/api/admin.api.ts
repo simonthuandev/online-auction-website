@@ -1,16 +1,41 @@
 import { apiClient } from './client.ts';
 import type {
   Category,
+  Order,
+  OrderPage,
+  OrderStatus,
+  Payment,
   PaymentStatus,
   Schema,
   User,
   UserRole,
+  operations,
 } from '../contracts/api.generated.ts';
 
 export type CodPaymentItem = Schema<'CodPaymentItem'>;
 export type CodPaymentPage = Schema<'CodPaymentPage'>;
 export type AdminUser = Schema<'AdminUser'>;
 export type AdminUserPage = Schema<'AdminUserPage'>;
+export type SellerApplication = Schema<'SellerApplication'>;
+export type SellerApplicationPage = Schema<'SellerApplicationPage'>;
+export type SellerApplicationStatus = SellerApplication['status'];
+
+export type ReviewSellerApplicationInput =
+  operations['auth_patch__api_admin_seller-applications_id_review']['requestBody']['content']['application/json'];
+
+export interface AdminOrderListParams {
+  page?: number;
+  pageSize?: number;
+  status?: OrderStatus;
+  paymentMethod?: NonNullable<Payment['paymentMethod']>;
+  search?: string;
+}
+
+export interface AdminSellerApplicationListParams {
+  page?: number;
+  pageSize?: number;
+  status?: SellerApplicationStatus;
+}
 
 export interface AdminCodListParams {
   page?: number;
@@ -149,6 +174,92 @@ export const adminApi = {
     const res = await apiClient.patch<AdminUser>(
       `/api/admin/users/${userId}/status`,
       { isActive }
+    );
+    return res.data;
+  },
+
+  /**
+   * Admin: list all platform orders (Online & COD) with filters.
+   * Calls GET /api/admin/orders.
+   */
+  async getAdminOrders(params?: AdminOrderListParams): Promise<OrderPage> {
+    const query: Record<string, string | number> = {};
+    if (params?.page) query.page = params.page;
+    if (params?.pageSize) query.pageSize = params.pageSize;
+    if (params?.status) query.status = params.status;
+    if (params?.paymentMethod) query.paymentMethod = params.paymentMethod;
+    const trimmedSearch = params?.search?.trim();
+    if (trimmedSearch) query.search = trimmedSearch;
+
+    const res = await apiClient.get<OrderPage>('/api/admin/orders', {
+      params: query,
+    });
+    return res.data;
+  },
+
+  /**
+   * Admin: confirm delivery and complete order (handles both Online PAID & COD PENDING_PAYMENT).
+   * Calls POST /api/admin/orders/{id}/deliver.
+   */
+  async deliverAdminOrder(
+    orderId: string,
+    deliveryNote?: string
+  ): Promise<Order> {
+    const body = deliveryNote?.trim()
+      ? { deliveryNote: deliveryNote.trim() }
+      : {};
+    const res = await apiClient.post<Order>(
+      `/api/admin/orders/${orderId}/deliver`,
+      body
+    );
+    return res.data;
+  },
+
+  /**
+   * Admin: cancel overdue PENDING_PAYMENT order, forfeit deposit, and return product to READY.
+   * Calls POST /api/admin/orders/{id}/cancel-default.
+   */
+  async cancelDefaultAdminOrder(
+    orderId: string,
+    reason: string
+  ): Promise<Order> {
+    const res = await apiClient.post<Order>(
+      `/api/admin/orders/${orderId}/cancel-default`,
+      { reason: reason.trim() }
+    );
+    return res.data;
+  },
+
+  /**
+   * Admin: list seller KYC applications with optional status filter.
+   * Calls GET /api/admin/seller-applications.
+   */
+  async getAdminSellerApplications(
+    params?: AdminSellerApplicationListParams
+  ): Promise<SellerApplicationPage> {
+    const query: Record<string, string | number> = {};
+    if (params?.page) query.page = params.page;
+    if (params?.pageSize) query.pageSize = params.pageSize;
+    if (params?.status) query.status = params.status;
+
+    const res = await apiClient.get<SellerApplicationPage>(
+      '/api/admin/seller-applications',
+      { params: query }
+    );
+    return res.data;
+  },
+
+  /**
+   * Admin: approve or reject a seller KYC application.
+   * Calls PATCH /api/admin/seller-applications/{id}/review.
+   */
+  async reviewSellerApplication(
+    applicationId: string,
+    input: ReviewSellerApplicationInput
+  ): Promise<SellerApplication> {
+    const res = await apiClient.patch<SellerApplication>(
+      `/api/admin/seller-applications/${applicationId}/review`,
+      input
     );
     return res.data;
   },

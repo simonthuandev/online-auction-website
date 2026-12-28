@@ -6,6 +6,7 @@ import { NotificationBell } from '@/features/notifications/components/Notificati
 import { AppImage, getRoleLabel } from '@/components/common';
 import {
   ChevronDown,
+  CreditCard,
   Gavel,
   LogOut,
   Menu,
@@ -257,6 +258,28 @@ export const Navbar: React.FC = () => {
                       <Receipt className="w-4 h-4 text-muted stroke-[1.5]" />
                       <span>Đơn hàng của tôi</span>
                     </Link>
+                    {(user?.role === 'USER' || user?.role === 'SELLER') && (
+                      <Link
+                        to="/payment-methods"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
+                      >
+                        <CreditCard className="w-4 h-4 text-muted stroke-[1.5]" />
+                        <span>Phương thức thanh toán</span>
+                      </Link>
+                    )}
+                    {user?.role === 'USER' && (
+                      <Link
+                        to="/become-seller"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-primary font-semibold hover:bg-surface-low transition-colors"
+                      >
+                        <Store className="w-4 h-4 stroke-[1.5]" />
+                        <span>Đăng ký Người bán</span>
+                      </Link>
+                    )}
                     {isSeller && (
                       <Link
                         to="/seller/products"

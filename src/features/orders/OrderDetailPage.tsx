@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import type { Order, Payment } from '@/contracts/api.generated';
 import { useAppSelector } from '@/store';
 import { formatLocalTime } from '@/lib/time';
+import { isPositiveVnd, subtractVnd } from '@/lib/money';
 import { AppImage, ErrorState, Skeleton } from '@/components/common';
 import { PaymentPanel } from '@/features/payments/PaymentPanel';
 import { OrderProgressStepper } from './components/OrderProgressStepper';
@@ -280,7 +281,7 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
             </div>
           </section>
 
-          {/* Financial Summary — strictly 100% COD totalAmount */}
+          {/* Financial Summary — supports deposit deduction */}
           <section className="bg-surface border border-hairline rounded-2xl shadow-xs p-5 sm:p-6 space-y-4">
             <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
               Bảng kê quyết toán trúng thầu
@@ -294,6 +295,15 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
                 </span>
               </div>
 
+              {isPositiveVnd(order.depositAmount ?? '') && (
+                <div className="flex items-center justify-between gap-4 text-emerald-strong">
+                  <span>Tiền cọc đã khấu trừ</span>
+                  <span className="num font-semibold">
+                    -{formatOrderAmount(order.depositAmount)}
+                  </span>
+                </div>
+              )}
+
               <div className="flex items-center justify-between gap-4">
                 <span className="text-muted">Đơn vị tiền tệ</span>
                 <span className="num font-semibold text-ink">
@@ -304,18 +314,70 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
               <div className="p-4 rounded-xl bg-surface-low border border-hairline flex items-baseline justify-between gap-4">
                 <div>
                   <span className="block font-bold text-ink">
-                    Tổng số tiền cần thanh toán
+                    {isPositiveVnd(order.depositAmount ?? '')
+                      ? 'Số tiền còn cần thanh toán'
+                      : 'Tổng số tiền cần thanh toán'}
                   </span>
                   <span className="block text-xs text-muted mt-0.5">
-                    Thanh toán 100% giá trị đơn hàng
+                    {isPositiveVnd(order.depositAmount ?? '')
+                      ? 'Giá chốt đã trừ tiền cọc giữ chỗ'
+                      : 'Thanh toán 100% giá trị đơn hàng'}
                   </span>
                 </div>
                 <span className="num text-2xl sm:text-3xl font-extrabold text-primary">
-                  {formatOrderAmount(order.totalAmount)}
+                  {formatOrderAmount(
+                    order.payableAmount ??
+                      (isPositiveVnd(order.depositAmount ?? '')
+                        ? subtractVnd(
+                            order.totalAmount,
+                            order.depositAmount as string
+                          )
+                        : order.totalAmount)
+                  )}
                 </span>
               </div>
             </div>
           </section>
+
+          {/* Cancellation Reason / Delivery Info */}
+          {order.status === 'CANCELLED' && (
+            <section
+              className="bg-danger-soft border border-danger-border rounded-2xl p-5 space-y-1.5 text-sm text-danger-strong"
+              role="status"
+            >
+              <p className="font-bold">Đơn hàng đã bị hủy</p>
+              {order.cancellationReason && (
+                <p className="text-xs sm:text-sm">
+                  Lý do: {order.cancellationReason}
+                </p>
+              )}
+              {isPositiveVnd(order.depositAmount ?? '') && (
+                <p className="text-xs opacity-90">
+                  Tiền cọc ({formatOrderAmount(order.depositAmount)}) đã bị tịch thu theo quy định quá hạn thanh toán.
+                </p>
+              )}
+            </section>
+          )}
+
+          {order.status === 'COMPLETED' &&
+            (order.deliveredAt || order.deliveryNote) && (
+              <section className="bg-emerald-soft border border-emerald-border rounded-2xl p-5 space-y-1.5 text-sm text-emerald-strong">
+                <p className="font-bold">Thông tin giao hàng & Hoàn tất</p>
+                {order.deliveredAt && (
+                  <p className="text-xs sm:text-sm">
+                    Thời gian giao hàng:{' '}
+                    <span className="num font-semibold">
+                      {formatLocalTime(order.deliveredAt)}
+                    </span>
+                  </p>
+                )}
+                {order.deliveryNote && (
+                  <p className="text-xs sm:text-sm">
+                    Ghi chú: {order.deliveryNote}
+                  </p>
+                )}
+              </section>
+            )}
 
           {/* Order Metadata */}
           <section className="bg-surface border border-hairline rounded-2xl shadow-xs p-5 sm:p-6 space-y-4">

@@ -5,10 +5,11 @@ import { performLogout } from '@/features/auth/services/performLogout';
 import { getRoleLabel } from '@/components/common';
 import {
   ArrowLeft,
-  Banknote,
   LogOut,
   Shield,
+  Store,
   Tags,
+  Truck,
   UserCog,
 } from 'lucide-react';
 
@@ -24,6 +25,9 @@ export const AdminLayout: React.FC = () => {
     location.pathname === '/admin/' ||
     location.pathname.startsWith('/admin/categories');
   const isCodActive = location.pathname.startsWith('/admin/cod');
+  const isSellerAppsActive = location.pathname.startsWith(
+    '/admin/seller-applications'
+  );
   const isUsersActive = location.pathname.startsWith('/admin/users');
 
   const navItemClass = (active: boolean) =>
@@ -116,8 +120,15 @@ export const AdminLayout: React.FC = () => {
               to="/admin/cod"
               className={navItemClass(isCodActive)}
             >
-              <Banknote className="w-4 h-4 shrink-0 stroke-[1.5]" />
-              <span>Xác nhận thu tiền COD</span>
+              <Truck className="w-4 h-4 shrink-0 stroke-[1.5]" />
+              <span>Giao hàng & Hoàn tất đơn</span>
+            </Link>
+            <Link
+              to="/admin/seller-applications"
+              className={navItemClass(isSellerAppsActive)}
+            >
+              <Store className="w-4 h-4 shrink-0 stroke-[1.5]" />
+              <span>Duyệt Người bán</span>
             </Link>
             <Link
               to="/admin/users"
