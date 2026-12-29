@@ -492,11 +492,37 @@ export const OrderDetailPage: React.FC<OrderDetailPageProps> = ({
                 </span>
               </div>
               <p className="text-sm text-ink/90 leading-relaxed">
-                Số tiền{' '}
-                <span className="num font-extrabold text-ink">
-                  {formatOrderAmount(order.totalAmount)}
-                </span>{' '}
-                đã được hệ thống ghi nhận hoàn tất.
+                {isPositiveVnd(order.depositAmount ?? '') ? (
+                  <>
+                    Tổng giá trị đơn hàng{' '}
+                    <span className="num font-extrabold text-ink">
+                      {formatOrderAmount(order.totalAmount)}
+                    </span>{' '}
+                    (gồm cọc{' '}
+                    <span className="num font-bold text-ink">
+                      {formatOrderAmount(order.depositAmount)}
+                    </span>{' '}
+                    và thanh toán{' '}
+                    <span className="num font-bold text-ink">
+                      {formatOrderAmount(
+                        order.payableAmount ??
+                          subtractVnd(
+                            order.totalAmount,
+                            order.depositAmount as string
+                          )
+                      )}
+                    </span>
+                    ) đã được hệ thống ghi nhận hoàn tất.
+                  </>
+                ) : (
+                  <>
+                    Số tiền{' '}
+                    <span className="num font-extrabold text-ink">
+                      {formatOrderAmount(order.totalAmount)}
+                    </span>{' '}
+                    đã được hệ thống ghi nhận hoàn tất.
+                  </>
+                )}
               </p>
               {payment?.id && (
                 <div className="pt-3 border-t border-emerald-border text-xs sm:text-sm text-emerald-strong">

@@ -117,6 +117,11 @@ export function getNotificationTarget(
       return null;
     }
     case 'SELLER_APPLICATION_UPDATE': {
+      const appStatus =
+        typeof meta.status === 'string' ? meta.status.toUpperCase() : '';
+      if (appStatus === 'PENDING') {
+        return '/admin/seller-applications';
+      }
       return '/become-seller';
     }
     case 'FRAUD_ALERT': {

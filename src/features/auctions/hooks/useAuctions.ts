@@ -29,6 +29,10 @@ export function useAuctions(params?: AuctionListParams) {
     },
     placeholderData: keepPreviousData,
     staleTime: 1000 * 10, // 10 seconds
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 1000 * 10,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -43,6 +47,8 @@ export function useSellerAuctions(params?: SellerAuctionListParams) {
     },
     placeholderData: keepPreviousData,
     staleTime: 1000 * 10, // 10 seconds
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 }
 

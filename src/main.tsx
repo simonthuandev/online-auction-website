@@ -7,6 +7,7 @@ import { store } from '@/store';
 import { setTokens } from '@/store/authSlice';
 import { refreshAccessToken, setAuthCallbacks } from '@/api/client';
 import { performLogout } from '@/features/auth/services/performLogout';
+import { syncSessionRoleIfChanged } from '@/features/auth/services/refreshSessionRole';
 import {
   setQueryClientForSockets,
   setSocketRefreshHandler,
@@ -31,6 +32,9 @@ setAuthCallbacks({
       callApi: false,
       reason: reason || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     });
+  },
+  onForbidden: () => {
+    void syncSessionRoleIfChanged({ force: true });
   },
 });
 

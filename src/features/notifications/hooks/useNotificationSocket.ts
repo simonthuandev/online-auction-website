@@ -89,8 +89,24 @@ export function applyIncomingNotificationToCache(
   ) {
     void queryClient.invalidateQueries({ queryKey: ['orders'] });
     void queryClient.invalidateQueries({ queryKey: ['auctions'] });
+    void queryClient.invalidateQueries({ queryKey: ['deposits'] });
   } else if (incoming.type === 'ORDER_COMPLETED') {
     void queryClient.invalidateQueries({ queryKey: ['orders'] });
+  } else if (
+    incoming.type === 'DEPOSIT_HELD' ||
+    incoming.type === 'DEPOSIT_REFUNDED' ||
+    incoming.type === 'DEPOSIT_FORFEITED'
+  ) {
+    void queryClient.invalidateQueries({ queryKey: ['deposits'] });
+    const rawAuctionId =
+      incoming.metadata && typeof incoming.metadata === 'object'
+        ? (incoming.metadata as Record<string, unknown>).auctionId
+        : undefined;
+    if (isValidEntityId(rawAuctionId)) {
+      void queryClient.invalidateQueries({
+        queryKey: ['auctions', 'detail', rawAuctionId.trim(), 'deposit-status'],
+      });
+    }
   } else if (incoming.type === 'SELLER_APPLICATION_UPDATE') {
     void queryClient.invalidateQueries({
       queryKey: ['seller-applications', 'me'],

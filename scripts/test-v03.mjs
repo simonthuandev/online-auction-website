@@ -28,6 +28,8 @@ async function testV03Sync() {
     getNotificationTypeMeta,
   } = await import('../src/features/notifications/utils/notificationHelpers.ts');
 
+  const { stripMarkdown } = await import('../src/lib/markdown.ts');
+
   // 1. 4-tier deposit BigInt calculation
   console.log('👉 [1/4] Testing 4-tier Deposit BigInt Calculation...');
   assert.deepStrictEqual(calculateFourTierDeposit('5000000'), {
@@ -79,14 +81,22 @@ async function testV03Sync() {
   );
   console.log('  ✅ Soft-Close payload & CARD payment helpers passed!\n');
 
-  // 3. New NotificationType mappings
-  console.log('👉 [3/4] Testing v0.3 NotificationType Targets & Labels...');
+  // 3. New NotificationType mappings & Markdown stripping
+  console.log('👉 [3/4] Testing v0.3 NotificationType Targets, Labels & stripMarkdown...');
   assert.strictEqual(
     getNotificationTarget('ORDER_COMPLETED', { orderId: 'ord-9999' }),
     '/orders/ord-9999'
   );
   assert.strictEqual(
+    getNotificationTarget('SELLER_APPLICATION_UPDATE', { status: 'PENDING' }),
+    '/admin/seller-applications'
+  );
+  assert.strictEqual(
     getNotificationTarget('SELLER_APPLICATION_UPDATE', { status: 'APPROVED' }),
+    '/become-seller'
+  );
+  assert.strictEqual(
+    getNotificationTarget('SELLER_APPLICATION_UPDATE', { status: 'REJECTED' }),
     '/become-seller'
   );
   assert.strictEqual(
@@ -95,7 +105,14 @@ async function testV03Sync() {
   );
   assert.strictEqual(getNotificationTypeMeta('DEPOSIT_REFUNDED').label, 'Hoàn tiền cọc');
   assert.strictEqual(getNotificationTypeMeta('DEPOSIT_FORFEITED').label, 'Tịch thu tiền cọc');
-  console.log('  ✅ v0.3 NotificationType targets & labels passed!\n');
+  assert.strictEqual(
+    stripMarkdown(
+      '### Thủ công Anh Quốc\nYên xe đạp **Brooks B17** - *da bò*\n- [Xem thêm](https://a.test)\n> Ghi chú'
+    ),
+    'Thủ công Anh Quốc Yên xe đạp Brooks B17 - da bò Xem thêm Ghi chú'
+  );
+  assert.strictEqual(stripMarkdown(null), '');
+  console.log('  ✅ v0.3 NotificationType targets, labels & stripMarkdown passed!\n');
 
   // 4. Mock HTTP API checks for v0.3 endpoints
   console.log('👉 [4/4] Testing v0.3 API Endpoints (SavedCard, Deposit, KYC, Admin Delivery)...');

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '@/contracts/api.generated';
 import { AppImage } from '@/components/common';
+import { stripMarkdown } from '@/lib/markdown';
 import { StatusBadge } from './StatusBadge';
 import { ConditionBadge } from './ConditionBadge';
 import { ArrowRight, FileCheck2, Tag } from 'lucide-react';
@@ -69,7 +70,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           </h3>
 
           <p className="text-sm text-muted line-clamp-2 leading-relaxed">
-            {product.description || 'Chưa có mô tả chi tiết cho sản phẩm này.'}
+            {stripMarkdown(product.description) ||
+              'Chưa có mô tả chi tiết cho sản phẩm này.'}
           </p>
         </div>
 

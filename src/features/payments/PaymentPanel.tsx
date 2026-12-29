@@ -63,9 +63,10 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
     savedCards.find((c) => c.isDefault)?.id ?? savedCards[0]?.id ?? '';
   const activeCardId = selectedCardId || defaultCardId;
 
+  const hasDeposit = isPositiveVnd(order.depositAmount ?? '');
   const payableAmount =
     order.payableAmount ??
-    (isPositiveVnd(order.depositAmount ?? '')
+    (hasDeposit
       ? subtractVnd(order.totalAmount, order.depositAmount as string)
       : order.totalAmount);
 
@@ -289,7 +290,9 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
       return 'Yêu cầu thanh toán VNPay đang chờ hoàn tất. Nếu bạn vừa thanh toán xong trên cổng VNPay, vui lòng chờ hệ thống ghi nhận IPN (hoặc đợi phiên hết hạn để tạo giao dịch mới).';
     }
     if (isCodPending) {
-      return 'Yêu cầu thanh toán COD (100% giá trị đơn hàng) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận sau khi thu tiền mặt.';
+      return hasDeposit
+        ? 'Yêu cầu thanh toán COD (phần còn lại sau khấu trừ cọc) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận giao hàng & thu hộ.'
+        : 'Yêu cầu thanh toán COD (100% giá trị đơn hàng) đã được tạo. Đơn hàng đang chờ Quản trị viên xác nhận sau khi thu tiền mặt.';
     }
     if (payment.status === 'EXPIRED') {
       return resolvedMethod === 'VNPAY'
@@ -551,11 +554,13 @@ export const PaymentPanel: React.FC<PaymentPanelProps> = ({ order }) => {
                       </span>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-xs font-bold">
-                      100% giá trị
+                      {hasDeposit ? 'Phần còn lại' : '100% giá trị'}
                     </span>
                   </div>
                   <p className="text-xs sm:text-sm text-muted leading-relaxed">
-                    Thanh toán toàn bộ bằng tiền mặt trực tiếp; Quản trị viên xác nhận trên hệ thống sau khi thu tiền.
+                    {hasDeposit
+                      ? 'Thanh toán phần còn lại bằng tiền mặt khi nhận hàng; Quản trị viên xác nhận giao hàng & thu hộ.'
+                      : 'Thanh toán toàn bộ bằng tiền mặt trực tiếp; Quản trị viên xác nhận trên hệ thống sau khi thu tiền.'}
                   </p>
                 </div>
               </label>

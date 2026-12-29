@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import type { Order, OrderStatus } from '@/contracts/api.generated';
 import type { PaymentMethodV03 } from '@/api/payment.api';
@@ -12,6 +12,7 @@ import {
 } from '@/components/common';
 import {
   useAdminCancelDefaultOrder,
+  useAdminCodPayments,
   useAdminDeliverOrder,
   useAdminOrders,
 } from '../hooks/useAdmin';
@@ -56,18 +57,40 @@ export const OrderDeliveryPanel: React.FC = () => {
     refetch,
   } = useAdminOrders({
     page,
-    pageSize: 15,
+    pageSize: methodFilter === 'COD' ? 50 : 15,
     status: statusFilter === 'ALL' ? undefined : statusFilter,
-    paymentMethod: methodFilter === 'ALL' ? undefined : methodFilter,
+    // Pending COD orders have paymentMethod=null in order_db until delivered;
+    // omit backend filter for COD so pending COD orders are included and matched via payment-service.
+    paymentMethod:
+      methodFilter === 'ALL' || methodFilter === 'COD'
+        ? undefined
+        : methodFilter,
     search: debouncedSearch || undefined,
   });
+
+  const {
+    data: pendingCodPage,
+    refetch: refetchPendingCod,
+  } = useAdminCodPayments({ status: 'PENDING', pageSize: 100 });
+
+  const pendingCodOrderIds = useMemo(
+    () => new Set((pendingCodPage?.items ?? []).map((p) => p.orderId)),
+    [pendingCodPage?.items]
+  );
 
   const deliverMutation = useAdminDeliverOrder();
   const cancelDefaultMutation = useAdminCancelDefaultOrder();
 
-  const orders = orderPage?.items ?? [];
+  const visibleOrders = useMemo(() => {
+    const orders = orderPage?.items ?? [];
+    if (methodFilter !== 'COD') return orders;
+    return orders.filter(
+      (o) => o.paymentMethod === 'COD' || pendingCodOrderIds.has(o.id)
+    );
+  }, [orderPage?.items, methodFilter, pendingCodOrderIds]);
   const total = orderPage?.total ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / 15));
+  const totalPages =
+    methodFilter === 'COD' ? 1 : Math.max(1, Math.ceil(total / 15));
 
   const handleConfirmDeliver = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +156,10 @@ export const OrderDeliveryPanel: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => void refetch()}
+          onClick={() => {
+            void refetch();
+            void refetchPendingCod();
+          }}
           disabled={isFetching}
           className="inline-flex items-center gap-2 h-10 px-4 rounded-xl border border-outline bg-surface text-xs sm:text-sm font-semibold text-ink hover:border-primary disabled:opacity-60"
         >
@@ -206,20 +232,24 @@ export const OrderDeliveryPanel: React.FC = () => {
         />
       )}
 
-      {!isLoading && !isError && orders.length === 0 && (
+      {!isLoading && !isError && visibleOrders.length === 0 && (
         <EmptyState
           title="Không có đơn hàng phù hợp"
           description="Thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm."
         />
       )}
 
-      {!isLoading && !isError && orders.length > 0 && (
+      {!isLoading && !isError && visibleOrders.length > 0 && (
         <div className="space-y-3">
-          {orders.map((order) => {
-            const canDeliverOnline = order.status === 'PAID';
-            const canDeliverCod =
+          {visibleOrders.map((order) => {
+            const hasPendingCod =
               order.status === 'PENDING_PAYMENT' &&
-              order.paymentMethod === 'COD';
+              (order.paymentMethod === 'COD' ||
+                pendingCodOrderIds.has(order.id));
+            const displayPaymentMethod =
+              order.paymentMethod ?? (hasPendingCod ? 'COD' : null);
+            const canDeliverOnline = order.status === 'PAID';
+            const canDeliverCod = hasPendingCod;
             const canDeliver = canDeliverOnline || canDeliverCod;
             const canCancelDefault = order.status === 'PENDING_PAYMENT';
 
@@ -234,12 +264,17 @@ export const OrderDeliveryPanel: React.FC = () => {
                       #{order.id.slice(0, 8)}
                     </span>
                     <StatusBadge domain="order" status={order.status} size="sm" />
-                    {order.paymentMethod && (
+                    {displayPaymentMethod && (
                       <StatusBadge
                         domain="paymentMethod"
-                        status={order.paymentMethod}
+                        status={displayPaymentMethod}
                         size="sm"
                       />
+                    )}
+                    {hasPendingCod && (
+                      <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-soft text-amber-strong border border-amber-border">
+                        Chờ thu hộ
+                      </span>
                     )}
                   </div>
 
