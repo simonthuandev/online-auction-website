@@ -7,6 +7,8 @@ import {
 import type {
   Category,
   CategoryPage,
+  Order,
+  OrderPage,
   Payment,
   User,
   UserRole,
@@ -14,12 +16,17 @@ import type {
 import {
   adminApi,
   type AdminCodListParams,
+  type AdminOrderListParams,
+  type AdminSellerApplicationListParams,
   type AdminUser,
   type AdminUserListParams,
   type AdminUserPage,
   type CodPaymentPage,
   type CreateCategoryPayload,
   type DeleteCategoryResponse,
+  type ReviewSellerApplicationInput,
+  type SellerApplication,
+  type SellerApplicationPage,
   type UpdateCategoryPayload,
 } from '@/api/admin.api';
 import { paymentApi } from '@/api/payment.api';
@@ -38,6 +45,16 @@ export const ADMIN_QUERY_KEYS = {
     params === undefined
       ? (['admin', 'users'] as const)
       : (['admin', 'users', params] as const),
+  ordersRoot: ['admin', 'orders'] as const,
+  orders: (params?: AdminOrderListParams) =>
+    params === undefined
+      ? (['admin', 'orders'] as const)
+      : (['admin', 'orders', params] as const),
+  sellerAppsRoot: ['admin', 'seller-applications'] as const,
+  sellerApps: (params?: AdminSellerApplicationListParams) =>
+    params === undefined
+      ? (['admin', 'seller-applications'] as const)
+      : (['admin', 'seller-applications', params] as const),
 };
 
 export function useAdminCategories(params?: CategoryListParams) {
@@ -145,6 +162,88 @@ export function useUpdateUserStatus() {
     mutationFn: ({ userId, isActive }) =>
       adminApi.updateUserStatus(userId, isActive),
     onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_QUERY_KEYS.usersRoot,
+      });
+    },
+  });
+}
+
+export function useAdminOrders(params?: AdminOrderListParams) {
+  return useQuery<OrderPage, Error>({
+    queryKey: ADMIN_QUERY_KEYS.orders(params),
+    queryFn: () => adminApi.getAdminOrders(params),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 10,
+  });
+}
+
+export function useAdminDeliverOrder() {
+  const queryClient = useQueryClient();
+  return useMutation<Order, Error, { orderId: string; deliveryNote?: string }>({
+    mutationFn: ({ orderId, deliveryNote }) =>
+      adminApi.deliverAdminOrder(orderId, deliveryNote),
+    onSuccess: (updatedOrder) => {
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_QUERY_KEYS.ordersRoot,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_QUERY_KEYS.codPaymentsRoot,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['orders', 'detail', updatedOrder.id],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['payments', 'order', updatedOrder.id],
+      });
+    },
+  });
+}
+
+export function useAdminCancelDefaultOrder() {
+  const queryClient = useQueryClient();
+  return useMutation<Order, Error, { orderId: string; reason: string }>({
+    mutationFn: ({ orderId, reason }) =>
+      adminApi.cancelDefaultAdminOrder(orderId, reason),
+    onSuccess: (updatedOrder) => {
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_QUERY_KEYS.ordersRoot,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['orders', 'detail', updatedOrder.id],
+      });
+      void queryClient.invalidateQueries({ queryKey: ['products'] });
+      void queryClient.invalidateQueries({ queryKey: ['deposits'] });
+    },
+  });
+}
+
+export function useAdminSellerApplications(
+  params?: AdminSellerApplicationListParams
+) {
+  return useQuery<SellerApplicationPage, Error>({
+    queryKey: ADMIN_QUERY_KEYS.sellerApps(params),
+    queryFn: () => adminApi.getAdminSellerApplications(params),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 10,
+  });
+}
+
+export function useReviewSellerApplication() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    SellerApplication,
+    Error,
+    { applicationId: string; input: ReviewSellerApplicationInput }
+  >({
+    mutationFn: ({ applicationId, input }) =>
+      adminApi.reviewSellerApplication(applicationId, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_QUERY_KEYS.sellerAppsRoot,
+      });
       void queryClient.invalidateQueries({
         queryKey: ADMIN_QUERY_KEYS.usersRoot,
       });

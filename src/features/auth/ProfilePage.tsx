@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useMe, useUpdateProfile } from './hooks/useAuth';
@@ -289,6 +290,14 @@ export const ProfilePage: React.FC = () => {
                 {user.name ?? 'Người dùng'}
               </h2>
               <StatusBadge domain="role" status={user.role} size="md" />
+              {user.role === 'USER' && (
+                <Link
+                  to="/become-seller"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary hover:bg-primary-hover text-white text-xs font-bold transition-colors"
+                >
+                  Đăng ký Người bán
+                </Link>
+              )}
             </div>
             <p className="text-sm text-muted truncate">{user.email}</p>
           </div>

@@ -10,6 +10,7 @@ import {
   type SellerAuctionListParams,
   type BidListParams,
   type CreateAuctionInput,
+  type MyAuctionDepositStatus,
 } from '@/api/auction.api';
 import { PRODUCT_QUERY_KEYS } from '@/features/products/hooks/useProducts';
 import type { Auction, AuctionPage, BidPage } from '@/contracts/api.generated';
@@ -28,6 +29,10 @@ export function useAuctions(params?: AuctionListParams) {
     },
     placeholderData: keepPreviousData,
     staleTime: 1000 * 10, // 10 seconds
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: 1000 * 10,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -42,6 +47,8 @@ export function useSellerAuctions(params?: SellerAuctionListParams) {
     },
     placeholderData: keepPreviousData,
     staleTime: 1000 * 10, // 10 seconds
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -115,5 +122,22 @@ export function useCreateAuction() {
         queryKey: PRODUCT_QUERY_KEYS.sellerAll,
       });
     },
+  });
+}
+
+/**
+ * Fetches current authenticated user's deposit status for an auction.
+ * Uses field `depositStatus` from MyAuctionDepositStatus.
+ */
+export function useAuctionDepositStatus(auctionId?: string, enabled = true) {
+  return useQuery<MyAuctionDepositStatus, Error>({
+    queryKey: ['auctions', 'detail', auctionId, 'deposit-status'] as const,
+    queryFn: () => {
+      if (!auctionId) throw new Error('Auction ID is required');
+      return auctionApi.getAuctionDepositStatus(auctionId);
+    },
+    enabled: Boolean(auctionId) && enabled,
+    staleTime: 1000 * 15,
+    retry: false,
   });
 }

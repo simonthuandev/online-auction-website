@@ -5,7 +5,10 @@ import type {
   Bid,
   BidPage,
   AuctionStatus,
+  Schema,
 } from '../contracts/api.generated.ts';
+
+export type MyAuctionDepositStatus = Schema<'MyAuctionDepositStatus'>;
 
 export interface PlaceBidInput {
   amount: string;
@@ -17,6 +20,10 @@ export interface CreateAuctionInput {
   bidIncrement: string;
   startTime: string;
   endTime: string;
+  requireDeposit?: boolean;
+  softCloseWindowSeconds?: number;
+  softCloseExtendSeconds?: number;
+  maxExtensions?: number;
 }
 
 export type AuctionSortOption =
@@ -131,6 +138,19 @@ export const auctionApi = {
         'Idempotency-Key': idempotencyKey,
       },
     });
+    return res.data;
+  },
+
+  /**
+   * Fetch current user's deposit status for an auction.
+   * Calls GET /api/auctions/{id}/deposit-status.
+   */
+  async getAuctionDepositStatus(
+    auctionId: string
+  ): Promise<MyAuctionDepositStatus> {
+    const res = await apiClient.get<MyAuctionDepositStatus>(
+      `/api/auctions/${auctionId}/deposit-status`
+    );
     return res.data;
   },
 };

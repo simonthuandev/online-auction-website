@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Order } from '@/contracts/api.generated';
 import { AppImage } from '@/components/common';
 import { formatLocalTime } from '@/lib/time';
+import { isPositiveVnd } from '@/lib/money';
 import { formatOrderAmount } from '../utils/orderHelpers';
 import { OrderStatusBadge } from './OrderStatusBadge';
 import { OrderRoleTag } from './OrderRoleTag';
@@ -59,11 +60,18 @@ export const OrderCard: React.FC<OrderCardProps> = ({ order, currentUserId }) =>
         <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-hairline shrink-0">
           <div className="text-left sm:text-right">
             <span className="block text-xs font-medium text-muted">
-              Tổng thanh toán
+              {isPositiveVnd(order.depositAmount ?? '')
+                ? 'Còn cần thanh toán'
+                : 'Tổng thanh toán'}
             </span>
             <span className="num text-lg sm:text-xl font-extrabold text-primary">
-              {formatOrderAmount(order.totalAmount)}
+              {formatOrderAmount(order.payableAmount ?? order.totalAmount)}
             </span>
+            {isPositiveVnd(order.depositAmount ?? '') && (
+              <span className="block num text-[11px] text-emerald-strong font-medium">
+                Đã trừ cọc: {formatOrderAmount(order.depositAmount)}
+              </span>
+            )}
           </div>
 
           <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-primary group-hover:underline">

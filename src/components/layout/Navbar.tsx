@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAppSelector } from '@/store';
 import { performLogout } from '@/features/auth/services/performLogout';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import { AppImage, getRoleLabel } from '@/components/common';
 import {
   ChevronDown,
+  CreditCard,
   Gavel,
   LogOut,
   Menu,
@@ -20,6 +22,7 @@ import {
 export const Navbar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -77,6 +80,17 @@ export const Navbar: React.FC = () => {
     await performLogout({ callApi: true });
   };
 
+  const handleNavRefresh = (
+    targetPath: string,
+    queryKeys: readonly (readonly unknown[])[]
+  ) => {
+    if (location.pathname === targetPath) {
+      for (const queryKey of queryKeys) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    }
+  };
+
   const navLinkClass = (active: boolean) =>
     `whitespace-nowrap text-[15px] transition-colors ${
       active
@@ -120,23 +134,30 @@ export const Navbar: React.FC = () => {
             aria-label="Điều hướng chính"
             className="hidden lg:flex items-center gap-6 whitespace-nowrap"
           >
-            <Link to="/" className={navLinkClass(location.pathname === '/')}>
+            <Link
+              to="/"
+              onClick={() => handleNavRefresh('/', [['auctions'], ['products']])}
+              className={navLinkClass(location.pathname === '/')}
+            >
               Khám phá
             </Link>
             <Link
               to="/auctions"
+              onClick={() => handleNavRefresh('/auctions', [['auctions']])}
               className={navLinkClass(location.pathname.startsWith('/auctions'))}
             >
               Đấu giá
             </Link>
             <Link
               to="/products"
+              onClick={() => handleNavRefresh('/products', [['products']])}
               className={navLinkClass(location.pathname.startsWith('/products'))}
             >
               Sản phẩm
             </Link>
             <Link
               to="/orders"
+              onClick={() => handleNavRefresh('/orders', [['orders']])}
               className={navLinkClass(location.pathname.startsWith('/orders'))}
             >
               Đơn hàng
@@ -257,6 +278,28 @@ export const Navbar: React.FC = () => {
                       <Receipt className="w-4 h-4 text-muted stroke-[1.5]" />
                       <span>Đơn hàng của tôi</span>
                     </Link>
+                    {(user?.role === 'USER' || user?.role === 'SELLER') && (
+                      <Link
+                        to="/payment-methods"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
+                      >
+                        <CreditCard className="w-4 h-4 text-muted stroke-[1.5]" />
+                        <span>Phương thức thanh toán</span>
+                      </Link>
+                    )}
+                    {user?.role === 'USER' && (
+                      <Link
+                        to="/become-seller"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-primary font-semibold hover:bg-surface-low transition-colors"
+                      >
+                        <Store className="w-4 h-4 stroke-[1.5]" />
+                        <span>Đăng ký Người bán</span>
+                      </Link>
+                    )}
                     {isSeller && (
                       <Link
                         to="/seller/products"
@@ -337,28 +380,40 @@ export const Navbar: React.FC = () => {
           <nav className="flex flex-col space-y-1">
             <Link
               to="/"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                handleNavRefresh('/', [['auctions'], ['products']]);
+                setMobileMenuOpen(false);
+              }}
               className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Khám phá
             </Link>
             <Link
               to="/auctions"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                handleNavRefresh('/auctions', [['auctions']]);
+                setMobileMenuOpen(false);
+              }}
               className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Đấu giá
             </Link>
             <Link
               to="/products"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                handleNavRefresh('/products', [['products']]);
+                setMobileMenuOpen(false);
+              }}
               className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Sản phẩm
             </Link>
             <Link
               to="/orders"
-              onClick={() => setMobileMenuOpen(false)}
+              onClick={() => {
+                handleNavRefresh('/orders', [['orders']]);
+                setMobileMenuOpen(false);
+              }}
               className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
             >
               Đơn hàng

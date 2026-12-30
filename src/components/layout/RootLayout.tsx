@@ -1,9 +1,10 @@
-import React, { useCallback } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Bell, X } from 'lucide-react';
 import { useAppSelector } from '@/store';
 import type { Notification } from '@/contracts/api.generated';
+import { syncSessionRoleIfChanged } from '@/features/auth/services/refreshSessionRole';
 import { useNotificationSocket } from '@/features/notifications/hooks/useNotificationSocket';
 import { useMarkRead } from '@/features/notifications/hooks/useNotifications';
 import { getNotificationTarget } from '@/features/notifications/utils/notificationHelpers';
@@ -16,8 +17,30 @@ import { AppToaster, ErrorBoundary, StatusBadge } from '@/components/common';
  */
 export const RootLayout: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAppSelector((state) => state.auth);
   const markReadMutation = useMarkRead();
+
+  // Keep user role synced in Navbar & Redux whenever Admin changes role
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void syncSessionRoleIfChanged();
+  }, [isAuthenticated, location.pathname]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncSessionRoleIfChanged();
+      }
+    };
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+    };
+  }, [isAuthenticated]);
 
   const handleNewNotification = useCallback(
     (notification: Notification) => {

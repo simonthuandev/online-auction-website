@@ -22,7 +22,7 @@ export function useOrders(filters: OrderListParams) {
     placeholderData: keepPreviousData,
     staleTime: 1000 * 15,
     refetchOnWindowFocus: true,
-    refetchOnMount: true,
+    refetchOnMount: 'always',
   });
 }
 

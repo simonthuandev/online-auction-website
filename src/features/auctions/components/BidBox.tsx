@@ -36,25 +36,42 @@ export interface BidBoxProps {
   auction: Auction;
   latestBidderId?: string | null;
   totalBids?: number;
+  depositRequired?: boolean;
+  hasDeposit?: boolean;
+  depositAmount?: string;
+  onOpenDepositModal?: () => void;
   onBidSuccess?: (bid: Bid) => void;
   onOutbidRefetch?: () => void;
   embedded?: boolean;
   className?: string;
 }
 
-function getBidErrorInfo(err: unknown): { status?: number; message?: string } {
+function getBidErrorInfo(err: unknown): {
+  status?: number;
+  message?: string;
+  reason?: string;
+} {
   if (err instanceof ApiError) {
-    return { status: err.statusCode, message: err.message };
+    const resp = err.response as { details?: { reason?: string } } | undefined;
+    return {
+      status: err.statusCode,
+      message: err.message,
+      reason: resp?.details?.reason,
+    };
   }
   if (err && typeof err === 'object') {
     const axiosLike = err as {
       statusCode?: number;
-      response?: { status?: number; data?: { message?: string } };
+      response?: {
+        status?: number;
+        data?: { message?: string; details?: { reason?: string } };
+      };
       message?: string;
     };
     return {
       status: axiosLike.statusCode ?? axiosLike.response?.status,
       message: axiosLike.response?.data?.message ?? axiosLike.message,
+      reason: axiosLike.response?.data?.details?.reason,
     };
   }
   return {};
@@ -64,6 +81,10 @@ export const BidBox: React.FC<BidBoxProps> = ({
   auction,
   latestBidderId,
   totalBids = 0,
+  depositRequired = false,
+  hasDeposit = true,
+  depositAmount,
+  onOpenDepositModal,
   onBidSuccess,
   onOutbidRefetch,
   embedded = false,
@@ -175,9 +196,11 @@ export const BidBox: React.FC<BidBoxProps> = ({
   );
   const isActive = auction.status === 'ACTIVE';
   const isExpired = isPast(auction.endTime);
+  const needsDeposit =
+    !isGuest && !isSeller && isActive && !isExpired && depositRequired && !hasDeposit;
 
   const isFormLocked =
-    isGuest || isSeller || isLeading || !isActive || isExpired;
+    isGuest || isSeller || isLeading || !isActive || isExpired || needsDeposit;
 
   const handleSubmitBid = useCallback(
     async (e: React.FormEvent) => {
@@ -215,7 +238,7 @@ export const BidBox: React.FC<BidBoxProps> = ({
         setIdempotencyKey(generateIdempotencyKey());
         onBidSuccess?.(newBid);
       } catch (err: unknown) {
-        const { status, message: beMessage } = getBidErrorInfo(err);
+        const { status, message: beMessage, reason } = getBidErrorInfo(err);
         let friendlyMsg: string;
 
         if (status === 400) {
@@ -224,6 +247,11 @@ export const BidBox: React.FC<BidBoxProps> = ({
             `Mức giá đặt không hợp lệ hoặc thấp hơn mức tối thiểu (${formatVnd(
               minBidAmount
             )}).`;
+        } else if (status === 403 && reason === 'DEPOSIT_REQUIRED') {
+          friendlyMsg =
+            beMessage ||
+            'Bạn cần nộp tiền cọc trước khi đặt giá cho phiên đấu giá này.';
+          onOpenDepositModal?.();
         } else if (status === 403) {
           friendlyMsg =
             beMessage ||
@@ -254,6 +282,7 @@ export const BidBox: React.FC<BidBoxProps> = ({
       idempotencyKey,
       onBidSuccess,
       onOutbidRefetch,
+      onOpenDepositModal,
     ]
   );
 
@@ -334,6 +363,30 @@ export const BidBox: React.FC<BidBoxProps> = ({
               ? 'Hệ thống đang khởi tạo phiên đấu giá.'
               : 'Phiên đấu giá đã kết thúc hoặc đã bị hủy.'}
           </span>
+        </div>
+      )}
+
+      {/* Deposit Required Lock */}
+      {needsDeposit && (
+        <div className="p-4 bg-amber-soft border border-amber-border rounded-xl space-y-3">
+          <div className="text-xs sm:text-sm text-amber-strong">
+            <p className="font-bold">Yêu cầu đặt cọc trước khi đấu giá</p>
+            <p className="mt-0.5 opacity-90">
+              Bạn cần nộp tiền cọc{' '}
+              <strong className="num">
+                {formatVnd(depositAmount || auction.depositAmount || '0')}
+              </strong>{' '}
+              để mở khóa quyền đặt giá.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenDepositModal}
+            className="w-full h-11 px-4 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+          >
+            <Lock className="h-4 w-4 stroke-[2]" />
+            <span>Thanh toán cọc để mở khóa đấu giá</span>
+          </button>
         </div>
       )}
 

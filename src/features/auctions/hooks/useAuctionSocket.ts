@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   connectAuctionSocket,
   getAuctionSocket,
@@ -171,7 +172,7 @@ export function useAuctionSocket({
         setIsPriceUpdated(false);
       }, 2500);
 
-      // Update TanStack Query detail cache with new price, leadingBidderId and version
+      // Update TanStack Query detail cache with new price, leadingBidderId, Soft-Close endTime & version
       queryClient.setQueryData<Auction>(
         AUCTION_QUERY_KEYS.detail(auctionId),
         (old) => {
@@ -181,9 +182,20 @@ export function useAuctionSocket({
             currentPrice: nextPrice ?? old.currentPrice,
             leadingBidderId: nextBidderId ?? old.leadingBidderId,
             version: payload.version ?? old.version,
+            ...(normalized.endTime ? { endTime: normalized.endTime } : {}),
+            ...(normalized.extensionCount !== undefined
+              ? { extensionCount: normalized.extensionCount }
+              : {}),
           };
         }
       );
+
+      if (normalized.extended) {
+        const extCount = normalized.extensionCount ?? 1;
+        toast.info(
+          `Phiên đấu giá vừa được gia hạn tự động (lần ${extCount}) do có lượt đặt giá vào phút cuối!`
+        );
+      }
 
       // Invalidate bids cache so the new bid appears at top of bid history
       void queryClient.invalidateQueries({

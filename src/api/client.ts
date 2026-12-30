@@ -35,16 +35,20 @@ export class ApiError extends Error {
 // Callbacks for auth events (e.g., syncing Redux state, reconnecting sockets)
 type TokenRefreshCallback = (accessToken: string, refreshToken?: string) => void;
 type AuthFailureCallback = (reason?: string) => void;
+type ForbiddenCallback = (details?: { reason?: string }) => void;
 
 let tokenRefreshedCallback: TokenRefreshCallback | null = null;
 let authFailureCallback: AuthFailureCallback | null = null;
+let forbiddenCallback: ForbiddenCallback | null = null;
 
 export function setAuthCallbacks(callbacks: {
   onTokenRefreshed?: TokenRefreshCallback;
   onAuthFailure?: AuthFailureCallback;
+  onForbidden?: ForbiddenCallback;
 }) {
   if (callbacks.onTokenRefreshed) tokenRefreshedCallback = callbacks.onTokenRefreshed;
   if (callbacks.onAuthFailure) authFailureCallback = callbacks.onAuthFailure;
+  if (callbacks.onForbidden) forbiddenCallback = callbacks.onForbidden;
 }
 
 /**
@@ -217,6 +221,17 @@ apiClient.interceptors.response.use(
       } catch (refreshErr) {
         emitAuthFailureOnce(getRefreshFailureReason(refreshErr));
         return Promise.reject(normalizeError(refreshErr));
+      }
+    }
+
+    if (error.response?.status === 403) {
+      const rawData = error.response.data;
+      const details =
+        rawData && typeof rawData === 'object'
+          ? (rawData as { details?: { reason?: string } }).details
+          : undefined;
+      if (details?.reason !== 'DEPOSIT_REQUIRED') {
+        forbiddenCallback?.(details);
       }
     }
 

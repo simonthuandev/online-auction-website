@@ -16,9 +16,11 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { GoogleCallbackPage } from '@/features/auth/GoogleCallbackPage';
 import { ProfilePage } from '@/features/auth/ProfilePage';
+import { BecomeSellerPage } from '@/features/auth/BecomeSellerPage';
 import { OrderListPage } from '@/features/orders/OrderListPage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
 import { PaymentReturnPage } from '@/features/payments/PaymentReturnPage';
+import { PaymentMethodsPage } from '@/features/payments/PaymentMethodsPage';
 import { NotificationPage } from '@/features/notifications/NotificationPage';
 import { AdminDashboardPage } from '@/features/admin/AdminDashboardPage';
 import { SellerProductsPage } from '@/features/products/seller/SellerProductsPage';
@@ -112,6 +114,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'become-seller',
+            element: (
+              <RoleRoute allowedRoles={['USER', 'SELLER']}>
+                <BecomeSellerPage />
+              </RoleRoute>
+            ),
+          },
+          {
             path: 'orders',
             element: (
               <ProtectedRoute>
@@ -133,6 +143,14 @@ export const router = createBrowserRouter([
               <ProtectedRoute>
                 <PaymentReturnPage />
               </ProtectedRoute>
+            ),
+          },
+          {
+            path: 'payment-methods',
+            element: (
+              <RoleRoute allowedRoles={['USER', 'SELLER']}>
+                <PaymentMethodsPage />
+              </RoleRoute>
             ),
           },
           {

@@ -1,8 +1,8 @@
 import type {
   Payment,
-  PaymentMethod,
   PaymentStatus,
 } from '../../../contracts/api.generated.ts';
+import type { PaymentMethodV03 } from '../../../api/payment.api.ts';
 import { generateIdempotencyKey } from '../../../lib/idempotency.ts';
 
 /**
@@ -41,7 +41,7 @@ export function isSafePaymentRedirectUrl(url?: string | null): boolean {
 
 export interface IdempotencyKeyState {
   orderId: string;
-  paymentMethod: PaymentMethod;
+  paymentMethod: PaymentMethodV03;
   key: string;
 }
 
@@ -52,7 +52,7 @@ export interface IdempotencyKeyState {
 export function getOrCreatePaymentKey(
   current: IdempotencyKeyState | null,
   orderId: string,
-  paymentMethod: PaymentMethod
+  paymentMethod: PaymentMethodV03
 ): IdempotencyKeyState {
   if (
     current &&
@@ -325,9 +325,13 @@ export function classifyVnpayReturnResponse(
  */
 export function resolvePaymentMethod(
   payment?: Pick<Payment, 'paymentMethod' | 'paymentUrl'> | null
-): PaymentMethod | null {
+): PaymentMethodV03 | null {
   if (!payment) return null;
-  if (payment.paymentMethod === 'COD' || payment.paymentMethod === 'VNPAY') {
+  if (
+    payment.paymentMethod === 'COD' ||
+    payment.paymentMethod === 'VNPAY' ||
+    payment.paymentMethod === 'CARD'
+  ) {
     return payment.paymentMethod;
   }
   if (isSafePaymentRedirectUrl(payment.paymentUrl)) {
@@ -357,11 +361,13 @@ export function canRetryPayment(
  */
 export function buildCreatePaymentBody(
   orderId: string,
-  paymentMethod: PaymentMethod
-): { orderId: string; paymentMethod: PaymentMethod } {
+  paymentMethod: PaymentMethodV03,
+  cardId?: string
+): { orderId: string; paymentMethod: PaymentMethodV03; cardId?: string } {
   return {
     orderId: orderId.trim(),
     paymentMethod,
+    ...(paymentMethod === 'CARD' && cardId ? { cardId: cardId.trim() } : {}),
   };
 }
 

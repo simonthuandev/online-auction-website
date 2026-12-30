@@ -27,6 +27,8 @@ export function useProducts(filters: ProductListParams) {
     queryFn: () => productApi.getProducts(filters),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 30, // 30s
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -39,6 +41,8 @@ export function useSellerProducts(filters: ProductListParams) {
     queryFn: () => productApi.getSellerProducts(filters),
     placeholderData: keepPreviousData,
     staleTime: 1000 * 15, // 15s
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   });
 }
 

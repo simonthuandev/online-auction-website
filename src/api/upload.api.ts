@@ -1,7 +1,7 @@
 import { ApiError, apiClient, normalizeError } from './client.ts';
 import type { CloudinarySignature } from '../contracts/api.generated.ts';
 
-export type UploadPurpose = 'product' | 'avatar';
+export type UploadPurpose = 'product' | 'avatar' | 'kyc';
 
 export const DEFAULT_ALLOWED_IMAGE_FORMATS = [
   'jpg',

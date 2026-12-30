@@ -4,6 +4,7 @@ import { getNotifSocket } from '../../../lib/socket.ts';
 import type { NotificationListParams } from '../../../api/notification.api.ts';
 import type { Notification, NotificationPage } from '../../../contracts/api.generated.ts';
 import { NOTIFICATION_QUERY_KEYS } from './useNotifications.ts';
+import { refreshSessionRole } from '../../auth/services/refreshSessionRole.ts';
 import {
   isValidEntityId,
   parseIncomingNotification,
@@ -88,6 +89,33 @@ export function applyIncomingNotificationToCache(
   ) {
     void queryClient.invalidateQueries({ queryKey: ['orders'] });
     void queryClient.invalidateQueries({ queryKey: ['auctions'] });
+    void queryClient.invalidateQueries({ queryKey: ['deposits'] });
+  } else if (incoming.type === 'ORDER_COMPLETED') {
+    void queryClient.invalidateQueries({ queryKey: ['orders'] });
+  } else if (
+    incoming.type === 'DEPOSIT_HELD' ||
+    incoming.type === 'DEPOSIT_REFUNDED' ||
+    incoming.type === 'DEPOSIT_FORFEITED'
+  ) {
+    void queryClient.invalidateQueries({ queryKey: ['deposits'] });
+    const rawAuctionId =
+      incoming.metadata && typeof incoming.metadata === 'object'
+        ? (incoming.metadata as Record<string, unknown>).auctionId
+        : undefined;
+    if (isValidEntityId(rawAuctionId)) {
+      void queryClient.invalidateQueries({
+        queryKey: ['auctions', 'detail', rawAuctionId.trim(), 'deposit-status'],
+      });
+    }
+  } else if (incoming.type === 'SELLER_APPLICATION_UPDATE') {
+    void queryClient.invalidateQueries({
+      queryKey: ['seller-applications', 'me'],
+    });
+    const appStatus = (incoming.metadata as { status?: unknown } | undefined)
+      ?.status;
+    if (appStatus === 'APPROVED') {
+      void refreshSessionRole(true);
+    }
   }
 
   return true;

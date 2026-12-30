@@ -441,6 +441,39 @@ async function testNotificationModule() {
     invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['auctions'])),
     'AUCTION_ENDED must invalidate ["auctions"]'
   );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['deposits'])),
+    'AUCTION_ENDED must invalidate ["deposits"]'
+  );
+
+  // 8.5 DEPOSIT_REFUNDED / DEPOSIT_FORFEITED invalidate ['deposits'] and deposit-status
+  invalidatedKeys.length = 0;
+  applyIncomingNotificationToCache(
+    invQc,
+    {
+      id: 'notif-dep-1',
+      userId: 'user-1',
+      title: 'Hoàn tiền cọc',
+      message: 'Hoàn cọc phiên auc-5678',
+      type: 'DEPOSIT_REFUNDED',
+      isRead: false,
+      metadata: { auctionId: 'auc-5678' },
+      createdAt: '2026-12-01T10:04:00.000Z',
+    },
+    invSeen
+  );
+  assert.ok(
+    invalidatedKeys.some((k) => JSON.stringify(k) === JSON.stringify(['deposits'])),
+    'DEPOSIT_REFUNDED must invalidate ["deposits"]'
+  );
+  assert.ok(
+    invalidatedKeys.some(
+      (k) =>
+        JSON.stringify(k) ===
+        JSON.stringify(['auctions', 'detail', 'auc-5678', 'deposit-status'])
+    ),
+    'DEPOSIT_REFUNDED must invalidate auction deposit-status'
+  );
   console.log('  ✅ Order/Payment/Auction cache invalidation verified!\n');
 
   // ----------------------------------------------------

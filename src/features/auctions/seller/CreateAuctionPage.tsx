@@ -15,6 +15,7 @@ import { formatVnd } from '@/lib/money';
 import { toUtcIso } from '@/lib/time';
 import { generateIdempotencyKey } from '@/lib/idempotency';
 import {
+  calculateFourTierDeposit,
   formatDatetimeLocal,
   validateAuctionPrices,
   validateAuctionTime,
@@ -97,8 +98,18 @@ export const CreateAuctionPage: React.FC = () => {
   );
 
   const [productSearch, setProductSearch] = useState<string>('');
+  const [requireDeposit, setRequireDeposit] = useState<boolean>(true);
+  const [enableSoftClose, setEnableSoftClose] = useState<boolean>(true);
+  const [softCloseWindowSeconds, setSoftCloseWindowSeconds] = useState<string>('120');
+  const [softCloseExtendSeconds, setSoftCloseExtendSeconds] = useState<string>('120');
+  const [maxExtensions, setMaxExtensions] = useState<string>('10');
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() =>
     generateIdempotencyKey()
+  );
+
+  const depositPreview = useMemo(
+    () => calculateFourTierDeposit(startingPrice),
+    [startingPrice]
   );
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -181,12 +192,26 @@ export const CreateAuctionPage: React.FC = () => {
       setIsSubmitting(true);
 
       try {
+        const parsedWindow = enableSoftClose
+          ? Math.max(0, Math.min(600, parseInt(softCloseWindowSeconds, 10) || 0))
+          : 0;
+        const parsedExtend = enableSoftClose
+          ? Math.max(0, Math.min(600, parseInt(softCloseExtendSeconds, 10) || 0))
+          : 0;
+        const parsedMaxExt = enableSoftClose
+          ? Math.max(0, Math.min(50, parseInt(maxExtensions, 10) || 0))
+          : 0;
+
         const payload = {
           productId: selectedProduct.id,
           startingPrice,
           bidIncrement,
           startTime: toUtcIso(startTime),
           endTime: toUtcIso(endTime),
+          requireDeposit,
+          softCloseWindowSeconds: parsedWindow,
+          softCloseExtendSeconds: parsedExtend,
+          maxExtensions: parsedMaxExt,
         };
 
         const createdAuction = await auctionApi.createAuction(
@@ -242,6 +267,11 @@ export const CreateAuctionPage: React.FC = () => {
       startTime,
       endTime,
       idempotencyKey,
+      requireDeposit,
+      enableSoftClose,
+      softCloseWindowSeconds,
+      softCloseExtendSeconds,
+      maxExtensions,
       navigate,
       queryClient,
     ]
@@ -665,6 +695,140 @@ export const CreateAuctionPage: React.FC = () => {
                   +1 ngày
                 </button>
               </div>
+            </div>
+          </div>
+
+          {/* Deposit & Soft-Close Options (v0.3) */}
+          <div className="border-t border-hairline pt-5 space-y-4">
+            {/* 4-Tier Deposit Toggle */}
+            <div className="p-4 rounded-xl border border-hairline bg-surface-low space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label
+                    htmlFor="toggle-require-deposit"
+                    className="text-sm font-bold text-ink cursor-pointer"
+                  >
+                    Yêu cầu đặt cọc tham gia đấu giá (4 bậc)
+                  </label>
+                  <p className="text-xs text-muted mt-0.5">
+                    Người đấu giá cần nộp cọc trước khi đặt giá; hoàn lại 100% nếu không thắng.
+                  </p>
+                </div>
+                <input
+                  id="toggle-require-deposit"
+                  type="checkbox"
+                  checked={requireDeposit}
+                  onChange={(e) => {
+                    setRequireDeposit(e.target.checked);
+                    setIdempotencyKey(generateIdempotencyKey());
+                  }}
+                  className="h-5 w-5 rounded text-primary focus:ring-primary cursor-pointer"
+                />
+              </div>
+
+              {requireDeposit && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-hairline text-xs">
+                  <span className="text-muted">
+                    Mức cọc dự kiến theo giá khởi điểm:{' '}
+                    <strong className="text-ink">{depositPreview.percent}%</strong>
+                  </span>
+                  <span className="num text-sm font-extrabold text-primary">
+                    {formatVnd(depositPreview.depositAmount)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Soft-Close Toggle */}
+            <div className="p-4 rounded-xl border border-hairline bg-surface-low space-y-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label
+                    htmlFor="toggle-soft-close"
+                    className="text-sm font-bold text-ink cursor-pointer"
+                  >
+                    Chống bắn tỉa (Soft-Close)
+                  </label>
+                  <p className="text-xs text-muted mt-0.5">
+                    Tự động gia hạn thời gian kết thúc nếu có lượt đặt giá vào những giây cuối.
+                  </p>
+                </div>
+                <input
+                  id="toggle-soft-close"
+                  type="checkbox"
+                  checked={enableSoftClose}
+                  onChange={(e) => {
+                    setEnableSoftClose(e.target.checked);
+                    setIdempotencyKey(generateIdempotencyKey());
+                  }}
+                  className="h-5 w-5 rounded text-primary focus:ring-primary cursor-pointer"
+                />
+              </div>
+
+              {enableSoftClose && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2.5 border-t border-hairline">
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="soft-close-window"
+                      className="block text-[11px] font-semibold text-muted"
+                    >
+                      Cửa sổ kích hoạt (giây, 0–600)
+                    </label>
+                    <input
+                      id="soft-close-window"
+                      type="number"
+                      min={0}
+                      max={600}
+                      value={softCloseWindowSeconds}
+                      onChange={(e) => {
+                        setSoftCloseWindowSeconds(e.target.value);
+                        setIdempotencyKey(generateIdempotencyKey());
+                      }}
+                      className="num w-full h-9 px-3 bg-surface border border-hairline rounded-lg text-xs font-semibold text-ink focus:border-primary outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="soft-close-extend"
+                      className="block text-[11px] font-semibold text-muted"
+                    >
+                      Gia hạn thêm (giây, 0–600)
+                    </label>
+                    <input
+                      id="soft-close-extend"
+                      type="number"
+                      min={0}
+                      max={600}
+                      value={softCloseExtendSeconds}
+                      onChange={(e) => {
+                        setSoftCloseExtendSeconds(e.target.value);
+                        setIdempotencyKey(generateIdempotencyKey());
+                      }}
+                      className="num w-full h-9 px-3 bg-surface border border-hairline rounded-lg text-xs font-semibold text-ink focus:border-primary outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="soft-close-max"
+                      className="block text-[11px] font-semibold text-muted"
+                    >
+                      Số lần tối đa (0–50)
+                    </label>
+                    <input
+                      id="soft-close-max"
+                      type="number"
+                      min={0}
+                      max={50}
+                      value={maxExtensions}
+                      onChange={(e) => {
+                        setMaxExtensions(e.target.value);
+                        setIdempotencyKey(generateIdempotencyKey());
+                      }}
+                      className="num w-full h-9 px-3 bg-surface border border-hairline rounded-lg text-xs font-semibold text-ink focus:border-primary outline-none"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

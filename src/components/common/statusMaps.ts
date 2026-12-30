@@ -3,12 +3,17 @@ import type {
   NotificationFilterStatus,
   NotificationType,
   OrderStatus,
-  PaymentMethod,
+  Payment,
   PaymentStatus,
   ProductCondition,
   ProductStatus,
+  Schema,
   UserRole,
 } from '@/contracts/api.generated';
+
+export type PaymentMethodValue = NonNullable<Payment['paymentMethod']>;
+export type DepositStatusValue = Schema<'AuctionDeposit'>['status'];
+export type SellerApplicationStatusValue = Schema<'SellerApplication'>['status'];
 
 export type StatusDomain =
   | 'auction'
@@ -17,6 +22,8 @@ export type StatusDomain =
   | 'order'
   | 'payment'
   | 'paymentMethod'
+  | 'deposit'
+  | 'sellerApplication'
   | 'notification'
   | 'notificationRead'
   | 'role';
@@ -138,7 +145,7 @@ const PAYMENT_STATUS_MAP: Record<PaymentStatus, StatusMeta> = {
   },
 };
 
-const PAYMENT_METHOD_MAP: Record<PaymentMethod, StatusMeta> = {
+const PAYMENT_METHOD_MAP: Record<PaymentMethodValue, StatusMeta> = {
   COD: {
     label: 'Thanh toán COD',
     badgeClass:
@@ -148,6 +155,52 @@ const PAYMENT_METHOD_MAP: Record<PaymentMethod, StatusMeta> = {
     label: 'VNPay',
     badgeClass:
       'bg-surface-low text-on-primary-container border-primary/20',
+  },
+  CARD: {
+    label: 'Thẻ đã lưu',
+    badgeClass:
+      'bg-primary-container text-on-primary-container border-primary/20',
+  },
+};
+
+const DEPOSIT_STATUS_MAP: Record<DepositStatusValue, StatusMeta> = {
+  HELD: {
+    label: 'Đang giữ cọc',
+    badgeClass: 'bg-primary-container text-on-primary-container border-primary/25',
+    dotClass: 'bg-primary',
+  },
+  APPLIED: {
+    label: 'Đã khấu trừ vào đơn',
+    badgeClass: 'bg-emerald-soft text-emerald-strong border-emerald-border',
+    dotClass: 'bg-emerald-strong',
+  },
+  REFUNDED: {
+    label: 'Đã hoàn cọc',
+    badgeClass: 'bg-surface-low text-ink border-hairline',
+    dotClass: 'bg-muted',
+  },
+  FORFEITED: {
+    label: 'Đã tịch thu cọc',
+    badgeClass: 'bg-danger-soft text-danger-strong border-danger-border',
+    dotClass: 'bg-danger-strong',
+  },
+};
+
+const SELLER_APPLICATION_STATUS_MAP: Record<SellerApplicationStatusValue, StatusMeta> = {
+  PENDING: {
+    label: 'Đang chờ duyệt',
+    badgeClass: 'bg-amber-soft text-amber-strong border-amber-border',
+    dotClass: 'bg-amber',
+  },
+  APPROVED: {
+    label: 'Đã duyệt',
+    badgeClass: 'bg-emerald-soft text-emerald-strong border-emerald-border',
+    dotClass: 'bg-emerald-strong',
+  },
+  REJECTED: {
+    label: 'Bị từ chối',
+    badgeClass: 'bg-danger-soft text-danger-strong border-danger-border',
+    dotClass: 'bg-danger-strong',
   },
 };
 
@@ -168,6 +221,32 @@ const NOTIFICATION_TYPE_MAP: Record<NotificationType, StatusMeta> = {
   PAYMENT_SUCCESS: {
     label: 'Thanh toán thành công',
     badgeClass: 'bg-emerald-soft text-emerald-strong border-emerald-border',
+  },
+  ORDER_COMPLETED: {
+    label: 'Đơn hàng hoàn tất',
+    badgeClass: 'bg-emerald-soft text-emerald-strong border-emerald-border',
+  },
+  SELLER_APPLICATION_UPDATE: {
+    label: 'Hồ sơ người bán',
+    badgeClass:
+      'bg-primary-container text-on-primary-container border-primary/20',
+  },
+  DEPOSIT_HELD: {
+    label: 'Đã giữ tiền cọc',
+    badgeClass:
+      'bg-primary-container text-on-primary-container border-primary/20',
+  },
+  DEPOSIT_REFUNDED: {
+    label: 'Hoàn tiền cọc',
+    badgeClass: 'bg-surface-low text-ink border-hairline',
+  },
+  DEPOSIT_FORFEITED: {
+    label: 'Tịch thu tiền cọc',
+    badgeClass: 'bg-danger-soft text-danger-strong border-danger-border',
+  },
+  FRAUD_ALERT: {
+    label: 'Cảnh báo gian lận',
+    badgeClass: 'bg-danger-soft text-danger-strong border-danger-border',
   },
 };
 
@@ -211,6 +290,8 @@ const DOMAIN_MAPS: Record<StatusDomain, Record<string, StatusMeta>> = {
   order: ORDER_STATUS_MAP,
   payment: PAYMENT_STATUS_MAP,
   paymentMethod: PAYMENT_METHOD_MAP,
+  deposit: DEPOSIT_STATUS_MAP,
+  sellerApplication: SELLER_APPLICATION_STATUS_MAP,
   notification: NOTIFICATION_TYPE_MAP,
   notificationRead: NOTIFICATION_READ_MAP,
   role: USER_ROLE_MAP,
