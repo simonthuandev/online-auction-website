@@ -48,6 +48,7 @@ import {
 export const AuctionDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const currentUser = useAppSelector((state) => state.auth.user);
+  const isAdmin = currentUser?.role === 'ADMIN';
   const [depositModalOpen, setDepositModalOpen] = useState(false);
 
   const {
@@ -71,6 +72,7 @@ export const AuctionDetailPage: React.FC = () => {
       auction?.id,
       Boolean(
         currentUser?.id &&
+          !isAdmin &&
           auction?.id &&
           auction.sellerId !== currentUser.id &&
           auctionRequiresDeposit
@@ -183,6 +185,7 @@ export const AuctionDetailPage: React.FC = () => {
     Boolean(depositStatus?.hasDeposit && depositStatus?.depositStatus !== 'REFUNDED' && depositStatus?.depositStatus !== 'FORFEITED');
   const canPrePayDeposit = Boolean(
     currentUser?.id &&
+      !isAdmin &&
       !isSeller &&
       depositRequired &&
       !hasHeldDeposit &&
@@ -649,16 +652,18 @@ export const AuctionDetailPage: React.FC = () => {
         </div>
       </div>
 
-      <DepositPayModal
-        isOpen={depositModalOpen}
-        auctionId={auction.id}
-        depositAmount={effectiveDepositAmount}
-        depositPercent={effectiveDepositPercent || undefined}
-        onClose={() => setDepositModalOpen(false)}
-        onSuccess={() => {
-          void refetchDepositStatus();
-        }}
-      />
+      {!isAdmin && (
+        <DepositPayModal
+          isOpen={depositModalOpen}
+          auctionId={auction.id}
+          depositAmount={effectiveDepositAmount}
+          depositPercent={effectiveDepositPercent || undefined}
+          onClose={() => setDepositModalOpen(false)}
+          onSuccess={() => {
+            void refetchDepositStatus();
+          }}
+        />
+      )}
     </div>
   );
 };
