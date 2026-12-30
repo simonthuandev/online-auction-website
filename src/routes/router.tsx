@@ -124,17 +124,17 @@ export const router = createBrowserRouter([
           {
             path: 'orders',
             element: (
-              <ProtectedRoute>
+              <RoleRoute allowedRoles={['USER', 'SELLER']}>
                 <OrderListPage />
-              </ProtectedRoute>
+              </RoleRoute>
             ),
           },
           {
             path: 'orders/:id',
             element: (
-              <ProtectedRoute>
+              <RoleRoute allowedRoles={['USER', 'SELLER']}>
                 <OrderDetailPage />
-              </ProtectedRoute>
+              </RoleRoute>
             ),
           },
           {

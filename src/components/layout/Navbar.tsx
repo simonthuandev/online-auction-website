@@ -155,13 +155,15 @@ export const Navbar: React.FC = () => {
             >
               Sản phẩm
             </Link>
-            <Link
-              to="/orders"
-              onClick={() => handleNavRefresh('/orders', [['orders']])}
-              className={navLinkClass(location.pathname.startsWith('/orders'))}
-            >
-              Đơn hàng
-            </Link>
+            {!isAdmin && (
+              <Link
+                to="/orders"
+                onClick={() => handleNavRefresh('/orders', [['orders']])}
+                className={navLinkClass(location.pathname.startsWith('/orders'))}
+              >
+                Đơn hàng
+              </Link>
+            )}
             {isSeller && (
               <div ref={sellerMenuRef} className="relative">
                 <button
@@ -269,15 +271,17 @@ export const Navbar: React.FC = () => {
                       <UserIcon className="w-4 h-4 text-muted stroke-[1.5]" />
                       <span>Hồ sơ cá nhân</span>
                     </Link>
-                    <Link
-                      to="/orders"
-                      role="menuitem"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
-                    >
-                      <Receipt className="w-4 h-4 text-muted stroke-[1.5]" />
-                      <span>Đơn hàng của tôi</span>
-                    </Link>
+                    {!isAdmin && (
+                      <Link
+                        to="/orders"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3.5 py-2.5 text-ink hover:bg-surface-low transition-colors"
+                      >
+                        <Receipt className="w-4 h-4 text-muted stroke-[1.5]" />
+                        <span>Đơn hàng của tôi</span>
+                      </Link>
+                    )}
                     {(user?.role === 'USER' || user?.role === 'SELLER') && (
                       <Link
                         to="/payment-methods"
@@ -408,16 +412,18 @@ export const Navbar: React.FC = () => {
             >
               Sản phẩm
             </Link>
-            <Link
-              to="/orders"
-              onClick={() => {
-                handleNavRefresh('/orders', [['orders']]);
-                setMobileMenuOpen(false);
-              }}
-              className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
-            >
-              Đơn hàng
-            </Link>
+            {!isAdmin && (
+              <Link
+                to="/orders"
+                onClick={() => {
+                  handleNavRefresh('/orders', [['orders']]);
+                  setMobileMenuOpen(false);
+                }}
+                className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-low rounded-lg"
+              >
+                Đơn hàng
+              </Link>
+            )}
             {isSeller && (
               <div className="pt-1 border-t border-hairline mt-1 space-y-1">
                 <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-wider text-muted">

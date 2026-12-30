@@ -188,6 +188,7 @@ export const BidBox: React.FC<BidBoxProps> = ({
   };
 
   const isGuest = !currentUser;
+  const isAdmin = currentUser?.role === 'ADMIN';
   const isSeller = Boolean(
     currentUser?.id && auction.sellerId === currentUser.id
   );
@@ -197,10 +198,22 @@ export const BidBox: React.FC<BidBoxProps> = ({
   const isActive = auction.status === 'ACTIVE';
   const isExpired = isPast(auction.endTime);
   const needsDeposit =
-    !isGuest && !isSeller && isActive && !isExpired && depositRequired && !hasDeposit;
+    !isGuest &&
+    !isAdmin &&
+    !isSeller &&
+    isActive &&
+    !isExpired &&
+    depositRequired &&
+    !hasDeposit;
 
   const isFormLocked =
-    isGuest || isSeller || isLeading || !isActive || isExpired || needsDeposit;
+    isGuest ||
+    isAdmin ||
+    isSeller ||
+    isLeading ||
+    !isActive ||
+    isExpired ||
+    needsDeposit;
 
   const handleSubmitBid = useCallback(
     async (e: React.FormEvent) => {
@@ -320,8 +333,19 @@ export const BidBox: React.FC<BidBoxProps> = ({
         </div>
       )}
 
+      {/* Admin Lock */}
+      {!isGuest && isAdmin && (
+        <div className="flex items-center gap-2.5 p-4 bg-surface-low border border-hairline rounded-xl text-ink text-sm">
+          <Lock className="h-4 w-4 text-muted shrink-0 stroke-[1.75]" />
+          <span>
+            Tài khoản Quản trị viên chỉ có quyền xem giám sát, không thể nộp cọc
+            hoặc đặt giá.
+          </span>
+        </div>
+      )}
+
       {/* Seller Lock */}
-      {!isGuest && isSeller && (
+      {!isGuest && !isAdmin && isSeller && (
         <div className="flex items-center gap-2.5 p-4 bg-surface-low border border-hairline rounded-xl text-ink text-sm">
           <Lock className="h-4 w-4 text-muted shrink-0 stroke-[1.75]" />
           <span>Bạn là người bán phiên đấu giá này (không thể tự đặt giá).</span>
@@ -329,7 +353,7 @@ export const BidBox: React.FC<BidBoxProps> = ({
       )}
 
       {/* Leading-Bidder Lock (Mandatory Guardrail per DESIGN.md) */}
-      {!isGuest && !isSeller && isLeading && isActive && !isExpired && (
+      {!isGuest && !isAdmin && !isSeller && isLeading && isActive && !isExpired && (
         <div className="space-y-3">
           <div className="flex items-start gap-2.5 p-4 bg-emerald-soft border border-emerald-border rounded-xl text-emerald-strong text-sm">
             <UserCheck className="h-5 w-5 shrink-0 mt-0.5 stroke-[1.75]" />
@@ -353,7 +377,7 @@ export const BidBox: React.FC<BidBoxProps> = ({
       )}
 
       {/* Non-Active or Expired Lock */}
-      {!isGuest && !isSeller && (!isActive || isExpired) && (
+      {!isGuest && !isAdmin && !isSeller && (!isActive || isExpired) && (
         <div className="flex items-center gap-2.5 p-4 bg-surface-low border border-hairline rounded-xl text-muted text-sm">
           <Info className="h-4 w-4 shrink-0 stroke-[1.75]" />
           <span>
