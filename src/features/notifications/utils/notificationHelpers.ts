@@ -125,11 +125,11 @@ export function getNotificationTarget(
       return '/become-seller';
     }
     case 'FRAUD_ALERT': {
-      const auctionId = meta.auctionId;
-      if (isValidEntityId(auctionId)) {
-        return `/auctions/${encodeURIComponent(auctionId.trim())}`;
+      const caseId = meta.caseId;
+      if (isValidEntityId(caseId)) {
+        return `/admin/fraud?caseId=${encodeURIComponent(caseId.trim())}`;
       }
-      return '/admin';
+      return '/admin/fraud';
     }
     default:
       return null;

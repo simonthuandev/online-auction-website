@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { AdminUser } from '@/api/admin.api';
 import { ApiError } from '@/api/client';
@@ -67,15 +68,25 @@ function getAdminErrorMessage(err: unknown, fallback: string): string {
 
 export const UserManagementPanel: React.FC = () => {
   const currentUser = useAppSelector((state) => state.auth.user);
+  const [searchParams] = useSearchParams();
+  const urlSearch = (searchParams.get('search') ?? '').trim();
 
   const [page, setPage] = useState(1);
   const pageSize = 15;
 
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(urlSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(urlSearch);
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearch);
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
   const [activeFilter, setActiveFilter] = useState<'true' | 'false' | ''>('');
   const [verifiedFilter, setVerifiedFilter] = useState<'true' | 'false' | ''>('');
+
+  if (urlSearch !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearch);
+    setSearchInput(urlSearch);
+    setDebouncedSearch(urlSearch);
+    setPage(1);
+  }
 
   const [pendingRoleChange, setPendingRoleChange] = useState<{
     user: AdminUser;

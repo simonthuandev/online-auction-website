@@ -1,5 +1,5 @@
-import type { FraudCaseStatus } from '@/api/ai.api';
-import { formatVnd } from '@/lib/money';
+import type { FraudCaseStatus } from '../../../api/ai.api.ts';
+import { formatVnd } from '../../../lib/money.ts';
 
 export type RecommendationDisplaySource =
   | 'hybrid'

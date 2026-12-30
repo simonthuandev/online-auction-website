@@ -116,6 +116,8 @@ export function applyIncomingNotificationToCache(
     if (appStatus === 'APPROVED') {
       void refreshSessionRole(true);
     }
+  } else if (incoming.type === 'FRAUD_ALERT') {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'fraud'] });
   }
 
   return true;

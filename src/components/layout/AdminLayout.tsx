@@ -1,12 +1,14 @@
 import React from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAppSelector } from '@/store';
+import { useAdminFraudStats } from '@/features/ai/hooks/useAdminFraud';
 import { performLogout } from '@/features/auth/services/performLogout';
 import { getRoleLabel } from '@/components/common';
 import {
   ArrowLeft,
   LogOut,
   Shield,
+  ShieldAlert,
   Store,
   Tags,
   Truck,
@@ -29,6 +31,9 @@ export const AdminLayout: React.FC = () => {
     '/admin/seller-applications'
   );
   const isUsersActive = location.pathname.startsWith('/admin/users');
+  const isFraudActive = location.pathname.startsWith('/admin/fraud');
+  const { data: fraudStats } = useAdminFraudStats(true);
+  const pendingFraudCount = fraudStats?.pending ?? 0;
 
   const navItemClass = (active: boolean) =>
     `flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm whitespace-nowrap transition-colors ${
@@ -136,6 +141,18 @@ export const AdminLayout: React.FC = () => {
             >
               <UserCog className="w-4 h-4 shrink-0 stroke-[1.5]" />
               <span>Quản lý người dùng</span>
+            </Link>
+            <Link
+              to="/admin/fraud"
+              className={navItemClass(isFraudActive)}
+            >
+              <ShieldAlert className="w-4 h-4 shrink-0 stroke-[1.5]" />
+              <span className="flex-1">Cảnh báo gian lận</span>
+              {pendingFraudCount > 0 && (
+                <span className="num px-1.5 py-0.5 rounded-full bg-danger-strong text-white text-[10px] font-bold leading-none">
+                  {pendingFraudCount > 99 ? '99+' : pendingFraudCount}
+                </span>
+              )}
             </Link>
           </nav>
         </aside>
