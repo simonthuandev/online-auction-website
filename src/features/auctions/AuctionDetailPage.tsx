@@ -1,11 +1,17 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   useAuction,
   useAuctionBids,
   useAuctionDepositStatus,
 } from './hooks/useAuctions';
 import { useAuctionSocket } from './hooks/useAuctionSocket';
+import {
+  useSimilarAuctions,
+  useTrackAiEvent,
+} from '@/features/ai/hooks/useAiRecommendations';
+import { RecommendedAuctionsSection } from '@/features/ai/components/RecommendedAuctionsSection';
 import { BidBox } from './components/BidBox';
 import { DepositPayModal } from './components/DepositPayModal';
 import { useAppSelector } from '@/store';
@@ -38,6 +44,7 @@ import {
   Clock,
   ExternalLink,
   FileCheck2,
+  Heart,
   RefreshCw,
   ShieldCheck,
   Tag,
@@ -49,7 +56,12 @@ export const AuctionDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const currentUser = useAppSelector((state) => state.auth.user);
   const isAdmin = currentUser?.role === 'ADMIN';
+  const isBidderUser = currentUser?.role === 'USER';
   const [depositModalOpen, setDepositModalOpen] = useState(false);
+  const [watchedAuctionIds, setWatchedAuctionIds] = useState<Record<string, boolean>>({});
+  const [isTrackingWatch, setIsTrackingWatch] = useState(false);
+  const trackedViewsRef = useRef<Set<string>>(new Set());
+  const trackAiEvent = useTrackAiEvent();
 
   const {
     data: auction,
@@ -81,6 +93,43 @@ export const AuctionDetailPage: React.FC = () => {
 
   const { data: product } = useProduct(auction?.productId);
   const { data: publicSeller } = usePublicUser(auction?.sellerId);
+
+  const {
+    data: similarData,
+    isLoading: isLoadingSimilar,
+    refetch: refetchSimilar,
+  } = useSimilarAuctions({
+    auctionId: auction?.id,
+    categoryId: product?.categoryId ?? auction?.categoryId,
+    userId: currentUser?.id,
+    isAiEligible: isBidderUser,
+    enabled: Boolean(auction?.id && !isAdmin),
+    limit: 4,
+  });
+
+  useEffect(() => {
+    if (!isBidderUser || !auction?.id || !currentUser?.id) return;
+    if (auction.sellerId === currentUser.id) return;
+    if (trackedViewsRef.current.has(auction.id)) return;
+    trackedViewsRef.current.add(auction.id);
+    void trackAiEvent(auction.id, 'view');
+  }, [auction?.id, auction?.sellerId, currentUser?.id, isBidderUser, trackAiEvent]);
+
+  const handleWatchAuction = useCallback(async () => {
+    if (!auction?.id || !isBidderUser || isTrackingWatch) return;
+    setIsTrackingWatch(true);
+    try {
+      const ok = await trackAiEvent(auction.id, 'watch');
+      if (ok) {
+        setWatchedAuctionIds((prev) => ({ ...prev, [auction.id]: true }));
+        toast.success('Đã lưu quan tâm để cải thiện gợi ý đấu giá cho bạn.');
+      } else {
+        toast.error('Chưa thể ghi nhận lượt quan tâm lúc này. Vui lòng thử lại.');
+      }
+    } finally {
+      setIsTrackingWatch(false);
+    }
+  }, [auction?.id, isBidderUser, isTrackingWatch, trackAiEvent]);
 
   const {
     isPriceUpdated,
@@ -328,9 +377,36 @@ export const AuctionDetailPage: React.FC = () => {
                   #{auction.id.slice(0, 8)}
                 </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-ink leading-tight">
-                {auction.productTitle ?? 'Chưa có tiêu đề'}
-              </h1>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.02em] text-ink leading-tight">
+                  {auction.productTitle ?? 'Chưa có tiêu đề'}
+                </h1>
+                {isBidderUser && !isSeller && (isActive || isPending) && (
+                  <button
+                    type="button"
+                    disabled={isTrackingWatch || Boolean(watchedAuctionIds[auction.id])}
+                    onClick={() => void handleWatchAuction()}
+                    className={`h-9 px-3.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                      watchedAuctionIds[auction.id]
+                        ? 'bg-primary-container/70 border-primary/30 text-primary cursor-default'
+                        : 'bg-surface border-outline hover:border-primary hover:text-primary text-ink'
+                    }`}
+                  >
+                    <Heart
+                      className={`h-4 w-4 stroke-[1.75] ${
+                        watchedAuctionIds[auction.id] ? 'fill-primary text-primary' : ''
+                      }`}
+                    />
+                    <span>
+                      {watchedAuctionIds[auction.id]
+                        ? 'Đã quan tâm'
+                        : isTrackingWatch
+                        ? 'Đang lưu...'
+                        : 'Quan tâm'}
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="pt-4 border-t border-hairline">
@@ -651,6 +727,20 @@ export const AuctionDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Similar Auctions (USER -> AI /similar + fallback; Guest/SELLER -> same category; ADMIN -> hidden) */}
+      {!isAdmin && (
+        <div className="pt-4">
+          <RecommendedAuctionsSection
+            eyebrow={isBidderUser ? 'Gợi ý thông minh' : 'Khám phá thêm'}
+            title={isBidderUser ? 'Phiên đấu giá tương tự' : 'Phiên cùng danh mục'}
+            auctions={similarData?.auctions ?? []}
+            source={similarData?.source ?? (isBidderUser ? 'content' : 'category')}
+            isLoading={isLoadingSimilar}
+            onCountdownZero={() => void refetchSimilar()}
+          />
+        </div>
+      )}
 
       {!isAdmin && (
         <DepositPayModal

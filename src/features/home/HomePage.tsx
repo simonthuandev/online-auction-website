@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAppSelector } from '@/store';
 import { useAuctions } from '@/features/auctions/hooks/useAuctions';
 import { useProducts } from '@/features/products/hooks/useProducts';
+import { useForMeRecommendations } from '@/features/ai/hooks/useAiRecommendations';
+import { RecommendedAuctionsSection } from '@/features/ai/components/RecommendedAuctionsSection';
 import { ProductCard } from '@/features/products/components/ProductCard';
 import { CountdownTimer } from '@/features/auctions/components/CountdownTimer';
 import { formatVnd } from '@/lib/money';
@@ -17,6 +19,17 @@ import { ArrowRight, Gavel, Package } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
   const { user, isAuthenticated } = useAppSelector((state) => state.auth);
+  const isBidderUser = Boolean(isAuthenticated && user?.role === 'USER');
+
+  const {
+    data: forMeData,
+    isLoading: isLoadingForMe,
+    refetch: refetchForMe,
+  } = useForMeRecommendations({
+    enabled: isBidderUser,
+    userId: user?.id,
+    limit: 4,
+  });
 
   const {
     data: auctionPage,
@@ -102,12 +115,14 @@ export const HomePage: React.FC = () => {
             >
               Hồ sơ cá nhân
             </Link>
-            <Link
-              to="/orders"
-              className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-xs sm:text-sm font-semibold text-white inline-flex items-center transition-colors"
-            >
-              Đơn hàng của tôi
-            </Link>
+            {user.role !== 'ADMIN' && (
+              <Link
+                to="/orders"
+                className="h-10 px-4 rounded-lg bg-primary hover:bg-primary-hover text-xs sm:text-sm font-semibold text-white inline-flex items-center transition-colors"
+              >
+                Đơn hàng của tôi
+              </Link>
+            )}
             {user.role === 'SELLER' && (
               <Link
                 to="/seller/products"
@@ -126,6 +141,18 @@ export const HomePage: React.FC = () => {
             )}
           </div>
         </section>
+      )}
+
+      {/* AI Personalized Recommendations (USER only) */}
+      {isBidderUser && (
+        <RecommendedAuctionsSection
+          eyebrow="Đề xuất thông minh"
+          title="Dành cho bạn"
+          auctions={forMeData?.auctions ?? []}
+          source={forMeData?.source ?? 'hybrid'}
+          isLoading={isLoadingForMe}
+          onCountdownZero={() => void refetchForMe()}
+        />
       )}
 
       {/* Featured Live Auctions */}
