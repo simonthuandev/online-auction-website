@@ -104,7 +104,7 @@ export const AuctionDetailPage: React.FC = () => {
     userId: currentUser?.id,
     isAiEligible: isBidderUser,
     enabled: Boolean(auction?.id && !isAdmin),
-    limit: 4,
+    limit: 8,
   });
 
   useEffect(() => {
@@ -736,6 +736,9 @@ export const AuctionDetailPage: React.FC = () => {
             title={isBidderUser ? 'Phiên đấu giá tương tự' : 'Phiên cùng danh mục'}
             auctions={similarData?.auctions ?? []}
             source={similarData?.source ?? (isBidderUser ? 'content' : 'category')}
+            scoresByAuctionId={similarData?.scoresByAuctionId}
+            showMatchScore={isBidderUser}
+            pageSize={4}
             isLoading={isLoadingSimilar}
             onCountdownZero={() => void refetchSimilar()}
           />

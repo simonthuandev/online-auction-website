@@ -12,6 +12,7 @@ import { ProductListPage } from '@/features/products/ProductListPage';
 import { ProductDetailPage } from '@/features/products/ProductDetailPage';
 import { AuctionListPage } from '@/features/auctions/AuctionListPage';
 import { AuctionDetailPage } from '@/features/auctions/AuctionDetailPage';
+import { RecommendationsPage } from '@/features/ai/RecommendationsPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { GoogleCallbackPage } from '@/features/auth/GoogleCallbackPage';
@@ -103,6 +104,14 @@ export const router = createBrowserRouter([
           {
             path: 'auctions/:id',
             element: <AuctionDetailPage />,
+          },
+          {
+            path: 'recommendations',
+            element: (
+              <RoleRoute allowedRoles={['USER']}>
+                <RecommendationsPage />
+              </RoleRoute>
+            ),
           },
           // Protected routes (Any authenticated user)
           {

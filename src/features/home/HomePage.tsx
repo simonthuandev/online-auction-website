@@ -28,7 +28,7 @@ export const HomePage: React.FC = () => {
   } = useForMeRecommendations({
     enabled: isBidderUser,
     userId: user?.id,
-    limit: 4,
+    limit: 12,
   });
 
   const {
@@ -150,6 +150,11 @@ export const HomePage: React.FC = () => {
           title="Dành cho bạn"
           auctions={forMeData?.auctions ?? []}
           source={forMeData?.source ?? 'hybrid'}
+          scoresByAuctionId={forMeData?.scoresByAuctionId}
+          showMatchScore
+          pageSize={4}
+          viewAllHref="/recommendations"
+          viewAllLabel="Xem chi tiết đề xuất"
           isLoading={isLoadingForMe}
           onCountdownZero={() => void refetchForMe()}
         />

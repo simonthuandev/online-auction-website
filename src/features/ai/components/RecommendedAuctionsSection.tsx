@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Auction } from '@/contracts/api.generated';
 import { CountdownTimer } from '@/features/auctions/components/CountdownTimer';
@@ -8,7 +8,7 @@ import {
   RECOMMENDATION_SOURCE_LABELS,
   type RecommendationDisplaySource,
 } from '../utils/fraudLabels';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 
 export interface RecommendedAuctionsSectionProps {
   eyebrow: string;
@@ -16,7 +16,11 @@ export interface RecommendedAuctionsSectionProps {
   auctions: Auction[];
   source: RecommendationDisplaySource;
   isLoading: boolean;
-  viewAllHref?: string;
+  scoresByAuctionId?: Record<string, number>;
+  showMatchScore?: boolean;
+  pageSize?: number;
+  viewAllHref?: string | null;
+  viewAllLabel?: string;
   onCountdownZero?: () => void;
 }
 
@@ -28,14 +32,30 @@ export const RecommendedAuctionsSection: React.FC<
   auctions,
   source,
   isLoading,
+  scoresByAuctionId,
+  showMatchScore = false,
+  pageSize = 4,
   viewAllHref = '/auctions',
+  viewAllLabel = 'Xem tất cả',
   onCountdownZero,
 }) => {
+  const [pageIndex, setPageIndex] = useState(0);
+
   if (!isLoading && auctions.length === 0) {
     return null;
   }
 
+  const effectivePageSize = Math.max(1, pageSize);
+  const totalPages = Math.max(1, Math.ceil(auctions.length / effectivePageSize));
+  const safePage = Math.min(pageIndex, totalPages - 1);
+  const visibleAuctions = auctions.slice(
+    safePage * effectivePageSize,
+    safePage * effectivePageSize + effectivePageSize
+  );
+
   const sourceMeta = RECOMMENDATION_SOURCE_LABELS[source];
+  const canShowScoreBadge =
+    showMatchScore && (source === 'hybrid' || source === 'content');
 
   return (
     <section className="space-y-5">
@@ -60,28 +80,63 @@ export const RecommendedAuctionsSection: React.FC<
           </h2>
         </div>
 
-        <Link
-          to={viewAllHref}
-          className="text-sm sm:text-base font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-        >
-          <span>Xem tất cả</span>
-          <ArrowRight className="h-4 w-4 stroke-[1.75]" />
-        </Link>
+        <div className="flex items-center gap-3">
+          {!isLoading && totalPages > 1 && (
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-label="Trang gợi ý trước"
+                disabled={safePage <= 0}
+                onClick={() => setPageIndex((p) => Math.max(0, Math.min(p, totalPages - 1) - 1))}
+                className="w-8 h-8 rounded-lg border border-outline bg-surface hover:border-primary text-ink inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4 stroke-[2]" />
+              </button>
+              <span className="num text-xs font-bold text-muted min-w-[34px] text-center">
+                {safePage + 1}/{totalPages}
+              </span>
+              <button
+                type="button"
+                aria-label="Trang gợi ý tiếp"
+                disabled={safePage >= totalPages - 1}
+                onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
+                className="w-8 h-8 rounded-lg border border-outline bg-surface hover:border-primary text-ink inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4 stroke-[2]" />
+              </button>
+            </div>
+          )}
+
+          {viewAllHref && (
+            <Link
+              to={viewAllHref}
+              className="text-sm sm:text-base font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <span>{viewAllLabel}</span>
+              <ArrowRight className="h-4 w-4 stroke-[1.75]" />
+            </Link>
+          )}
+        </div>
       </div>
 
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {Array.from({ length: 4 }).map((_, idx) => (
+          {Array.from({ length: Math.min(4, effectivePageSize) }).map((_, idx) => (
             <SkeletonCard key={idx} />
           ))}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {auctions.map((auction) => {
+          {visibleAuctions.map((auction) => {
             const isPending = auction.status === 'PENDING';
             const countdownTarget = isPending
               ? auction.startTime
               : auction.endTime;
+            const rawScore = scoresByAuctionId?.[auction.id];
+            const matchPct =
+              canShowScoreBadge && typeof rawScore === 'number' && rawScore > 0
+                ? Math.min(100, Math.round(rawScore * 100))
+                : null;
 
             return (
               <article
@@ -106,6 +161,11 @@ export const RecommendedAuctionsSection: React.FC<
                       showDot
                     />
                   </div>
+                  {matchPct !== null && (
+                    <span className="num absolute top-3 right-3 px-2 py-0.5 rounded-full bg-surface/95 border border-primary/25 text-primary text-[11px] font-extrabold shadow-xs">
+                      Phù hợp {matchPct}%
+                    </span>
+                  )}
                 </Link>
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-4">
