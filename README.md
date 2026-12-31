@@ -1,74 +1,95 @@
 # Online Auction Web (`online-auction-web`)
 
-Frontend Web client cho nền tảng đấu giá trực tuyến **AuctionHub**, xây dựng bằng React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query v5, Redux Toolkit, Axios, Socket.IO Client, React Hook Form + Zod (`@hookform/resolvers`) và Sonner.
+Frontend Web client cho nền tảng đấu giá trực tuyến **AuctionHub**, xây dựng bằng React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query v5, Redux Toolkit, Axios, Socket.IO Client, React Hook Form + Zod (`@hookform/resolvers`), React Markdown và Sonner.
+
+Hỗ trợ trọn bộ luồng nghiệp vụ **v0.3** (đấu giá realtime, đặt cọc 4 bậc, thẻ lưu `SavedCard`, chống bắn tỉa `Soft-Close`, đăng ký & duyệt KYC Người bán, giao hàng 4 bước Online/COD + hủy đơn tịch thu cọc) và phân hệ **AI** (Gợi ý đấu giá Hybrid/Carousel/`/recommendations` với fallback `800ms`, Admin Fraud Console `/admin/fraud` tích hợp Random Forest + SHAP và chuông cảnh báo `FRAUD_ALERT` real-time).
 
 ---
 
-## 1. Tài liệu chuẩn dự án (`docs/`)
+## 1. Khởi chạy nhanh (Quy trình chuẩn từ số 0)
 
-- **[docs/DESIGN.md](docs/DESIGN.md)** — Quy chuẩn hệ thống thiết kế Editorial Marketplace & Real-Time Bidding (9 token màu, typography `Plus Jakarta Sans` + `JetBrains Mono`, Sticky Top Navbar 64px, hairline borders, quy chuẩn Anti-Patterns & Guardrails).
-- **[docs/design/](docs/design/)** — Mockup HTML & ảnh tham khảo bố cục Tailwind/spacing cho từng màn hình Web (chỉ dùng làm tham chiếu layout/styling, giữ nguyên logic API/hooks/Redux/BigInt/Socket).
-- **[docs/FE-QUICKSTART.md](docs/FE-QUICKSTART.md)** — Hướng dẫn khởi chạy Backend local bằng Docker, tài khoản seed dev, cổng REST/Socket và 6 điểm lưu ý tích hợp FE.
-- **[docs/online-auction-frontend-plan.md](docs/online-auction-frontend-plan.md)** — Kế hoạch kiến trúc, backlog & tiêu chí nghiệm thu toàn dự án.
+### Bước 1: Khởi chạy Backend (bắt buộc trước khi mở Web)
+
+Website cần Backend đang chạy tại các cổng `:8080` (KrakenD), `:3003` (Auction Socket), `:3006` (Notification Socket) và `:8000` (AI Service nội bộ).
+
+Xem hướng dẫn đầy đủ từng lệnh clone, Docker, `db:seed:demo` và `db:seed:ai` tại **[docs/FE-QUICKSTART.md](docs/FE-QUICKSTART.md)**.
+
+### Bước 2: Cài đặt & chạy Website
+
+```bash
+cd online-auction-website
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+Mở trình duyệt tại: **`http://localhost:5173`**.
+
+### Bước 3: Đăng nhập thử bằng tài khoản Seed
+
+Mật khẩu chung lấy từ biến **`SEED_PASSWORD`** trong file `online-auction-backend/.env`:
+- **Bidder (AI Gợi ý + Đấu giá):** `bidder@auction.test`, `bidder2@auction.test`
+- **Seller (Quản lý sản phẩm & phiên):** `seller@auction.test`, `seller2@auction.test`, `seller3@auction.test`
+- **Admin (Quản trị & Cảnh báo gian lận `/admin/fraud`):** `admin@auction.test`
 
 ---
 
-## 2. Yêu cầu & Tech Stack
+## 2. Tài liệu chuẩn dự án (`docs/`)
 
-- **Node.js**: `>= 24.x` (`< 25`)
-- **Package Manager**: `npm`
-- **Build tool**: Vite 8 + TypeScript
-- **Styling & UI**: Tailwind CSS v4 (`@tailwindcss/vite`) + `lucide-react` + `sonner`
-- **Routing**: `react-router-dom` v7 với Route Guards (`ProtectedRoute`, `RoleRoute`, `AnonymousRoute`)
-- **Server State**: `@tanstack/react-query` v5
-- **Client State**: `@reduxjs/toolkit` + `react-redux`
-- **HTTP Client**: `axios` với cơ chế Single-Flight Refresh Token (Promise Lock Mutex) và `normalizeError`
-- **Realtime**: `socket.io-client` (Singleton namespaces `/auctions` & `/notifications`)
-- **Form & Validation**: `react-hook-form` + `@hookform/resolvers` + `zod`
-- **Contract Type Generation**: `openapi-typescript`
+- **[docs/FE-QUICKSTART.md](docs/FE-QUICKSTART.md)** — Hướng dẫn dựng Backend từ số 0 bằng Docker, nạp `db:seed:demo` / `db:seed:ai`, tài khoản seed, cổng kết nối, `adb reverse` cho Mobile và xử lý sự cố.
+- **[docs/DESIGN.md](docs/DESIGN.md)** — Quy chuẩn thiết kế hệ thống (Auction Trust Light Mode).
+- **[docs/design/](docs/design/)** — Mockup HTML & ảnh tham khảo bố cục.
+- **[docs/online-auction-frontend-plan.md](docs/online-auction-frontend-plan.md)** — Kế hoạch kiến trúc, backlog & tiêu chí nghiệm thu.
 
 ---
 
-## 3. Cấu trúc thư mục
+## 3. Yêu cầu & Tech Stack
+
+- **Node.js**: `>= 24.x` (`< 25`) & **npm**
+- **Core**: React 19 + TypeScript + Vite 8
+- **UI & Markdown**: Tailwind CSS v4 (`@tailwindcss/vite`) + `lucide-react` + `sonner` + `react-markdown` / `remark-gfm`
+- **Routing**: `react-router-dom` v7 (`ProtectedRoute`, `RoleRoute`, `AnonymousRoute`)
+- **State**: `@tanstack/react-query` v5 (server state) + `@reduxjs/toolkit` (auth/UI state)
+- **HTTP & Realtime**: `axios` (Single-Flight Refresh Token Mutex + `normalizeError`) + `socket.io-client` (`/auctions` & `/notifications`)
+- **Forms & Contracts**: `react-hook-form` + `zod` + `openapi-typescript`
+
+---
+
+## 4. Cấu trúc thư mục
 
 ```text
-online-auction-web/
+online-auction-website/
 ├── .github/
-│   ├── workflows/ci.yml        # GitHub Actions CI (typecheck, lint, build)
+│   ├── workflows/ci.yml        # CI checks (typecheck, lint, build)
 │   └── copilot-instructions.md
-├── contracts/                  # Contract gốc từ Backend (OpenAPI JSON + socket.json)
-├── docs/                       # DESIGN.md, design/*, FE-QUICKSTART.md, online-auction-frontend-plan.md
+├── contracts/                  # Contract gốc đồng bộ từ Backend (OpenAPI JSON + socket.json)
+├── docs/                       # FE-QUICKSTART.md, DESIGN.md, design/*, frontend plan
 ├── scripts/
-│   ├── sync-contracts.mjs      # Script đồng bộ & sinh types tự động
-│   └── test-*.mjs              # Platform & domain verification test suites
+│   ├── sync-contracts.mjs      # Đồng bộ & sinh types từ Backend OpenAPI
+│   └── test-*.mjs              # 13 test suites (platform, auth, ..., test-v03, test-ai)
 ├── src/
-│   ├── api/                    # Lớp HTTP client & domain APIs (client.ts, auth.api.ts, ...)
-│   ├── components/             # UI components dùng chung
-│   │   ├── common/             # AppImage, AppToaster, EmptyState, ErrorBoundary, ErrorState, NotFoundPage, Skeleton, StatusBadge, statusMaps
+│   ├── api/                    # client.ts, ai.api.ts, admin.api.ts, auction.api.ts, auth.api.ts, ...
+│   ├── components/
+│   │   ├── common/             # AppImage, AppSelect, AppToaster, EmptyState, ErrorState, Skeleton, StatusBadge, ...
 │   │   └── layout/             # RootLayout, MainLayout, AuthLayout, AdminLayout, Navbar
-│   ├── contracts/              # Types tự động sinh từ OpenAPI Backend
-│   │   ├── api.generated.ts    # Types hợp nhất của toàn bộ microservices
-│   │   ├── openapi/*.json      # Bản sao OpenAPI JSON từ BE
-│   │   └── socket.json         # Quy ước sự kiện Socket.IO
-│   ├── features/               # Module nghiệp vụ theo domain (*Page.tsx đặt trực tiếp trong domain)
-│   │   ├── admin/              # AdminDashboardPage.tsx (Admin Console)
-│   │   ├── auctions/           # AuctionListPage.tsx, AuctionDetailPage.tsx, seller/CreateAuctionPage.tsx, components/, hooks/, mocks/, utils/
-│   │   ├── auth/               # LoginPage.tsx, RegisterPage.tsx, ProfilePage.tsx, hooks/, services/
-│   │   ├── home/               # HomePage.tsx
-│   │   ├── notifications/      # NotificationPage.tsx, components/, hooks/, utils/
-│   │   ├── orders/             # OrderListPage.tsx, OrderDetailPage.tsx, components/, hooks/, utils/
-│   │   ├── payments/           # PaymentPanel.tsx, PaymentReturnPage.tsx, hooks/, utils/
-│   │   └── products/           # ProductListPage.tsx, ProductDetailPage.tsx, seller/SellerProductsPage.tsx, seller/ProductFormPage.tsx, components/, hooks/, utils/
-│   ├── lib/                    # Helpers lõi: idempotency.ts, money.ts (BigInt), queryClient.ts, redirect.ts, socket.ts, time.ts, tokenStorage.ts
-│   ├── routes/
-│   │   ├── Guards.tsx          # ProtectedRoute, RoleRoute, AnonymousRoute
-│   │   └── router.tsx          # Cấu hình React Router (RootLayout, AuthLayout, AdminLayout, MainLayout)
+│   ├── contracts/              # api.generated.ts & bản sao OpenAPI/socket specs
+│   ├── features/
+│   │   ├── admin/              # AdminDashboardPage & panels (Category, OrderDelivery, SellerApps, UserManagement, FraudCases, FraudCaseDetailModal)
+│   │   ├── ai/                 # RecommendationsPage, RecommendedAuctionsSection, hooks/, utils/ (fallback 800ms, fraudLabels)
+│   │   ├── auctions/           # AuctionListPage, AuctionDetailPage, seller/CreateAuctionPage, DepositPayModal, BidBox, ...
+│   │   ├── auth/               # LoginPage, RegisterPage, GoogleCallbackPage, ProfilePage, BecomeSellerPage
+│   │   ├── home/               # HomePage (tích hợp Carousel "Dành cho bạn")
+│   │   ├── notifications/      # NotificationPage, NotificationBell, socket & deep-link helpers
+│   │   ├── orders/             # OrderListPage, OrderDetailPage (progress 4 bước)
+│   │   ├── payments/           # PaymentPanel, PaymentReturnPage, PaymentMethodsPage (SavedCard)
+│   │   └── products/           # ProductListPage, ProductDetailPage, seller/*
+│   ├── lib/                    # idempotency.ts, markdown.ts, money.ts (BigInt), queryClient.ts, redirect.ts, socket.ts, time.ts, tokenStorage.ts
+│   ├── routes/                 # Guards.tsx, router.tsx
 │   ├── store/                  # Redux Toolkit store (authSlice, uiSlice)
-│   ├── App.tsx                 # Gắn RouterProvider
-│   ├── index.css               # Tailwind CSS v4 @theme tokens (DESIGN.md) & .num utility
-│   └── main.tsx                # Bootstrap React app, QueryClient & Socket wiring
-├── .env.example                # Mẫu biến môi trường
-├── index.html                  # lang="vi", Google Fonts (Plus Jakarta Sans & JetBrains Mono)
+│   ├── App.tsx
+│   ├── index.css               # Tailwind CSS v4 @theme tokens & .num utility
+│   └── main.tsx
+├── .env.example
 ├── package.json
 ├── tsconfig.json
 └── vite.config.ts
@@ -76,9 +97,9 @@ online-auction-web/
 
 ---
 
-## 4. Biến môi trường (`.env`)
+## 5. Biến môi trường (`.env`)
 
-Sao chép file `.env.example` thành `.env`:
+Sao chép `.env.example` thành `.env`:
 
 ```bash
 cp .env.example .env
@@ -86,60 +107,44 @@ cp .env.example .env
 
 | Biến | Mặc định | Mô tả |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8080` | Địa chỉ KrakenD API Gateway |
+| `VITE_API_BASE_URL` | `http://localhost:8080` | Địa chỉ KrakenD API Gateway (dùng chung cho REST & AI) |
 | `VITE_SOCKET_AUCTION_URL` | `http://localhost:3003/auctions` | WebSocket trực tiếp tới Auction Service |
 | `VITE_SOCKET_NOTIF_URL` | `http://localhost:3006/notifications` | WebSocket trực tiếp tới Notification Service |
 | `VITE_ENABLE_VNPAY` | `false` | Bật/tắt phương thức thanh toán VNPay |
 
-> **Lưu ý Realtime WebSocket:** KrakenD CE không forward WebSocket. Client kết nối trực tiếp tới cổng service `:3003` và `:3006` với handshake `auth: { token: accessToken }`. Xem chi tiết tại [docs/FE-QUICKSTART.md](docs/FE-QUICKSTART.md).
+> **Lưu ý WebSocket:** KrakenD CE không forward WebSocket nên client kết nối trực tiếp tới `:3003` và `:3006`. Xem chi tiết tại [docs/FE-QUICKSTART.md](docs/FE-QUICKSTART.md).
 
 ---
 
-## 5. Hướng dẫn chạy và kiểm tra
-
-### 5.1 Cài đặt dependencies
+## 6. Lệnh kiểm tra, đồng bộ contract & build
 
 ```bash
-npm install
-```
-
-### 5.2 Đồng bộ Types từ Backend Contracts
-
-Khi Backend cập nhật file OpenAPI hoặc WebSocket contract trong `contracts/`:
-
-```bash
+# Đồng bộ TypeScript types từ OpenAPI Backend
 npm run contracts:sync
-```
 
-### 5.3 Kiểm tra kiểu dữ liệu, Lint & Smoke Tests
-
-```bash
+# Kiểm tra TypeScript & ESLint
 npm run typecheck
 npm run lint
+
+# Chạy toàn bộ 13 suite test (bao gồm v0.3 & AI)
 npm run test:platform
-```
+npm run test:v03
+npm run test:ai
 
-### 5.4 Chạy môi trường phát triển (Dev)
-
-```bash
+# Chạy dev server (http://localhost:5173)
 npm run dev
-```
 
-Truy cập giao diện tại: `http://localhost:5173`.
-
-### 5.5 Build Production
-
-```bash
+# Build production
 npm run build
 ```
 
 ---
 
-## 6. Quy ước kỹ thuật & Design System cốt lõi
+## 7. Quy ước kỹ thuật & Design System cốt lõi
 
-1. **Design System ([docs/DESIGN.md](docs/DESIGN.md)):** Nền Warm Alabaster (`#F7F6F2`), surface trắng tinh (`#FFFFFF`), viền `1px solid #E2DFD7` (`hairline`), màu nhấn Signal Vermilion (`#D9381E`), Light Mode only. Dùng `.num` (`JetBrains Mono` + `tabular-nums`) cho mọi giá tiền VND, countdown và ID; dùng `StatusBadge` để hiển thị nhãn tiếng Việt (cấm raw enum tiếng Anh).
-2. **Tiền tệ VND (`src/lib/money.ts`):** Sử dụng chuỗi số nguyên và tính toán hoàn toàn bằng `BigInt`. Không dùng kiểu `number` của JS để tránh mất độ chính xác.
-3. **Thời gian (`src/lib/time.ts`):** Mọi thời gian gửi lên API phải ở chuẩn ISO 8601 UTC (`toUtcIso`). Đồng hồ đếm ngược tính trực tiếp từ độ lệch thời gian UTC so với hiện tại.
-4. **Idempotency-Key (`src/lib/idempotency.ts`):** Bắt buộc cho `POST /api/auctions`, `POST /api/auctions/{id}/bids`, `POST /api/payments`. Sinh UUID v4 và giữ nguyên key khi user retry do lỗi mạng.
-5. **Single-Flight Refresh Token & Error Normalization (`src/api/client.ts`):** Axios interceptor tích hợp khóa Promise (Mutex) khi gặp `401` và chuẩn hóa lỗi (`ApiError`), bao gồm cả response `401`/`403` body rỗng từ KrakenD và lỗi mạng `ERR_NETWORK`.
-6. **REST là nguồn sự thật, Socket chỉ để cập nhật tức thời:** Khi Socket kết nối lại (`reconnect`), hệ thống tự động kích hoạt `queryClient.invalidateQueries()` để kéo lại dữ liệu mới nhất từ REST; phòng đấu giá luôn kiểm tra `incoming.version > current.version`.
+1. **Design System (`src/index.css` — Auction Trust Light Mode):** Nền `#F8F9FF` (`canvas`), surface trắng `#FFFFFF`, viền `1px solid #E2E8F0` (`hairline`), màu nhấn Cobalt Blue `#2563EB` (`primary`), font `Plus Jakarta Sans` / `Inter` kết hợp `.num` (`JetBrains Mono` + `tabular-nums`) cho giá tiền VND, countdown, phần trăm phù hợp và mã ID.
+2. **Tiền tệ VND (`src/lib/money.ts`):** Mọi giá tiền là chuỗi số nguyên và tính toán hoàn toàn bằng `BigInt` để tránh mất độ chính xác số thực.
+3. **Thời gian (`src/lib/time.ts`):** Thời gian gửi lên API luôn theo chuẩn ISO 8601 UTC (`toUtcIso`).
+4. **Idempotency-Key (`src/lib/idempotency.ts`):** Bắt buộc cho `POST /api/auctions`, `POST /api/auctions/{id}/bids`, `POST /api/deposits`, `POST /api/payments`, và `POST /api/events`.
+5. **Single-Flight Refresh Token & Error Normalization (`src/api/client.ts`):** Tự động refresh token bằng khóa Promise (Mutex) khi gặp `401`, chuẩn hóa lỗi body rỗng từ KrakenD và đồng bộ role tức thì khi nhận `403` / sự kiện socket.
+6. **AI Resilience (`src/features/ai/`):** Gợi ý `/for-me` và `/similar` chỉ gọi cho role `USER` với timeout `800ms` (P08) và tự fallback sang REST công khai khi AI chậm/tắt. Admin Fraud Console (`/admin/fraud`) tuân thủ nguyên tắc **Human-in-the-loop** (không tự động khóa tài khoản).
